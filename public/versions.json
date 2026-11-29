@@ -42,11 +42,11 @@
   "version": "0.1.0.5"
  },
  "casino": {
-  "anzahl": 37,
-  "datum": "2026-11-28T22:01:42+01:00",
+  "anzahl": 38,
+  "datum": "2026-11-29T10:52:04+01:00",
   "erste": "2026-11-12T19:35:58+01:00",
   "offiziell": false,
-  "version": "0.10.2.1"
+  "version": "0.10.3.0"
  },
  "chessrng": {
   "anzahl": 11,
