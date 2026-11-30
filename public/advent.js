@@ -250,6 +250,10 @@
       h += '<div class="adv-sym-vorschau"><i style="-webkit-mask-image:' + u + ';mask-image:' + u + '"></i></div>';
     }
     h += '<p class="adv-dlg-text">' + esc(t.text) + '</p>';
+    if (t.rahmen) {
+      var ich = (window.LghKonto && LghKonto.name && LghKonto.name()) || '?', an = (LghKonto.anzeige && LghKonto.anzeige()) || ich;
+      h += '<div class="adv-rahmen-box">' + LghKonto.avatar('avatar adv-rahmen-av', ich, an, { ra: t.rahmen }) + '<div><b>Neuer Profilrahmen</b><span>„' + esc(t.rahmenName || t.rahmen) + '“ gehört jetzt dir.</span><button type="button" class="adv-link" data-profil>Jetzt anlegen</button></div></div>';
+    }
     if (t.typ === 'spiel') {
       var best = stand.bestwerte[t.spiel];
       h += '<div class="adv-best">Dein Rekord: <b id="adv-best">' + (best != null ? Number(best).toLocaleString('de-DE') : '–') + '</b></div>' +
@@ -257,6 +261,8 @@
         '<div class="dlg-fuss adv-dlg-fuss"><button type="button" class="btn btn-ghost" data-zu>Schließen</button><button type="button" class="btn btn-primary" data-spielen>Spielen</button></div>';
     } else if (t.typ === 'symbol') {
       h += '<div class="dlg-fuss adv-dlg-fuss"><button type="button" class="btn btn-ghost" data-zu>Schließen</button><button type="button" class="btn btn-primary" data-profil>Profilbild ändern</button></div>';
+    } else if (t.link) {
+      h += '<div class="dlg-fuss adv-dlg-fuss"><button type="button" class="btn btn-ghost" data-zu>Schließen</button><a class="btn btn-primary" href="#spiel/' + encodeURIComponent(t.link) + '" data-zu>Zum Spiel</a></div>';
     } else {
       h += '<div class="dlg-fuss adv-dlg-fuss"><button type="button" class="btn btn-primary" data-zu>Schließen</button></div>';
     }
@@ -266,7 +272,7 @@
         ranglisteLaden(t.spiel, dlg);
         dlg.querySelector('[data-spielen]').onclick = function () { zu(); spielStarten(n, t); };
       }
-      var p = dlg.querySelector('[data-profil]'); if (p) p.onclick = function () { zu(); if (LghKonto.kontoDialog) LghKonto.kontoDialog('bild'); };
+      [].forEach.call(dlg.querySelectorAll('[data-profil]'), function (p) { p.onclick = function () { zu(); if (LghKonto.kontoDialog) LghKonto.kontoDialog('bild'); }; });
     });
   }
   function ranglisteLaden(spiel, dlg) {

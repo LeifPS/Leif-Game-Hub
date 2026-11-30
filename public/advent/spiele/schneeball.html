@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Schneeballwerfen</title>
+<style>
+@font-face { font-family: 'Lilita'; src: url('../../fonts/lilita-one-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../../fonts/inter-var.woff2') format('woff2'); font-display: swap; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1626; touch-action: none; -webkit-user-select: none; user-select: none; font-family: 'Inter', -apple-system, sans-serif; color: #fff; }
+canvas { display: block; width: 100vw; height: 100dvh; cursor: crosshair; }
+.hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 70px; display: flex; gap: 14px; align-items: center; font-family: 'Lilita', sans-serif; font-size: 26px; text-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+.zeit { flex: 1; max-width: 260px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
+.zeit i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #7ad6ff, #ffffff); border-radius: 6px; }
+.schirm { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(8, 14, 28, .55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.schirm[hidden] { display: none; }
+.karte { width: min(400px, 100%); text-align: center; background: rgba(28, 22, 16, .92); border: 1px solid rgba(255, 220, 160, .2); border-radius: 22px; padding: 26px 22px 22px; box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+h1 { margin: 0 0 14px; font-family: 'Lilita', sans-serif; font-weight: 400; font-size: 34px; color: #ffe7b0; letter-spacing: .01em; }
+.regeln { display: flex; justify-content: center; gap: 16px; margin: 4px 0 20px; }
+.regel { display: grid; justify-items: center; gap: 4px; font-size: 15px; font-weight: 700; }
+.regel canvas { width: 64px; height: 64px; cursor: default; }
+.gut { color: #8ee08e; } .schlecht { color: #ff8b7b; }
+.punkte { font-family: 'Lilita', sans-serif; font-size: 64px; line-height: 1; color: #ffd36b; margin: 6px 0 4px; }
+.info { color: #c9b9a4; font-size: 15px; min-height: 22px; margin-bottom: 18px; }
+.rekord { color: #ffd36b; font-weight: 700; }
+button.los { width: 100%; height: 54px; border: 0; border-radius: 14px; font: 700 19px 'Inter', sans-serif; color: #2a1606; background: linear-gradient(180deg, #ffd36b, #f2a63c); box-shadow: 0 8px 22px rgba(242, 166, 60, .4); cursor: pointer; }
+button.los:active { transform: scale(.98); }
+.tipp { margin-top: 12px; font-size: 13px; color: #9d8f7d; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden><span id="hud-p">0</span><div class="zeit"><i id="hud-z"></i></div></div>
+<div class="schirm" id="start">
+  <div class="karte">
+    <h1>Schneeballwerfen</h1>
+    <div class="regeln">
+      <div class="regel"><canvas width="128" height="128" data-bsp="schneemann"></canvas><span class="gut">+1</span></div>
+      <div class="regel"><canvas width="128" height="128" data-bsp="wichtel"></canvas><span class="gut">+2</span></div>
+      <div class="regel"><canvas width="128" height="128" data-bsp="gold"></canvas><span class="gut">+5</span></div>
+      <div class="regel"><canvas width="128" height="128" data-bsp="rentier"></canvas><span class="schlecht">Nicht!</span></div>
+    </div>
+    <button class="los" id="los">Los geht's!</button>
+    <div class="tipp">Tippe auf die Figuren, um einen Schneeball zu werfen</div>
+  </div>
+</div>
+<div class="schirm" id="ende" hidden>
+  <div class="karte">
+    <h1>Zeit um!</h1>
+    <div class="punkte" id="e-p">0</div>
+    <div class="info" id="e-i">Punkte</div>
+    <button class="los" id="nochmal">Nochmal</button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var DAUER = 45;
+  var c = document.getElementById('c'), g = c.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function groesse() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * DPR; c.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); plaetze(); }
+
+  /* Schneewälle in drei Reihen; hinter jedem Platz kann eine Figur auftauchen */
+  var WAELLE = [{ y: .5, s: .62, n: 4 }, { y: .67, s: .8, n: 3 }, { y: .86, s: 1, n: 3 }];
+  var PL = [];
+  function plaetze() {
+    PL = [];
+    WAELLE.forEach(function (w, r) {
+      for (var i = 0; i < w.n; i++) PL.push({ r: r, x: W * ((i + .5) / w.n) + (r === 1 ? W * .04 : 0), y: H * w.y, s: w.s * Math.max(56, Math.min(W * .2, H * .14)) });
+    });
+  }
+  addEventListener('resize', groesse); groesse();
+
+  /* ---------- Figuren ---------- */
+  function kreis(x, y, r, f) { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); }
+  function schneemann(x, y, s, gold) {
+    var weiss = gold ? '#ffe28a' : '#fbfdff', schatten = gold ? '#e0a83a' : '#cfdcef';
+    kreis(x, y + s * .3, s * .42, schatten); kreis(x - s * .03, y + s * .27, s * .4, weiss);
+    kreis(x, y - s * .25, s * .3, schatten); kreis(x - s * .02, y - s * .27, s * .28, weiss);
+    kreis(x - s * .1, y - s * .33, s * .035, '#222'); kreis(x + s * .1, y - s * .33, s * .035, '#222');
+    g.fillStyle = '#ff8a2a'; g.beginPath(); g.moveTo(x, y - s * .27); g.lineTo(x + s * .22, y - s * .23); g.lineTo(x, y - s * .2); g.fill();
+    for (var i = -2; i <= 2; i++) kreis(x + i * s * .055, y - s * .14 + Math.abs(i) * -s * .012, s * .02, '#333');
+    g.fillStyle = '#c8202a'; g.fillRect(x - s * .3, y - s * .05, s * .6, s * .09); g.fillRect(x + s * .1, y - s * .02, s * .1, s * .25);
+    // Hut
+    g.fillStyle = gold ? '#7a4a10' : '#1c1c28'; g.fillRect(x - s * .27, y - s * .55, s * .54, s * .06); g.fillRect(x - s * .17, y - s * .82, s * .34, s * .29);
+    g.fillStyle = gold ? '#fff2b0' : '#c8202a'; g.fillRect(x - s * .17, y - s * .6, s * .34, s * .05);
+    if (gold) { g.save(); g.globalCompositeOperation = 'lighter'; var gr = g.createRadialGradient(x, y, 0, x, y, s * 1.1); gr.addColorStop(0, 'rgba(255,220,120,.45)'); gr.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, s * 1.1, 0, 6.2832); g.fill(); g.restore(); }
+  }
+  function wichtel(x, y, s) {
+    kreis(x, y + s * .3, s * .36, '#2a9b55'); g.fillStyle = '#ffd24a'; g.fillRect(x - s * .36, y + s * .22, s * .72, s * .08);
+    kreis(x - s * .3, y - s * .22, s * .1, '#f2c49a'); kreis(x + s * .3, y - s * .22, s * .1, '#f2c49a');
+    kreis(x, y - s * .2, s * .28, '#f7d2ae');
+    kreis(x - s * .1, y - s * .24, s * .035, '#222'); kreis(x + s * .1, y - s * .24, s * .035, '#222');
+    kreis(x - s * .16, y - s * .12, s * .05, 'rgba(255,120,120,.5)'); kreis(x + s * .16, y - s * .12, s * .05, 'rgba(255,120,120,.5)');
+    g.strokeStyle = '#8a3a2a'; g.lineWidth = s * .03; g.beginPath(); g.arc(x, y - s * .14, s * .08, .2, 2.9); g.stroke();
+    g.fillStyle = '#2a9b55'; g.beginPath(); g.moveTo(x - s * .3, y - s * .36); g.quadraticCurveTo(x, y - s * 1.05, x + s * .36, y - s * .8); g.lineTo(x + s * .3, y - s * .36); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(x - s * .32, y - s * .42, s * .64, s * .08); kreis(x + s * .37, y - s * .8, s * .07, '#ffffff');
+  }
+  function rentier(x, y, s) {
+    g.strokeStyle = '#8a5a2a'; g.lineWidth = s * .06; g.lineCap = 'round';
+    [-1, 1].forEach(function (d) { g.beginPath(); g.moveTo(x + d * s * .14, y - s * .42); g.lineTo(x + d * s * .3, y - s * .8); g.moveTo(x + d * s * .22, y - s * .6); g.lineTo(x + d * s * .4, y - s * .65); g.moveTo(x + d * s * .26, y - s * .72); g.lineTo(x + d * s * .16, y - s * .88); g.stroke(); });
+    kreis(x, y + s * .3, s * .36, '#9a6a3c');
+    g.fillStyle = '#b07a4a'; g.beginPath(); g.ellipse(x - s * .3, y - s * .3, s * .14, s * .07, -.5, 0, 6.2832); g.ellipse(x + s * .3, y - s * .3, s * .14, s * .07, .5, 0, 6.2832); g.fill();
+    g.fillStyle = '#b07a4a'; g.beginPath(); g.ellipse(x, y - s * .15, s * .25, s * .32, 0, 0, 6.2832); g.fill();
+    g.fillStyle = '#e8c49a'; g.beginPath(); g.ellipse(x, y - s * .02, s * .17, s * .14, 0, 0, 6.2832); g.fill();
+    kreis(x - s * .1, y - s * .26, s * .045, '#222'); kreis(x + s * .1, y - s * .26, s * .045, '#222');
+    kreis(x - s * .085, y - s * .275, s * .015, '#fff'); kreis(x + s * .115, y - s * .275, s * .015, '#fff');
+    g.save(); g.shadowColor = '#ff3a3a'; g.shadowBlur = s * .3; kreis(x, y - s * .06, s * .08, '#e8201c'); g.restore();
+  }
+  function wall(x, y, s) {
+    var gr = g.createLinearGradient(0, y - s * .1, 0, y + s * .6); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#c4d4ea');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - s * .95, y + s * .6);
+    g.quadraticCurveTo(x - s * .95, y + s * .05, x - s * .5, y + s * .02); g.quadraticCurveTo(x - s * .25, y - s * .12, x, y - s * .02); g.quadraticCurveTo(x + s * .3, y - s * .14, x + s * .55, y + s * .03); g.quadraticCurveTo(x + s * .95, y + s * .05, x + s * .95, y + s * .6); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(x - s * .35, y + s * .05, s * .25, s * .05, -.1, 0, 6.2832); g.fill();
+  }
+  var ZEICHNE = { schneemann: function (x, y, s) { schneemann(x, y, s, false); }, gold: function (x, y, s) { schneemann(x, y, s, true); }, wichtel: wichtel, rentier: rentier };
+  var PUNKTE = { schneemann: 1, wichtel: 2, gold: 5, rentier: -3 };
+
+  [].forEach.call(document.querySelectorAll('[data-bsp]'), function (cv) { var alt = g; g = cv.getContext('2d'); ZEICHNE[cv.getAttribute('data-bsp')](64, 72, 70); g = alt; });
+
+  var schnee = []; for (var i = 0; i < 70; i++) schnee.push({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.8, v: .02 + Math.random() * .04 });
+  function hintergrund(t) {
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0f2142'); gr.addColorStop(.45, '#2c4f86'); gr.addColorStop(.46, '#dfe9f6'); gr.addColorStop(1, '#b8cbe4');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // Berge und Tannen am Horizont
+    g.fillStyle = '#9fb6d6'; g.beginPath(); g.moveTo(0, H * .46); for (var k = 0; k <= 8; k++) g.lineTo(W * k / 8, H * (.36 + (k % 2 ? .02 : .07))); g.lineTo(W, H * .46); g.fill();
+    for (k = 0; k < 12; k++) { var tx = (k + .3) / 12 * W, th = H * (.05 + (k * 37 % 5) * .006); g.fillStyle = '#245a43'; g.beginPath(); g.moveTo(tx, H * .46 - th); g.lineTo(tx + th * .32, H * .462); g.lineTo(tx - th * .32, H * .462); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    schnee.forEach(function (f) { f.y += f.v * .016; if (f.y > 1) { f.y = 0; f.x = Math.random(); } g.beginPath(); g.arc(f.x * W + Math.sin(t / 900 + f.y * 9) * 6, f.y * H, f.r, 0, 6.2832); g.fill(); });
+  }
+
+  /* ---------- Spiel ---------- */
+  var spiel = null, letzte = 0;
+  function neu() {
+    spiel = { p: 0, t: 0, figuren: [], baelle: [], splats: [], texte: [], naechste: .6, vorbei: false };
+    document.getElementById('hud').hidden = false; hud();
+  }
+  function hud() { document.getElementById('hud-p').textContent = spiel.p; document.getElementById('hud-z').style.width = Math.max(0, 100 - spiel.t / DAUER * 100) + '%'; }
+  function neueFigur() {
+    var frei = PL.filter(function (p, i) { return !spiel.figuren.some(function (f) { return f.pl === i; }); });
+    if (!frei.length) return;
+    var pl = frei[Math.floor(Math.random() * frei.length)], r = Math.random();
+    var art = r < .07 ? 'gold' : r < .3 ? 'rentier' : r < .55 ? 'wichtel' : 'schneemann';
+    var zeit = Math.max(.9, 2.2 - spiel.t / 30) * (art === 'wichtel' ? .75 : art === 'gold' ? .7 : 1);
+    spiel.figuren.push({ pl: PL.indexOf(pl), art: art, t: 0, dauer: zeit, raus: 0, getroffen: 0 });
+  }
+  function schritt(dt) {
+    var s = spiel; s.t += dt;
+    if (s.t >= DAUER) return ende();
+    s.naechste -= dt;
+    if (s.naechste <= 0) { neueFigur(); if (s.t > 15 && Math.random() < .4) neueFigur(); s.naechste = Math.max(.35, .95 - s.t / 60) * (.6 + Math.random() * .7); }
+    s.figuren.forEach(function (f) {
+      f.t += dt;
+      if (f.getroffen) f.getroffen += dt;
+      var ziel = f.getroffen ? 0 : f.t < f.dauer ? 1 : 0;
+      f.raus += (ziel - f.raus) * Math.min(1, dt * (f.getroffen ? 6 : 10));
+    });
+    s.figuren = s.figuren.filter(function (f) { return !((f.t > f.dauer || f.getroffen > .5) && f.raus < .03); });
+    s.baelle.forEach(function (b) {
+      b.t += dt;
+      if (b.t >= b.dauer && !b.fertig) { b.fertig = true; treffer(b); }
+    });
+    s.baelle = s.baelle.filter(function (b) { return !b.fertig; });
+    s.splats.forEach(function (p) { p.t += dt; }); s.splats = s.splats.filter(function (p) { return p.t < .6; });
+    s.texte.forEach(function (p) { p.t += dt; p.y -= 50 * dt; }); s.texte = s.texte.filter(function (p) { return p.t < .9; });
+    hud();
+  }
+  function figurPos(f) { var p = PL[f.pl]; return { x: p.x, y: p.y - p.s * .55 * f.raus + p.s * .25, s: p.s }; }
+  function treffer(b) {
+    spiel.splats.push({ x: b.zx, y: b.zy, t: 0, s: b.s });
+    // vorderste Figur unter dem Aufprall zählt
+    var best = null;
+    spiel.figuren.forEach(function (f) {
+      if (f.getroffen || f.raus < .45) return;
+      var q = figurPos(f), dx = b.zx - q.x, dy = b.zy - (q.y - q.s * .1);
+      if (Math.abs(dx) < q.s * .48 && dy > -q.s * .95 && dy < q.s * .55 && (!best || PL[f.pl].r > PL[best.pl].r)) best = f;
+    });
+    if (!best) return;
+    best.getroffen = .001;
+    var p = PUNKTE[best.art]; spiel.p = Math.max(0, spiel.p + p);
+    var q = figurPos(best);
+    spiel.texte.push({ x: q.x, y: q.y - q.s * .6, t: 0, text: (p > 0 ? '+' : '') + p, farbe: p > 0 ? (best.art === 'gold' ? '#ffd36b' : '#ffffff') : '#ff7b6b' });
+    hud();
+  }
+  function werfen(x, y) {
+    if (!spiel || spiel.vorbei) return;
+    var sx = W / 2, sy = H + 20, d = Math.hypot(x - sx, y - sy);
+    spiel.baelle.push({ sx: sx, sy: sy, zx: x, zy: y, t: 0, dauer: Math.min(.32, .14 + d / 3000), s: Math.max(40, Math.min(W, H) * .08) });
+  }
+  function zeichne(t) {
+    hintergrund(t);
+    var s = spiel;
+    // Reihen von hinten nach vorn: Figuren hinter ihrem Wall
+    WAELLE.forEach(function (w, r) {
+      if (s) s.figuren.forEach(function (f) {
+        if (PL[f.pl].r !== r || f.raus < .02) return;
+        var q = figurPos(f);
+        g.save(); g.beginPath(); g.rect(0, 0, W, PL[f.pl].y + q.s * .1); g.clip();
+        if (f.getroffen) { g.translate(q.x, q.y); g.rotate(Math.min(.5, f.getroffen * 2) * (f.pl % 2 ? 1 : -1)); g.translate(-q.x, -q.y); }
+        ZEICHNE[f.art](q.x, q.y, q.s);
+        g.restore();
+      });
+      PL.forEach(function (p) { if (p.r === r) wall(p.x, p.y, p.s); });
+    });
+    if (s) {
+      s.splats.forEach(function (p) {
+        var k = p.t / .6; g.globalAlpha = 1 - k; g.fillStyle = '#fff';
+        for (var i = 0; i < 9; i++) { var a = i / 9 * 6.28, d = p.s * (.15 + k * .55); g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, p.s * .09 * (1 - k * .5), 0, 6.2832); g.fill(); }
+        g.beginPath(); g.arc(p.x, p.y, p.s * .22 * (1 - k * .6), 0, 6.2832); g.fill(); g.globalAlpha = 1;
+      });
+      s.baelle.forEach(function (b) {
+        var k = b.t / b.dauer, x = b.sx + (b.zx - b.sx) * k, y = b.sy + (b.zy - b.sy) * k - Math.sin(k * Math.PI) * H * .12, r = b.s * (.55 - k * .3);
+        g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(x, y + r * .9, r * .8, r * .25, 0, 0, 6.2832); g.fill();
+        var gr = g.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#c7d8ee');
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+      });
+      s.texte.forEach(function (p) { g.globalAlpha = 1 - p.t / .9; g.fillStyle = p.farbe; g.font = Math.round(Math.max(26, W * .035)) + 'px Lilita, sans-serif'; g.textAlign = 'center'; g.strokeStyle = 'rgba(20,30,60,.6)'; g.lineWidth = 5; g.strokeText(p.text, p.x, p.y); g.fillText(p.text, p.x, p.y); g.globalAlpha = 1; });
+    }
+  }
+  function schleife(t) {
+    var dt = Math.min(.05, (t - (letzte || t)) / 1000); letzte = t;
+    if (spiel && !spiel.vorbei) schritt(dt);
+    zeichne(t);
+    requestAnimationFrame(schleife);
+  }
+  requestAnimationFrame(schleife);
+
+  function ende() {
+    spiel.vorbei = true; spiel.figuren = [];
+    document.getElementById('hud').hidden = true;
+    document.getElementById('e-p').textContent = spiel.p;
+    document.getElementById('e-i').textContent = spiel.p === 1 ? 'Punkt' : 'Punkte';
+    document.getElementById('ende').hidden = false;
+    if (parent !== window) parent.postMessage({ lgh: 'advent-punkte', punkte: spiel.p }, '*');
+  }
+  addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data || e.data.lgh !== 'advent-ergebnis') return;
+    var info = document.getElementById('e-i');
+    if (!e.data.ok) { info.textContent = 'Punkte konnten nicht gespeichert werden.'; return; }
+    info.innerHTML = e.data.rekord ? '<span class="rekord">Neuer Rekord!</span>' : 'Dein Rekord: ' + Number(e.data.best).toLocaleString('de-DE');
+  });
+  c.addEventListener('pointerdown', function (e) { werfen(e.clientX, e.clientY); });
+  document.getElementById('los').onclick = function () { document.getElementById('start').hidden = true; neu(); };
+  document.getElementById('nochmal').onclick = function () { document.getElementById('ende').hidden = true; neu(); };
+})();
+</script>
+</body>
+</html>

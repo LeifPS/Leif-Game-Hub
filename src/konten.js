@@ -238,13 +238,20 @@ async function anzeigeAendern(request, db, s) {
 /* ---------- Profilbild ---------- */
 // Symbol aus public/icons (Ordner/Name), Symbolfarbe f, Hintergrundfarbe b, Zoom z (1 = Standardgröße), Drehung r in Grad
 const AV_SYMBOL_RE = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,80}$/, AV_FARBE_RE = /^#[0-9a-fA-F]{6}$/;
+export const AV_RAHMEN_RE = /^[a-z0-9-]{1,30}$/;
 export function avBereinigen(a) {
   if (a === null || a === undefined) return { wert: null };
   if (typeof a !== 'object' || Array.isArray(a)) return { fehler: true };
+  // Profilrahmen (ra, z. B. aus dem Adventskalender): geht auch ohne Symbol, dann bleibt der Buchstabe und bekommt nur den Rahmen
+  let ra = null;
+  if (a.ra != null) { if (typeof a.ra !== 'string' || !AV_RAHMEN_RE.test(a.ra)) return { fehler: true }; ra = a.ra; }
+  if (a.i == null && ra) return { wert: { ra } };
   const z = Number(a.z), r = Number(a.r);
   if (typeof a.i !== 'string' || !AV_SYMBOL_RE.test(a.i) || typeof a.f !== 'string' || !AV_FARBE_RE.test(a.f) || typeof a.b !== 'string' || !AV_FARBE_RE.test(a.b)) return { fehler: true };
   if (!Number.isFinite(z) || z < 0.3 || z > 3 || !Number.isFinite(r) || r < -360 || r > 360) return { fehler: true };
-  return { wert: { i: a.i, f: a.f.toLowerCase(), b: a.b.toLowerCase(), z: Math.round(z * 100) / 100, r: Math.round(r * 10) / 10 } };
+  const w = { i: a.i, f: a.f.toLowerCase(), b: a.b.toLowerCase(), z: Math.round(z * 100) / 100, r: Math.round(r * 10) / 10 };
+  if (ra) w.ra = ra;
+  return { wert: w };
 }
 function avParse(t) { if (!t) return null; try { const a = JSON.parse(t); return avBereinigen(a).wert; } catch (e) { return null; } }
 
@@ -253,10 +260,11 @@ async function avatarAendern(request, db, s, env) {
   if (!b) return fehler(400, 'eingabe');
   const v = avBereinigen(b.av);
   if (v.fehler) return fehler(400, 'avatar');
-  if (v.wert && env && env.ASSETS) {   // das Symbol muss es im Hub wirklich geben
+  if (v.wert && v.wert.i && env && env.ASSETS) {   // das Symbol muss es im Hub wirklich geben
     try { const r = await env.ASSETS.fetch(new Request(new URL('/icons/' + v.wert.i + '.svg', request.url))); if (!r.ok) return fehler(400, 'symbol'); } catch (e) { return fehler(400, 'symbol'); }
   }
-  if (v.wert && !(await A.symbolErlaubt(db, s.id, v.wert.i))) return fehler(403, 'symbol_gesperrt');   // Adventssymbole nur mit geöffnetem Türchen
+  if (v.wert && v.wert.i && !(await A.symbolErlaubt(db, s.id, v.wert.i))) return fehler(403, 'symbol_gesperrt');   // Adventssymbole nur mit geöffnetem Türchen
+  if (v.wert && v.wert.ra && !(await A.rahmenErlaubt(db, s.id, v.wert.ra))) return fehler(403, 'rahmen_gesperrt');   // Rahmen nur, wenn man sie besitzt
   await db.prepare('UPDATE users SET avatar = ? WHERE id = ?').bind(v.wert ? JSON.stringify(v.wert) : null, s.id).run();
   return antwort({ ok: true, av: v.wert });
 }

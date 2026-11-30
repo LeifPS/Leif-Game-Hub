@@ -79,3 +79,21 @@ test('Adventssymbol nur mit geöffnetem Türchen', async () => {
   const r = await call(env, 'POST', '/api/avatar', { av }, t);
   assert.equal(r.status, 200); assert.equal(r.j.av.i, 'advent/schneeflocke');
 });
+
+test('Profilrahmen nur mit geöffnetem Türchen, auch ohne Symbol', async () => {
+  const env = { DB: makeD1() };
+  uhr = (ADVENT_START + 4 * 86400 + 10) * 1000;   // 5. Dezember
+  const t = await konto(env, 'Leif');
+  assert.equal((await call(env, 'POST', '/api/avatar', { av: { ra: 'tannenzweig' } }, t)).status, 403);
+  await call(env, 'POST', '/api/advent/oeffnen', { tag: 5 }, t);
+  let r = await call(env, 'POST', '/api/avatar', { av: { ra: 'tannenzweig' } }, t);
+  assert.equal(r.status, 200); assert.deepEqual(r.j.av, { ra: 'tannenzweig' });
+  r = await call(env, 'POST', '/api/avatar', { av: { i: 'advent/schneeflocke', f: '#ffffff', b: '#335577', z: 1, r: 0, ra: 'tannenzweig' } }, t);
+  assert.equal(r.status, 403);   // Schneeflocke (Türchen 2) noch nicht geöffnet
+  await call(env, 'POST', '/api/advent/oeffnen', { tag: 2 }, t);
+  r = await call(env, 'POST', '/api/avatar', { av: { i: 'advent/schneeflocke', f: '#ffffff', b: '#335577', z: 1, r: 0, ra: 'tannenzweig' } }, t);
+  assert.equal(r.status, 200); assert.equal(r.j.av.ra, 'tannenzweig');
+  assert.equal((await call(env, 'GET', '/api/ich', undefined, t)).j.av.ra, 'tannenzweig');
+  assert.equal((await call(env, 'POST', '/api/avatar', { av: { ra: 'gibts-nicht' } }, t)).status, 403);
+  assert.equal((await call(env, 'POST', '/api/avatar', { av: { ra: '<x>' } }, t)).status, 400);
+});

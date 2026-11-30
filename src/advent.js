@@ -8,6 +8,8 @@
 //
 // Neue Türchen: einfach in TUEREN eintragen. typ: 'spiel' (Minispiel unter public/advent/spiele/<spiel>.html),
 // 'symbol' (Profilsymbol public/icons/<symbol>.svg), 'info' (Ankündigung, z. B. Freischaltung in einem Spiel), 'spezial' (große Ankündigung).
+// link: Spiel-ID aus games.json, dann zeigt das Türchen einen Knopf, der das Spiel öffnet.
+// rahmen (+ rahmenName): zusätzlich ein Profilrahmen public/rahmen/<rahmen>.svg für alle, die das Türchen geöffnet haben.
 
 export const ADVENT_START = Date.UTC(2026, 10, 30, 23, 0, 0) / 1000;   // 1.12.2026, 0:00 Uhr Berliner Zeit (UTC+1)
 export const ADVENT_JAHR = 2026;
@@ -16,6 +18,8 @@ export const TUEREN = {
   1: { typ: 'spiel', spiel: 'geschenke', titel: 'Geschenke fangen', text: 'Fang mit dem Schlitten so viele Geschenke wie möglich. Pass auf die Kohlestücke auf!' },
   2: { typ: 'symbol', symbol: 'advent/schneeflocke', titel: 'Profilsymbol „Schneeflocke“', text: 'Ein neues Symbol für dein Profilbild. Du findest es ganz vorne in der Symbolauswahl.' },
   3: { typ: 'spiel', spiel: 'memory', titel: 'Weihnachts-Memory', text: 'Finde alle Paare so schnell wie möglich. Je weniger Züge, desto mehr Punkte.' },
+  5: { typ: 'spiel', spiel: 'schneeball', rahmen: 'tannenzweig', rahmenName: 'Tannenzweig', titel: 'Schneeballwerfen + Rahmen „Tannenzweig“', text: 'Triff die Schneemänner und Wichtel mit Schneebällen, aber lass die Rentiere in Ruhe! Dazu gibt es den Profilrahmen „Tannenzweig“. Du findest ihn beim Profilbild unter „Rahmen“.' },
+  4: { typ: 'info', link: 'aurarng', titel: 'Derp RNG: Wetter „Weihnachtszauber“', text: 'In Derp RNG gibt es ab heute ein neues Wetter: den Weihnachtszauber. Er kommt von selbst ungefähr einmal pro Stunde, oder du trinkst im Labor einen Glühpunsch. Nur bei diesem Wetter kannst du die 5 neuen Weihnachts-Auren würfeln, aber nur bis zum 6. Januar!' },
 };
 
 export const SPIELE = Object.values(TUEREN).filter((t) => t.typ === 'spiel').map((t) => t.spiel);
@@ -103,6 +107,13 @@ export function adventModul(h) {
     return !!(await db.prepare('SELECT 1 AS x FROM advent_open WHERE user_id = ? AND tag = ?').bind(uid, Number(tag)).first());
   }
 
+  // Darf dieses Konto den Profilrahmen tragen? Rahmen gibt es nur aus geöffneten Türchen.
+  async function rahmenErlaubt(db, uid, rahmen) {
+    const tag = Object.keys(TUEREN).find((k) => TUEREN[k].rahmen === rahmen);
+    if (!tag) return false;
+    return !!(await db.prepare('SELECT 1 AS x FROM advent_open WHERE user_id = ? AND tag = ?').bind(uid, Number(tag)).first());
+  }
+
   async function kontoWeg(db, uid) {
     await db.batch([
       db.prepare('DELETE FROM advent_open WHERE user_id = ?').bind(uid),
@@ -110,5 +121,5 @@ export function adventModul(h) {
     ]);
   }
 
-  return { route, symbolErlaubt, kontoWeg };
+  return { route, symbolErlaubt, rahmenErlaubt, kontoWeg };
 }

@@ -112,6 +112,14 @@
 .adv-sym-vorschau { width: 96px; height: 96px; margin: 2px auto 14px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(160deg, #2d5a8c, #1a3558); box-shadow: 0 0 0 3px rgba(255, 255, 255, .12), 0 10px 24px rgba(0, 0, 0, .4); }
 .adv-sym-vorschau i { width: 62%; height: 62%; background: #fff; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 
+/* Neuer Profilrahmen im Türchen */
+.adv-rahmen-box { display: flex; align-items: center; gap: 16px; padding: 14px 14px 14px 18px; margin: 0 0 14px; border-radius: 12px; background: var(--panel-2); }
+.adv-rahmen-box .adv-rahmen-av.avatar { width: 52px; height: 52px; font-size: 22px; margin: 6px; }
+.adv-rahmen-box b { display: block; font-size: 14.5px; }
+.adv-rahmen-box span { display: block; color: var(--muted); font-size: 13.5px; }
+.adv-link { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--accent-hi); font: 600 13.5px var(--font); cursor: pointer; }
+.adv-link:hover { text-decoration: underline; }
+
 /* Minispiel im Vollbild */
 .adv-spiel { position: fixed; inset: 0; z-index: 950; background: #0d1626; }
 .adv-spiel iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }

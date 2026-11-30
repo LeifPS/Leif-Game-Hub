@@ -1242,3 +1242,14 @@ body {
 /* Eingereichte Spiele: Beschreibungen mit Zeilenumbrüchen, Trailer-Links */
 .shop-text p { white-space: pre-line; }
 .trailer-link { color: var(--accent-hi); }
+
+/* ---------- Profilrahmen (z. B. aus dem Adventskalender), siehe konto.js avRahmen ---------- */
+.av-mit-rahmen { position: relative; overflow: visible !important; }
+.av-mit-rahmen > img.av-rahmen { position: absolute !important; inset: -16% !important; width: 132% !important; height: 132% !important; max-width: none !important; border-radius: 0 !important; pointer-events: none; z-index: 1; display: block; }
+.bi-rahmen { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.bi-rahmen-t { font-size: 13px; color: var(--muted); }
+.bi-rahmen-liste { display: flex; gap: 8px; flex-wrap: wrap; }
+.bi-ra { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 6px; border-radius: 10px; border: 1px solid var(--line-2, rgba(255,255,255,.13)); background: var(--panel-2); color: var(--text); font: 600 13.5px var(--font); cursor: pointer; }
+.bi-ra.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.bi-ra-bild { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.08); position: relative; flex: none; }
+.bi-ra-bild img { position: absolute; inset: -12%; width: 124%; height: 124%; }

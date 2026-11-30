@@ -484,7 +484,7 @@
     var box = el.querySelector('#dlg-bild'), dlg = el;
     menue.hidden = true; box.hidden = false; dlg.classList.add('breit');
     var alt = avOk(konto.av);
-    var st = { i: alt ? alt.i : null, f: alt ? alt.f : '#ffffff', b: alt ? alt.b : standardHintergrund(konto.name), z: alt ? alt.z : 1, r: alt ? alt.r : 0 };
+    var st = { i: alt && alt.i ? alt.i : null, f: alt && alt.f ? alt.f : '#ffffff', b: alt && alt.b ? alt.b : standardHintergrund(konto.name), z: alt && alt.i ? alt.z : 1, r: alt && alt.i ? alt.r : 0, ra: alt ? alt.ra || null : null };
     var swatches = function (id) { return SWATCH.map(function (c) { return '<button type="button" class="bi-fk" data-for="' + id + '" data-c="' + c + '" style="background:' + c + '" aria-label="Farbe ' + c + '"></button>'; }).join(''); };
     box.innerHTML =
       '<div class="bi-kopf"><div class="bi-vorschau" id="bi-vorschau"></div><div class="bi-regler">' +
@@ -493,6 +493,7 @@
       '<div class="bi-zeile"><label for="bi-z">Zoom</label><input type="range" id="bi-z" min="40" max="220" step="1"><output id="bi-zo"></output></div>' +
       '<div class="bi-zeile"><label for="bi-r">Drehung</label><input type="range" id="bi-r" min="-180" max="180" step="1"><output id="bi-ro"></output></div>' +
       '</div></div>' +
+      '<div class="bi-rahmen" id="bi-rahmen" hidden><span class="bi-rahmen-t">Rahmen</span><div class="bi-rahmen-liste" id="bi-rahmen-liste"></div></div>' +
       '<input type="search" id="bi-suche" placeholder="Symbol suchen, zum Beispiel Drache oder dragon" autocomplete="off" spellcheck="false" aria-label="Symbol suchen">' +
       '<div class="bi-raster" id="bi-raster" role="listbox" aria-label="Symbole"><div class="st-leer">Lädt …</div></div>' +
       '<div class="bi-zahl" id="bi-zahl"></div><div class="konto-fehler" id="bi-fehler" role="alert"></div>' +
@@ -503,9 +504,9 @@
     q('bi-f').value = st.f; q('bi-b').value = st.b; q('bi-z').value = Math.round(st.z * 100); q('bi-r').value = Math.round(st.r);
     function vorschau() {
       q('bi-zo').textContent = Math.round(st.z * 100) + ' %'; q('bi-ro').textContent = Math.round(st.r) + '°';
-      var a = st.i ? avOk({ i: st.i, f: st.f, b: st.b, z: st.z, r: st.r }) : null;
-      q('bi-vorschau').innerHTML = a ? '<span class="avatar vorschau av-bild">' + avInnen(a) + '</span>'
-        : '<span class="avatar vorschau" style="background:' + esc(st.b) + ';color:' + esc(st.f) + '">' + esc(anzeigeName().charAt(0).toUpperCase()) + '</span>';
+      var a = st.i ? avOk({ i: st.i, f: st.f, b: st.b, z: st.z, r: st.r, ra: st.ra }) : null, rr = st.ra ? avRahmen({ ra: st.ra }) : '';
+      q('bi-vorschau').innerHTML = a ? '<span class="avatar vorschau av-bild' + (rr ? ' av-mit-rahmen' : '') + '">' + avInnen(a) + rr + '</span>'
+        : '<span class="avatar vorschau' + (rr ? ' av-mit-rahmen' : '') + '" style="background:' + esc(st.b) + ';color:' + esc(st.f) + '">' + esc(anzeigeName().charAt(0).toUpperCase()) + rr + '</span>';
       raster.style.setProperty('--f', st.f); raster.style.setProperty('--b', st.b);
     }
     function mehr() {
@@ -519,11 +520,29 @@
       q('bi-zahl').textContent = liste.length ? liste.length + (liste.length === 1 ? ' Symbol' : ' Symbole') : 'Nichts gefunden. Versuch es mit einem englischen Wort.';
     }
     // Freigeschaltete Symbole aus dem Adventskalender stehen ganz vorne (ohne Suche)
-    var adventSym = [];
+    var adventSym = [], rahmen = [];
+    function rahmenZeigen() {
+      var box = q('bi-rahmen'); if (!rahmen.length) { box.hidden = true; return; }
+      box.hidden = false;
+      q('bi-rahmen-liste').innerHTML = [{ id: null, name: 'Kein Rahmen' }].concat(rahmen).map(function (x) {
+        var an = (x.id || null) === (st.ra || null);
+        return '<button type="button" class="bi-ra' + (an ? ' gewaehlt' : '') + '" data-ra="' + esc(x.id || '') + '" aria-pressed="' + an + '"><span class="bi-ra-bild">' + (x.id ? '<img src="rahmen/' + esc(x.id) + '.svg" alt="">' : '') + '</span>' + esc(x.name) + '</button>';
+      }).join('');
+    }
     api('GET', '/api/advent').then(function (res) {
       if (!res.ok || !res.j.tueren) return;
-      Object.keys(res.j.tueren).forEach(function (k) { var t = res.j.tueren[k]; if (t.typ === 'symbol' && t.symbol) adventSym.push(t.symbol); });
+      Object.keys(res.j.tueren).forEach(function (k) {
+        var t = res.j.tueren[k];
+        if (t.typ === 'symbol' && t.symbol) adventSym.push(t.symbol);
+        if (t.rahmen) rahmen.push({ id: t.rahmen, name: t.rahmenName || t.rahmen });
+      });
       if (adventSym.length && symbolIndex) neuListe();
+      rahmenZeigen();
+    });
+    box.addEventListener('click', function (e) {
+      var rb = e.target.closest ? e.target.closest('.bi-ra') : null;
+      if (!rb) return;
+      st.ra = rb.getAttribute('data-ra') || null; rahmenZeigen(); vorschau();
     });
     function neuListe() { raster.innerHTML = ''; gezeigt = 0; liste = symbolIndex ? symbolSuche(symbolIndex, q('bi-suche').value) : []; if (!q('bi-suche').value.trim()) liste = adventSym.concat(liste); raster.scrollTop = 0; mehr(); }
     raster.addEventListener('scroll', function () { if (gezeigt < liste.length && raster.scrollTop + raster.clientHeight > raster.scrollHeight - 160) mehr(); });
@@ -558,15 +577,17 @@
       btn.disabled = true; fehl.textContent = '';
       api('POST', '/api/avatar', { av: av }).then(function (res) {
         btn.disabled = false;
-        if (!res.ok) { fehl.textContent = res.j && res.j.fehler === 'symbol' ? 'Dieses Symbol gibt es nicht mehr.' : res.j && res.j.fehler === 'symbol_gesperrt' ? 'Dieses Symbol gibt es nur im Adventskalender.' : fehlerText(res); return; }
+        if (!res.ok) { fehl.textContent = res.j && res.j.fehler === 'symbol' ? 'Dieses Symbol gibt es nicht mehr.' : res.j && res.j.fehler === 'symbol_gesperrt' ? 'Dieses Symbol gibt es nur im Adventskalender.' : res.j && res.j.fehler === 'rahmen_gesperrt' ? 'Diesen Rahmen hast du noch nicht.' : fehlerText(res); return; }
         fertig(res.j.av || null);
       });
     }
     q('bi-ok').onclick = function () {
+      if (!st.i && st.ra) { senden({ ra: st.ra }, this); return; }   // nur Rahmen um den Buchstaben
       if (!st.i) { fehl.textContent = 'Wähle zuerst ein Symbol aus.'; return; }
-      senden({ i: st.i, f: st.f, b: st.b, z: Math.round(st.z * 100) / 100, r: Math.round(st.r) }, this);
+      var neuAv = { i: st.i, f: st.f, b: st.b, z: Math.round(st.z * 100) / 100, r: Math.round(st.r) }; if (st.ra) neuAv.ra = st.ra;
+      senden(neuAv, this);
     };
-    q('bi-weg').onclick = function () { senden(null, this); };
+    q('bi-weg').onclick = function () { senden(st.ra ? { ra: st.ra } : null, this); };
     vorschau();
     if (symbolIndex) neuListe();
     else fetch('icons/index.json').then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (j) { symbolIndex = j; neuListe(); }, function () { raster.innerHTML = '<div class="st-leer">Die Symbole konnten nicht geladen werden.</div>'; });
@@ -632,7 +653,7 @@
                 speichereKonto({ name: konto.name, anzeige: res.j.anzeige || konto.name, token: konto.token });
                 aktualisiereKnopf(); benachrichtige();
                 var t = el.querySelector('#dlg-titel'), av = el.querySelector('#dlg-av');
-                if (t) t.textContent = anzeigeName(); if (av && !avOk(konto.av)) av.textContent = anzeigeName().charAt(0).toUpperCase();
+                if (t) t.textContent = anzeigeName(); if (av) av.outerHTML = avatarHtml('avatar gross', konto.name, anzeigeName(), konto.av, '', 'dlg-av');
                 form.innerHTML = '<p>Gespeichert. Andere sehen dich jetzt als <b>' + esc(anzeigeName()) + '</b>.</p><div class="btn-row"><button class="btn btn-primary" data-zu type="button">Fertig</button></div>';
               });
             });
@@ -653,7 +674,7 @@
                 aktualisiereKnopf(); benachrichtige();
                 var sub = el.querySelector('.dlg-sub'), t = el.querySelector('#dlg-titel'), av = el.querySelector('#dlg-av');
                 if (sub) sub.textContent = '@' + konto.name + ' · Angemeldet auf diesem Gerät';
-                if (t) t.textContent = anzeigeName(); if (av && !avOk(konto.av)) av.textContent = anzeigeName().charAt(0).toUpperCase();
+                if (t) t.textContent = anzeigeName(); if (av) av.outerHTML = avatarHtml('avatar gross', konto.name, anzeigeName(), konto.av, '', 'dlg-av');
                 form.innerHTML = '<p>Dein Benutzername ist jetzt <b>@' + esc(konto.name) + '</b>. Zum Anmelden brauchst du ab jetzt diesen Namen.</p><div class="btn-row"><button class="btn btn-primary" data-zu type="button">Fertig</button></div>';
               }, function () { fe.textContent = 'Das ist hier nicht möglich (Browser ohne Verschlüsselung).'; fertig(); });
             });
@@ -709,12 +730,16 @@
   /* Profilbild: Symbol aus icons/ (game-icons.net), Symbolfarbe f, Hintergrund b, Zoom z, Drehung r. Alles wird streng geprüft, bevor es in HTML landet. */
   function avOk(a) {
     if (!a || typeof a !== 'object') return null;
+    var ra = typeof a.ra === 'string' && /^[a-z0-9-]{1,30}$/.test(a.ra) ? a.ra : null;
+    if (a.i == null) return ra ? { ra: ra } : null;   // nur Rahmen, sonst Buchstabe
     if (typeof a.i !== 'string' || !/^[a-z0-9-]{1,40}\/[a-z0-9-]{1,80}$/.test(a.i)) return null;
     if (typeof a.f !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(a.f) || typeof a.b !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(a.b)) return null;
     var z = Number(a.z), r = Number(a.r);
     if (!isFinite(z) || z < 0.3 || z > 3 || !isFinite(r) || r < -360 || r > 360) return null;
-    return { i: a.i, f: a.f, b: a.b, z: z, r: r };
+    return { i: a.i, f: a.f, b: a.b, z: z, r: r, ra: ra };
   }
+  // Profilrahmen über dem Profilbild (Bild aus rahmen/<id>.svg)
+  function avRahmen(a) { return a && a.ra ? '<img class="av-rahmen" src="rahmen/' + a.ra + '.svg" alt="" aria-hidden="true" draggable="false">' : ''; }
   function avGlyph(a) {
     var u = 'url(icons/' + a.i + '.svg)';
     return 'background:' + a.f + ';-webkit-mask-image:' + u + ';mask-image:' + u + ';transform:rotate(' + a.r + 'deg) scale(' + a.z + ')';
@@ -723,15 +748,16 @@
   // Fertiges Profilbild-Element: mit gewähltem Symbol, sonst der Buchstabe auf farbigem Kreis. extra = zusätzliches HTML (z. B. der grüne Online-Punkt)
   function avatarHtml(klasse, name, anzeige, av, extra, id) {
     var a = avOk(av), ida = id ? ' id="' + id + '"' : '';
-    if (!a) return '<span class="' + klasse + '"' + ida + ' style="' + avatarStil(name) + '">' + esc(String(anzeige || name).charAt(0).toUpperCase()) + (extra || '') + '</span>';
-    return '<span class="' + klasse + ' av-bild"' + ida + '>' + avInnen(a) + (extra || '') + '</span>';
+    if (!a || !a.i) return '<span class="' + klasse + (a ? ' av-mit-rahmen' : '') + '"' + ida + ' style="' + avatarStil(name) + '">' + esc(String(anzeige || name).charAt(0).toUpperCase()) + avRahmen(a) + (extra || '') + '</span>';
+    return '<span class="' + klasse + ' av-bild' + (a.ra ? ' av-mit-rahmen' : '') + '"' + ida + '>' + avInnen(a) + avRahmen(a) + (extra || '') + '</span>';
   }
   function aktualisiereKnopf() {
     var b = document.getElementById('konto-knopf');
     if (!b) return;
     var kav = konto ? avOk(konto.av) : null;
     b.className = 'tbtn konto' + (kav ? ' av-bild' : '');
-    if (konto && kav) { b.hidden = false; b.innerHTML = avInnen(kav); b.setAttribute('style', 'background:transparent'); b.setAttribute('aria-label', 'Konto von ' + anzeigeName() + ' (@' + konto.name + ')'); }
+    if (konto && kav && !kav.i) { b.hidden = false; b.className = 'tbtn konto av-mit-rahmen'; b.innerHTML = esc(anzeigeName().charAt(0).toUpperCase()) + avRahmen(kav); b.setAttribute('style', avatarStil(konto.name)); b.setAttribute('aria-label', 'Konto von ' + anzeigeName() + ' (@' + konto.name + ')'); }
+    else if (konto && kav) { b.hidden = false; if (kav.ra) b.className += ' av-mit-rahmen'; b.innerHTML = avInnen(kav) + avRahmen(kav); b.setAttribute('style', 'background:transparent'); b.setAttribute('aria-label', 'Konto von ' + anzeigeName() + ' (@' + konto.name + ')'); }
     else if (konto) { b.hidden = false; b.textContent = anzeigeName().charAt(0).toUpperCase(); b.setAttribute('style', avatarStil(konto.name)); b.setAttribute('aria-label', 'Konto von ' + anzeigeName() + ' (@' + konto.name + ')'); }
     else b.hidden = true;
   }
