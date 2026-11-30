@@ -65,7 +65,7 @@
     wurzel.innerHTML =
       '<div class="adv-kopf"><div><h1 class="adv-titel">Adventskalender</h1><p class="adv-unter" id="adv-unter">' + kopfText() + '</p></div>' +
       '<div class="adv-zaehler" id="adv-zaehler">' + (stand ? Object.keys(stand.tueren).length : 0) + ' / 24 geöffnet</div></div>' +
-      '<div class="adv-scroll" id="adv-scroll"><div class="adv-bild" id="adv-bild" style="background-image:url(' + BILD + ')">' + tueren + '<div class="adv-schnee" aria-hidden="true"></div></div></div>' +
+      '<div class="adv-scroll" id="adv-scroll"><div class="adv-bild" id="adv-bild" style="background-image:url(' + BILD + ')">' + tueren + '</div></div>' +
       '<p class="adv-hinweis">Jeden Tag geht ein neues Türchen auf. Verpasste Türchen kannst du jederzeit nachholen.</p>';
     var sc = wurzel.querySelector('#adv-scroll');
     if (sc.scrollWidth > sc.clientWidth) {   // schmaler Bildschirm: zum heutigen Türchen (sonst zur Mitte) scrollen
@@ -73,6 +73,7 @@
       sc.scrollLeft = Math.max(0, (ziel[0] + ziel[2] / 2) / 100 * sc.scrollWidth - sc.clientWidth / 2);
     }
     groesse();
+    fxStart(wurzel.querySelector('#adv-bild'));
   }
   // Zahlen wachsen mit dem Bild mit
   function groesse() { var b = wurzel && wurzel.querySelector('#adv-bild'); if (b) b.style.fontSize = (b.clientWidth / 70).toFixed(2) + 'px'; }
@@ -89,6 +90,106 @@
       if (!res.ok) { if (wurzel) wurzel.innerHTML = '<div class="fr-wrap"><h1 class="fr-titel">Adventskalender</h1><p class="fr-sub">' + (res.status === 401 ? 'Melde dich an, um deinen Adventskalender zu öffnen.' : 'Der Kalender konnte gerade nicht geladen werden. Versuch es gleich noch einmal.') + '</p></div>'; return; }
       stand = res.j; geladenUm = Date.now(); zeichne();
     });
+  }
+
+
+  /* ---------- Lebendiges Bild: Lichter, Funkeln, Rauch und Schnee (Positionen in Pixeln des 1376×768-Bildes) ---------- */
+  var FX = {
+    sterne: [[255, 45], [455, 68], [720, 68], [765, 35], [1115, 45], [1290, 80], [660, 18], [820, 100], [380, 28], [1200, 108], [40, 40], [500, 112], [1060, 25], [150, 22], [1340, 30], [600, 100]],
+    kerzen: [[214, 540], [252, 500], [316, 468], [378, 450], [440, 440], [503, 440], [566, 446], [631, 452], [692, 470], [741, 530], [698, 585], [646, 628], [586, 632], [476, 632], [372, 622], [280, 598]],
+    fenster: [[795, 222, 34], [716, 335, 30], [872, 335, 30], [118, 455, 26], [290, 345, 24], [178, 365, 60], [1190, 300, 40], [1290, 300, 40], [1190, 500, 70]],
+    rauch: [[70, 158], [905, 135], [972, 688], [572, 384], [1001, 503], [1360, 186]],
+    baum: [[985, 120], [905, 440], [1085, 440]],     // Dreieck des Weihnachtsbaums
+    buehne: [1105, 445, 1275, 450],                    // Lichterkette an der Bühne
+  };
+  var fx = null;
+  function fxStart(bild) {
+    if (fx) { fx.aus = true; fx = null; }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var unten = document.createElement('canvas'), oben = document.createElement('canvas');
+    unten.className = 'adv-fx'; oben.className = 'adv-fx oben';
+    bild.insertBefore(unten, bild.firstChild); bild.appendChild(oben);
+    var gu = unten.getContext('2d'), go = oben.getContext('2d');
+    var W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1), sx = 1, sy = 1;
+    var lichter = [], i;
+    for (i = 0; i < 46; i++) lichter.push({ u: Math.random(), v: Math.random(), p: Math.random() * 6.3, f: ['#ffe27a', '#ff6b5a', '#ffffff', '#8fd4ff', '#ffb347'][i % 5] });
+    var schnee = [];
+    for (i = 0; i < 170; i++) schnee.push({ x: Math.random(), y: Math.random(), z: Math.random(), p: Math.random() * 6.3 });
+    var rauch = [];
+    function groesse() {
+      W = bild.clientWidth; H = bild.clientHeight; sx = W / 1376; sy = H / 768;
+      [unten, oben].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
+      gu.setTransform(DPR, 0, 0, DPR, 0, 0); go.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    groesse();
+    var ro = window.ResizeObserver ? new ResizeObserver(groesse) : null; if (ro) ro.observe(bild);
+    function glow(g, x, y, r, farbe, a) {
+      var gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(' + farbe + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + farbe + ',0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+    }
+    function funkel(g, x, y, r, a, farbe) {
+      g.globalAlpha = a; g.strokeStyle = farbe || '#fff'; g.lineWidth = Math.max(1, r * .14); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke();
+      g.lineWidth = Math.max(.7, r * .08); var d = r * .45;
+      g.beginPath(); g.moveTo(x - d, y - d); g.lineTo(x + d, y + d); g.moveTo(x + d, y - d); g.lineTo(x - d, y + d); g.stroke();
+      g.globalAlpha = 1;
+    }
+    var letzt = 0, st = { aus: false };
+    fx = st;
+    function bild1(t) {
+      if (st.aus || !document.body.contains(bild)) { if (ro) ro.disconnect(); return; }
+      requestAnimationFrame(bild1);
+      if (document.hidden) return;
+      var dt = Math.min(.05, (t - (letzt || t)) / 1000); letzt = t;
+      var s = t / 1000, k = Math.min(sx, sy);
+      gu.clearRect(0, 0, W, H); go.clearRect(0, 0, W, H);
+      gu.globalCompositeOperation = 'lighter';
+      // Mond und Baumstern
+      glow(gu, 565 * sx, 68 * sy, (70 + Math.sin(s * 1.3) * 6) * k, '255,236,170', .35);
+      glow(gu, 978 * sx, 80 * sy, (60 + Math.sin(s * 2.1) * 10) * k, '255,214,110', .5);
+      // Fenster und Laternen: warmes, leicht atmendes Licht
+      FX.fenster.forEach(function (f, n) { glow(gu, f[0] * sx, f[1] * sy, f[2] * k * (1 + Math.sin(s * 1.7 + n) * .08), '255,190,90', .28); });
+      // Kerzen: flackern unabhängig voneinander
+      FX.kerzen.forEach(function (c, n) {
+        var fl = .55 + Math.sin(s * 9 + n * 1.7) * .15 + Math.sin(s * 23 + n * 3.1) * .1;
+        glow(gu, c[0] * sx, (c[1] - 4) * sy, 20 * k, '255,200,100', fl);
+      });
+      // Lichterkette an der Bühne
+      var b = FX.buehne;
+      for (i = 0; i < 9; i++) { var bu = i / 8, an = .35 + .4 * (Math.sin(s * 3 - i * .9) > 0 ? 1 : 0); glow(gu, (b[0] + (b[2] - b[0]) * bu) * sx, (b[1] + Math.sin(bu * 3.1416) * 6) * sy, 12 * k, '255,220,140', an); }
+      // Baumlichter
+      var a = FX.baum;
+      lichter.forEach(function (l) {
+        var u = l.u, v = l.v; if (u + v > 1) { u = 1 - u; v = 1 - v; }
+        var x = a[0][0] + u * (a[1][0] - a[0][0]) + v * (a[2][0] - a[0][0]), y = a[0][1] + u * (a[1][1] - a[0][1]) + v * (a[2][1] - a[0][1]);
+        var h = Math.max(0, Math.sin(s * 2.2 + l.p)); if (h > .3) glow(gu, x * sx, y * sy, 9 * k, l.f === '#ffffff' ? '255,255,255' : l.f === '#ff6b5a' ? '255,110,90' : l.f === '#8fd4ff' ? '140,210,255' : '255,220,120', h * .7);
+      });
+      gu.globalCompositeOperation = 'source-over';
+      // Funkelnde Sterne am Himmel und am Baumstern
+      FX.sterne.forEach(function (p, n) { var h = Math.pow(Math.max(0, Math.sin(s * 1.6 + n * 2.3)), 3); if (h > .02) funkel(gu, p[0] * sx, p[1] * sy, (4 + h * 6) * k, h * .9); });
+      funkel(gu, 978 * sx, 80 * sy, (16 + Math.sin(s * 2.1) * 5) * k, .55 + Math.sin(s * 2.1) * .25, '#fff6d0');
+      // Rauch aus Schornsteinen und Loks
+      FX.rauch.forEach(function (r, n) { if (Math.random() < dt * 2.2) rauch.push({ x: r[0], y: r[1], vx: -4 + Math.random() * 5, vy: -(14 + Math.random() * 8), r: 4 + Math.random() * 3, t: 0, l: 3 + Math.random() * 1.5 }); });
+      rauch = rauch.filter(function (q) { return q.t < q.l; });
+      rauch.forEach(function (q) {
+        q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += 5 * dt;
+        var al = Math.sin(Math.min(1, q.t / q.l) * 3.1416) * .32;
+        gu.fillStyle = 'rgba(235,240,250,' + al + ')'; gu.beginPath(); gu.arc(q.x * sx, q.y * sy, q.r * k, 0, 6.2832); gu.fill();
+      });
+      // Schnee (oben, über den Türchen): drei Tiefen, sanfter Wind
+      go.fillStyle = '#fff';
+      var wind = Math.sin(s * .3) * .5;
+      schnee.forEach(function (f) {
+        var tiefe = .35 + f.z * .65;
+        f.y += dt * (.025 + tiefe * .05); f.x += dt * (wind * .02 * tiefe) + Math.sin(s + f.p) * .0003;
+        if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); } if (f.x > 1.02) f.x = -.02; if (f.x < -.02) f.x = 1.02;
+        go.globalAlpha = .35 + tiefe * .55;
+        go.beginPath(); go.arc(f.x * W, f.y * H, (0.6 + tiefe * 1.9) * Math.max(.7, k * 1.4), 0, 6.2832); go.fill();
+      });
+      go.globalAlpha = 1;
+    }
+    requestAnimationFrame(bild1);
   }
 
   /* ---------- Öffnen ---------- */
