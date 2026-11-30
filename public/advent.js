@@ -26,7 +26,8 @@
   function dauerText(s) {
     var t = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
     var z = function (n) { return (n < 10 ? '0' : '') + n; };
-    return (t ? t + (t === 1 ? ' Tag ' : ' Tage ') : '') + z(h) + ':' + z(m) + ':' + z(x);
+    var box = function (w, l) { return '<span>' + w + '<small>' + l + '</small></span>'; };
+    return (t ? box(t, t === 1 ? 'Tag' : 'Tage') : '') + box(z(h), 'Std') + box(z(m), 'Min') + box(z(x), 'Sek');
   }
 
   /* ---------- Symbole im Fach ---------- */
@@ -54,9 +55,9 @@
   function kopfText() {
     if (!stand) return 'Lädt …';
     var r = restSek();
-    if (stand.heute === 0) return 'Das erste Türchen öffnet sich in <b class="adv-uhr">' + dauerText(r || 0) + '</b>';
+    if (stand.heute === 0) return 'Das erste Türchen öffnet sich in <span class="adv-uhr">' + dauerText(r || 0) + '</span>';
     if (r == null) return 'Alle Türchen sind da. Frohe Weihnachten!';
-    return 'Nächstes Türchen in <b class="adv-uhr">' + dauerText(r) + '</b>';
+    return 'Nächstes Türchen in <span class="adv-uhr">' + dauerText(r) + '</span>';
   }
   function zeichne() {
     if (!wurzel) return;
@@ -99,9 +100,10 @@
   function schneeStoss(el) {
     var b = wurzel.querySelector('#adv-bild'), r = el.getBoundingClientRect(), rb = b.getBoundingClientRect();
     var cx = r.left - rb.left + r.width / 2, cy = r.top - rb.top + r.height / 2;
-    for (var i = 0; i < 26; i++) {
-      var f = document.createElement('span'); f.className = 'adv-flocke';
-      var a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 70;
+    var FARB = ['#ffffff', '#ffe08a', '#ffd36b', '#fff4d6', '#ffb347'];
+    for (var i = 0; i < 40; i++) {
+      var f = document.createElement('span'); f.className = 'adv-flocke'; f.style.setProperty('--fc', FARB[i % FARB.length]);
+      var a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 110;
       f.style.left = cx + 'px'; f.style.top = cy + 'px';
       f.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px'); f.style.setProperty('--dy', (Math.sin(a) * d - 20).toFixed(1) + 'px');
       f.style.setProperty('--s', (0.5 + Math.random()).toFixed(2)); f.style.animationDelay = (Math.random() * 0.15).toFixed(2) + 's';

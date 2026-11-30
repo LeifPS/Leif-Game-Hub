@@ -1,75 +1,107 @@
 /* Adventskalender (#advent), siehe advent.js */
 @font-face { font-family: 'T-lilita'; font-weight: 400; font-display: swap; src: url('fonts/lilita-one-400.woff2') format('woff2'); }
 
-.adv { max-width: 1500px; margin: 0 auto; padding: 26px 28px 60px; }
+.adv { max-width: 1500px; margin: 0 auto; padding: 28px 32px 60px; }
+body[data-view="advent"] .main, .adv-seite { background: radial-gradient(ellipse 90% 60% at 50% 0%, #1d2f55 0%, #131a2c 45%, var(--bg) 100%); }
 .adv-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.adv-titel { margin: 0 0 2px; font-size: 30px; font-family: 'T-lilita', var(--font); font-weight: 400; letter-spacing: .01em; color: #fff4dc; }
+.adv-titel { margin: 0 0 6px; font-size: 38px; text-shadow: 0 2px 14px rgba(255, 190, 90, .35); font-family: 'T-lilita', var(--font); font-weight: 400; letter-spacing: .01em; color: #fff4dc; }
 .adv-unter { margin: 0; color: var(--muted); font-size: 15px; }
-.adv-uhr { color: var(--accent-hi); font-variant-numeric: tabular-nums; font-weight: 650; }
+.adv-uhr { display: inline-flex; gap: 5px; vertical-align: middle; margin-left: 6px; }
+.adv-uhr span { display: inline-grid; justify-items: center; min-width: 40px; padding: 4px 6px 3px; border-radius: 8px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 220, 160, .18); font: 400 18px/1 'T-lilita', var(--font); color: #ffe2a3; font-variant-numeric: tabular-nums; }
+.adv-uhr small { font: 500 9.5px/1.3 var(--font); color: var(--muted); letter-spacing: .02em; }
 .adv-zaehler { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .adv-hinweis { margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
 
 /* Bild mit Türchen: auf schmalen Bildschirmen wird seitlich gescrollt */
-.adv-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0, 0, 0, .45); -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.adv-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 14px; box-shadow: 0 0 0 3px #d6a54c, 0 0 0 7px #3b2312, 0 0 0 8px rgba(255, 215, 150, .35), 0 30px 70px rgba(0, 0, 0, .55); -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 .adv-bild { position: relative; width: 100%; min-width: 900px; aspect-ratio: 1376 / 768; background-size: 100% 100%; background-color: #1b2a4a; font-size: 14px; }
 
 /* Ein Türchen: Fach (dahinter) + Blatt (das Bildstück, das aufklappt) */
 .adv-tuer { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; -webkit-user-select: none; user-select: none; }
 .adv-tuer:focus-visible { outline: none; }
 .adv-tuer:focus-visible .adv-vorne { box-shadow: 0 0 0 3px var(--accent-hi); }
+/* Fach: warm leuchtende Nische hinter der Tür */
 .adv-fach {
-  position: absolute; inset: 0; border-radius: .3em; display: grid; place-items: center;
-  background: radial-gradient(ellipse at 50% 40%, #4a2a17 0%, #23130a 75%);
-  box-shadow: inset 0 .25em .7em rgba(0, 0, 0, .75), inset 0 0 0 1px rgba(0, 0, 0, .5);
-  color: #ffd36b;
+  position: absolute; inset: 0; border-radius: .28em; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #ffcf7a 0%, #c9702c 28%, #5a2a12 62%, #24110a 100%);
+  box-shadow: inset 0 .3em .8em rgba(0, 0, 0, .7), inset 0 0 0 .07em rgba(0, 0, 0, .6);
+  color: #fff3d0;
 }
-.adv-fach svg, .adv-fach .adv-sym { width: 46%; height: 46%; max-width: 3.2em; max-height: 3.2em; filter: drop-shadow(0 0 .4em rgba(255, 190, 80, .55)); }
-.adv-fach .adv-sym { display: block; background: #fff6dd; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.adv-tuer:not(.offen) .adv-fach { background: #1b0d07; }
+.adv-fach::before { /* Lichtstrahlen */
+  content: ''; position: absolute; inset: -60%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 240, 190, .55) 0deg 8deg, transparent 8deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); mask: radial-gradient(circle, #000 0%, transparent 62%);
+}
+.adv-tuer.offen .adv-fach::before { opacity: .45; animation: adv-strahlen 18s linear infinite; }
+.adv-tuer.gerade .adv-fach::before { animation: adv-strahlen 18s linear infinite, adv-aufblitzen 1.6s ease-out; }
+@keyframes adv-strahlen { to { transform: rotate(360deg); } }
+@keyframes adv-aufblitzen { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: .45; } }
+.adv-fach svg, .adv-fach .adv-sym { position: relative; width: 50%; height: 50%; max-width: 3.4em; max-height: 3.4em; filter: drop-shadow(0 .08em .12em rgba(80, 30, 5, .7)) drop-shadow(0 0 .5em rgba(255, 230, 160, .8)); }
+.adv-fach .adv-sym { display: block; background: #fffaf0; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 .adv-blatt {
   position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d;
-  transition: transform .95s cubic-bezier(.3, 1.35, .45, 1);
+  transition: transform 1.05s cubic-bezier(.25, 1.25, .4, 1), filter .3s;
 }
-.adv-vorne, .adv-hinten { position: absolute; inset: 0; border-radius: .3em; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-/* Vorderseite: genau das Bildstück an dieser Stelle, mit aufgemaltem Rahmen und aufgemalter Zahl */
+.adv-vorne, .adv-hinten { position: absolute; inset: 0; border-radius: .28em; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* Vorderseite: genau das Bildstück, wie aus dem Bild gestanzt: feine dunkle Schnittkante, Licht oben links, Schatten unten rechts */
 .adv-vorne {
   display: block;
-  box-shadow: inset 0 0 0 .13em rgba(255, 247, 226, .95), inset 0 0 0 .2em rgba(70, 35, 10, .35), 0 0 0 1px rgba(40, 20, 5, .3);
+  box-shadow:
+    0 0 0 .06em rgba(35, 15, 4, .7),
+    inset .07em .07em 0 rgba(255, 250, 235, .75),
+    inset -.07em -.07em 0 rgba(30, 12, 3, .45),
+    inset 0 0 .9em rgba(255, 240, 210, .12),
+    .08em .12em .3em rgba(0, 0, 0, .35);
 }
-.adv-vorne::after { /* feine gestrichelte „Perforation“ wie bei einem Papierkalender */
-  content: ''; position: absolute; inset: .3em; border-radius: .15em; border: .06em dashed rgba(255, 247, 226, .55); pointer-events: none;
-}
+/* Zahl auf einem runden Schildchen oben links */
 .adv-zahl {
-  position: absolute; left: .42em; top: .32em;
-  font-family: 'T-lilita', var(--font); font-size: 1.35em; line-height: 1; color: #fff8e8;
-  -webkit-text-stroke: .055em rgba(70, 30, 8, .9); paint-order: stroke fill;
-  text-shadow: 0 .06em .18em rgba(0, 0, 0, .55);
+  position: absolute; left: .3em; top: .3em; width: 1.75em; height: 1.75em; border-radius: 50%;
+  display: grid; place-items: center; padding-top: .06em;
+  font-family: 'T-lilita', var(--font); font-size: 1em; line-height: 1; color: #a51f17;
+  background: radial-gradient(circle at 35% 30%, #fffdf6 0%, #f6e9cc 60%, #e6d0a4 100%);
+  box-shadow: 0 0 0 .09em #b8322a, 0 0 0 .16em rgba(255, 245, 225, .9), 0 .12em .25em rgba(0, 0, 0, .45);
 }
-.adv-hinten { transform: rotateY(180deg); background: linear-gradient(90deg, #d9c6a3, #f1e5cc 30%, #e8d8b8); box-shadow: inset 0 0 0 .13em rgba(255, 255, 255, .5), inset -.4em 0 .8em rgba(0, 0, 0, .18); }
+.adv-hinten {
+  transform: rotateY(180deg);
+  background: linear-gradient(90deg, #cdb58d 0%, #efe2c6 25%, #e6d4b2 100%);
+  box-shadow: inset 0 0 0 .06em rgba(80, 50, 20, .5), inset -.5em 0 1em rgba(0, 0, 0, .2);
+}
+.adv-hinten::after { content: ''; position: absolute; inset: .35em; border-radius: .15em; border: .06em dashed rgba(120, 80, 40, .35); }
 
-/* Große Türchen an den Sondertagen: goldener Doppelrahmen, große Zahl */
-.adv-tuer.spezial .adv-vorne { box-shadow: inset 0 0 0 .16em #ffd36b, inset 0 0 0 .3em rgba(80, 40, 5, .45), inset 0 0 0 .38em rgba(255, 211, 107, .7), 0 0 1em rgba(255, 190, 80, .35); }
-.adv-tuer.spezial .adv-vorne::after { inset: .5em; border-color: rgba(255, 220, 140, .6); }
-.adv-tuer.spezial .adv-zahl { font-size: 2.2em; left: .38em; top: .3em; color: #ffe39a; }
+/* Große Türchen an den Sondertagen: Goldkante und großes goldenes Schild */
+.adv-tuer.spezial .adv-vorne {
+  box-shadow:
+    0 0 0 .07em rgba(35, 15, 4, .75), 0 0 0 .2em #e3b04f, 0 0 0 .27em rgba(60, 30, 5, .6),
+    inset .07em .07em 0 rgba(255, 250, 235, .7), inset -.07em -.07em 0 rgba(30, 12, 3, .45),
+    0 .2em .9em rgba(0, 0, 0, .45), 0 0 1.4em rgba(255, 200, 90, .35);
+}
+.adv-tuer.spezial .adv-zahl {
+  width: 2.7em; height: 2.7em; font-size: 1.15em; left: .35em; top: .35em; color: #7a1a0e;
+  background: radial-gradient(circle at 35% 30%, #fff4c8 0%, #f3c45c 55%, #c98a22 100%);
+  box-shadow: 0 0 0 .09em #8a5a10, 0 0 0 .17em #ffe7a6, 0 .14em .35em rgba(0, 0, 0, .5);
+}
 
 /* Zustände */
-.adv-tuer:not(.offen):hover .adv-blatt { transform: rotateY(-12deg); }
-.adv-tuer.zu:hover .adv-blatt { transform: none; }
-.adv-tuer.offen .adv-blatt { transform: rotateY(-112deg); }
+.adv-tuer:not(.offen):not(.zu):hover .adv-blatt { transform: rotateY(-14deg); filter: brightness(1.06); }
+.adv-tuer.offen .adv-blatt { transform: rotateY(-115deg); }
 .adv-tuer.offen { z-index: 2; }
-.adv-tuer.heute .adv-vorne { animation: adv-leuchten 2.2s ease-in-out infinite; }
-@keyframes adv-leuchten {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.18) drop-shadow(0 0 .6em rgba(255, 220, 140, .9)); }
+.adv-tuer.offen .adv-hinten { box-shadow: inset 0 0 0 .06em rgba(80, 50, 20, .5), inset -.5em 0 1em rgba(0, 0, 0, .2), -.4em .3em 1em rgba(0, 0, 0, .35); }
+.adv-tuer.heute .adv-zahl { animation: adv-schild 1.8s ease-in-out infinite; }
+@keyframes adv-schild {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); box-shadow: 0 0 0 .09em #b8322a, 0 0 0 .16em #fff, 0 0 .9em .2em rgba(255, 215, 120, .95); }
 }
-.adv-tuer.heute .adv-zahl { color: #fff; }
-.adv-tuer.laedt .adv-blatt { transform: rotateY(-18deg); }
+.adv-tuer.heute .adv-vorne { animation: adv-leuchten 1.8s ease-in-out infinite; }
+@keyframes adv-leuchten { 50% { filter: brightness(1.12); } }
+.adv-tuer.laedt .adv-blatt { transform: rotateY(-20deg); }
 .adv-tuer.wackeln .adv-blatt { animation: adv-wackeln .45s ease; }
 @keyframes adv-wackeln { 20% { transform: rotateY(-8deg); } 40% { transform: rotateY(5deg); } 60% { transform: rotateY(-4deg); } 80% { transform: rotateY(2deg); } }
-.adv-tuer.gerade .adv-fach > * { animation: adv-auftauchen .8s .35s both cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes adv-auftauchen { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.adv-tuer.gerade .adv-fach > * { animation: adv-auftauchen .9s .4s both cubic-bezier(.3, 1.7, .5, 1); }
+@keyframes adv-auftauchen { from { transform: scale(.1) rotate(-25deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
 
 /* Schneestoß beim Öffnen */
-.adv-flocke { position: absolute; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .9); pointer-events: none; z-index: 5; animation: adv-stoss 1.2s ease-out both; }
+.adv-flocke { position: absolute; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--fc, #fff); box-shadow: 0 0 8px var(--fc, #fff); pointer-events: none; z-index: 5; animation: adv-stoss 1.2s ease-out both; }
 @keyframes adv-stoss {
   from { transform: translate(0, 0) scale(var(--s)); opacity: 1; }
   to { transform: translate(var(--dx), calc(var(--dy) + 40px)) scale(calc(var(--s) * .4)); opacity: 0; }
@@ -127,8 +159,9 @@ html.adv-spiel-offen, html.adv-spiel-offen body { overflow: hidden; }
 
 @media (max-width: 900px) {
   .adv { padding: 18px 14px 48px; }
-  .adv-titel { font-size: 25px; }
-  .adv-scroll { margin: 0 -14px; border-radius: 0; }
+  .adv-titel { font-size: 30px; }
+  .adv-scroll { box-shadow: 0 0 0 2px #d6a54c, 0 0 0 4px #3b2312, 0 20px 50px rgba(0, 0, 0, .5); }
+  .adv-scroll { margin: 0 -10px; border-radius: 10px; }
   .adv-bild { min-width: 0; width: calc(min(72dvh, 560px) * 1376 / 768); height: min(72dvh, 560px); aspect-ratio: auto; }
 }
 @media (max-width: 900px) { .adv-teaser { margin: 16px 16px 0; } }
@@ -140,5 +173,5 @@ html.adv-spiel-offen, html.adv-spiel-offen body { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .adv-blatt { transition: transform .3s; }
-  .adv-schnee, .adv-tuer.heute .adv-vorne { animation: none; }
+  .adv-schnee, .adv-tuer.heute .adv-vorne, .adv-tuer.heute .adv-zahl, .adv-fach::before { animation: none !important; }
 }
