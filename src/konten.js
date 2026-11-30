@@ -8,6 +8,7 @@ import { SCHEMA } from './schema.js';
 import { gruppenModul } from './gruppen.js';
 import { dlcModul, KATALOG } from './dlc.js';
 import { devModul } from './dev.js';
+import { adventModul } from './advent.js';
 
 const enc = new TextEncoder();
 const hex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -255,6 +256,7 @@ async function avatarAendern(request, db, s, env) {
   if (v.wert && env && env.ASSETS) {   // das Symbol muss es im Hub wirklich geben
     try { const r = await env.ASSETS.fetch(new Request(new URL('/icons/' + v.wert.i + '.svg', request.url))); if (!r.ok) return fehler(400, 'symbol'); } catch (e) { return fehler(400, 'symbol'); }
   }
+  if (v.wert && !(await A.symbolErlaubt(db, s.id, v.wert.i))) return fehler(403, 'symbol_gesperrt');   // Adventssymbole nur mit geöffnetem Türchen
   await db.prepare('UPDATE users SET avatar = ? WHERE id = ?').bind(v.wert ? JSON.stringify(v.wert) : null, s.id).run();
   return antwort({ ok: true, av: v.wert });
 }
@@ -285,6 +287,7 @@ async function kontoLoeschen(request, db, s, jetzt) {
   await G.kontoWeg(db, s.id);
   await D.kontoWeg(db, s.id);
   await V.kontoWeg(db, s.id);
+  await A.kontoWeg(db, s.id);
   await db.batch([
     db.prepare('DELETE FROM saves WHERE user_id = ?').bind(s.id),
     db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(s.id),
@@ -744,6 +747,7 @@ async function profil(db, s, name, jetzt, entw) {
 const G = gruppenModul({ antwort, fehler, lies, gesperrt, zaehle, suche, paar, avParse, chatText, chatVorschau });
 const D = dlcModul({ antwort, fehler, lies, gesperrt, zaehle });
 const V = devModul({ antwort, fehler, lies, gesperrt, zaehle });
+const A = adventModul({ antwort, fehler, lies, gesperrt, zaehle, avParse });
 
 export async function handle(request, env, jetztMs = Date.now()) {
   const url = new URL(request.url);
@@ -817,6 +821,8 @@ export async function handle(request, env, jetztMs = Date.now()) {
     if (pfad === '/api/favoriten' && m === 'POST') return await favoritSetzen(request, db, s, jetzt);
     if (pfad === '/api/ungelesen' && m === 'GET') return await chatUngelesen(db, s, jetzt);
     if (pfad.startsWith('/api/dev/')) return await V.route(request, env, db, s, jetzt, m, pfad, (await gamesDaten(env, request)).ids, env.FETCH);
+    const am = /^\/api\/advent(?:\/([a-z]+))?(?:\/([a-z0-9_-]{1,40}))?$/.exec(pfad);
+    if (am) return await A.route(request, db, s, jetzt, m, am[1] || '', am[2] || '');
     const dm = /^\/api\/dlc(?:\/([a-z]+))?$/.exec(pfad);
     if (dm) return await D.route(request, db, s, jetzt, m, dm[1] || '');
     const gm = /^\/api\/gruppen(?:\/(\d{1,9}))?(?:\/([a-z]+))?(?:\/([a-z]+))?$/.exec(pfad);

@@ -267,14 +267,17 @@
       var as = bibliothek.querySelectorAll('.lib-item');
       for (var i = 0; i < as.length; i++) {
         var hr = as[i].getAttribute('href');
-        var ist = hr === '#freunde' ? !!freundeAktiv : hr === '#wikis' ? !!wikisAktiv : hr === '#' ? (!aktivId && !freundeAktiv && !wikisAktiv) : (aktivId && hr === '#spiel/' + encodeURIComponent(aktivId));
+        var adv = location.hash === '#advent';
+        var ist = hr === '#advent' ? adv : hr === '#freunde' ? !!freundeAktiv : hr === '#wikis' ? !!wikisAktiv : hr === '#' ? (!aktivId && !freundeAktiv && !wikisAktiv && !adv) : (aktivId && hr === '#spiel/' + encodeURIComponent(aktivId));
         as[i].classList.toggle('aktiv', !!ist);
       }
       return;
     }
     seiteFertig = true;
-    var s = '<a class="lib-item' + (aktivId || wikisAktiv ? '' : ' aktiv') + '" href="#"><span class="lib-home-icon"><svg width="20" height="20" aria-hidden="true"><use href="#i-home"/></svg></span><span class="name">Startseite</span></a>';
+    var advAktiv = location.hash === '#advent';
+    var s = '<a class="lib-item' + (aktivId || wikisAktiv || advAktiv ? '' : ' aktiv') + '" href="#"><span class="lib-home-icon"><svg width="20" height="20" aria-hidden="true"><use href="#i-home"/></svg></span><span class="name">Startseite</span></a>';
     s += '<a class="lib-item' + (freundeAktiv ? ' aktiv' : '') + '" href="#freunde"><span class="lib-home-icon"><svg width="20" height="20" aria-hidden="true"><use href="#i-people"/></svg></span><span class="name">Freunde</span><span class="freunde-abz" hidden></span></a>';
+    if (window.LghAdvent && LghAdvent.aktiv()) s += '<a class="lib-item lib-advent' + (advAktiv ? ' aktiv' : '') + '" href="#advent"><span class="lib-home-icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.7l6-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="name">Adventskalender</span></a>';
     if (wikiSpiele().length) s += '<a class="lib-item' + (wikisAktiv ? ' aktiv' : '') + '" href="#wikis"><span class="lib-home-icon"><svg width="20" height="20" aria-hidden="true"><use href="#i-book"/></svg></span><span class="name">Wikis</span></a>';
     s += '<div class="nav-label">Bibliothek</div>';
     var bibListe = alphabetisch().filter(function (sp) { return bibIst(sp.id); });
@@ -417,6 +420,7 @@
       h += '<div class="btn-row"><a class="btn btn-primary" href="#spiel/' + encodeURIComponent(hero.id) + '/play">' + playIcon() + 'Jetzt spielen</a>';
       h += '<a class="btn btn-ghost" href="#spiel/' + encodeURIComponent(hero.id) + '">Mehr erfahren</a></div></div></section>';
     }
+    if (filter === 'Alle' && !suche && window.LghAdvent && LghAdvent.aktiv()) h = '<a class="adv-teaser" href="#advent"><span class="adv-teaser-bild" aria-hidden="true"></span><span class="adv-teaser-text"><b>Adventskalender</b><span>Jeden Tag ein neues Türchen mit Minispielen, Profilsymbolen und Überraschungen.</span></span><span class="btn btn-primary">Öffnen</span></a>' + h;
     if (filter === 'Alle' && !suche) h += '<section class="weiter" id="weiter" aria-label="Weiterspielen" hidden></section><section class="neu" id="neu" aria-label="Neu im Hub" hidden></section>';
     var alle = {};
     spiele.forEach(function (sp) { kategorien(sp).forEach(function (k) { alle[k] = 1; }); });
@@ -2033,6 +2037,14 @@
       if (String(ansichtKey).indexOf('profil|') === 0) ansichtKey = null;
       zeigeAnsicht('profil|' + pn, function () { renderProfil(pn); }); renderSide(null, true);
       document.title = 'Profil – Leif Game Hub';
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (location.hash === '#advent' && window.LghAdvent) {
+      body.setAttribute('data-view', 'advent');
+      delete ansichtSpeicher.advent; if (ansichtKey === 'advent') ansichtKey = null;   // immer frisch laden (neue Türchen, Countdown)
+      zeigeAnsicht('advent', function () { LghAdvent.render(inhalt); }); renderSide(null, false, false);
+      document.title = 'Adventskalender – Leif Game Hub';
       window.scrollTo(0, 0);
       return;
     }

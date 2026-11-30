@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Geschenke fangen</title>
+<style>
+@font-face { font-family: 'Lilita'; src: url('../../fonts/lilita-one-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../../fonts/inter-var.woff2') format('woff2'); font-display: swap; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1626; touch-action: none; -webkit-user-select: none; user-select: none; font-family: 'Inter', -apple-system, sans-serif; color: #fff; }
+canvas { display: block; width: 100vw; height: 100dvh; }
+.hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; display: flex; gap: 14px; align-items: center; font-family: 'Lilita', sans-serif; font-size: 26px; text-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+.hud .herzen { letter-spacing: 2px; font-size: 22px; }
+.schirm { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(8, 14, 28, .55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.schirm[hidden] { display: none; }
+.karte { width: min(380px, 100%); text-align: center; background: rgba(28, 22, 16, .92); border: 1px solid rgba(255, 220, 160, .2); border-radius: 22px; padding: 26px 22px 22px; box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+h1 { margin: 0 0 14px; font-family: 'Lilita', sans-serif; font-weight: 400; font-size: 34px; color: #ffe7b0; letter-spacing: .01em; }
+.regeln { display: flex; justify-content: center; gap: 22px; margin: 4px 0 20px; }
+.regel { display: grid; justify-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.regel canvas { width: 56px; height: 56px; }
+.gut { color: #8ee08e; } .schlecht { color: #ff8b7b; }
+.punkte { font-family: 'Lilita', sans-serif; font-size: 64px; line-height: 1; color: #ffd36b; margin: 6px 0 4px; }
+.info { color: #c9b9a4; font-size: 15px; min-height: 22px; margin-bottom: 18px; }
+.rekord { color: #ffd36b; font-weight: 700; }
+button.los { width: 100%; height: 54px; border: 0; border-radius: 14px; font: 700 19px 'Inter', sans-serif; color: #2a1606; background: linear-gradient(180deg, #ffd36b, #f2a63c); box-shadow: 0 8px 22px rgba(242, 166, 60, .4); cursor: pointer; }
+button.los:active { transform: scale(.98); }
+.tipp { margin-top: 12px; font-size: 13px; color: #9d8f7d; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden><span id="hud-p">0</span><span class="herzen" id="hud-h"></span></div>
+<div class="schirm" id="start">
+  <div class="karte">
+    <h1>Geschenke fangen</h1>
+    <div class="regeln">
+      <div class="regel"><canvas width="112" height="112" data-bsp="geschenk"></canvas><span class="gut">+1</span></div>
+      <div class="regel"><canvas width="112" height="112" data-bsp="gold"></canvas><span class="gut">+5</span></div>
+      <div class="regel"><canvas width="112" height="112" data-bsp="kohle"></canvas><span class="schlecht">Aua!</span></div>
+    </div>
+    <button class="los" id="los">Los geht's!</button>
+    <div class="tipp">Schlitten mit dem Finger oder der Maus bewegen</div>
+  </div>
+</div>
+<div class="schirm" id="ende" hidden>
+  <div class="karte">
+    <h1>Geschafft!</h1>
+    <div class="punkte" id="e-p">0</div>
+    <div class="info" id="e-i">Punkte</div>
+    <button class="los" id="nochmal">Nochmal</button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var c = document.getElementById('c'), g = c.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function groesse() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * DPR; c.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  addEventListener('resize', groesse); groesse();
+
+  var FARBEN = [['#e5423a', '#ffe08a'], ['#2f9e5b', '#ffd2d2'], ['#3c7be0', '#fff2a8'], ['#9b4fd0', '#c8f5ff'], ['#f08a24', '#ffffff']];
+  var schnee = []; for (var i = 0; i < 90; i++) schnee.push({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 2, v: .02 + Math.random() * .05 });
+
+  /* ---------- Zeichnen ---------- */
+  function geschenk(x, y, s, f, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot || 0);
+    var h = s / 2;
+    g.fillStyle = f[0]; rund(-h, -h * .7, s, s * .85, s * .1); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-h, -h * .7, s, s * .18);
+    g.fillStyle = f[1]; g.fillRect(-s * .08, -h * .7, s * .16, s * .85); g.fillRect(-h, -h * .7 + s * .12, s, s * .12);
+    g.beginPath(); g.ellipse(-s * .14, -h * .78, s * .14, s * .09, -.5, 0, Math.PI * 2); g.ellipse(s * .14, -h * .78, s * .14, s * .09, .5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function kohle(x, y, s, rot) {
+    g.save(); g.translate(x, y); g.rotate(rot || 0);
+    g.fillStyle = '#26262b'; g.beginPath();
+    var p = [[-.45, -.1], [-.2, -.42], [.2, -.38], [.46, -.05], [.32, .36], [-.12, .44], [-.42, .24]];
+    p.forEach(function (q, i) { var px = q[0] * s, py = q[1] * s; if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(-s * .1, -s * .15, s * .12, s * .06, -.6, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function rund(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function schlitten(x, y, s) {
+    g.save(); g.translate(x, y);
+    // Sack mit Geschenken
+    g.fillStyle = '#7a4a26'; g.beginPath(); g.ellipse(-s * .12, -s * .32, s * .3, s * .26, 0, 0, Math.PI * 2); g.fill();
+    geschenk(s * .2, -s * .36, s * .26, FARBEN[0], .15); geschenk(-s * .3, -s * .5, s * .2, FARBEN[2], -.2);
+    // Schlitten
+    var grad = g.createLinearGradient(0, -s * .3, 0, s * .05); grad.addColorStop(0, '#e2443a'); grad.addColorStop(1, '#9d1f19');
+    g.fillStyle = grad; g.beginPath();
+    g.moveTo(-s * .55, -s * .28); g.lineTo(s * .38, -s * .28); g.quadraticCurveTo(s * .6, -s * .28, s * .58, -s * .05); g.lineTo(s * .5, s * .05); g.lineTo(-s * .5, s * .05); g.quadraticCurveTo(-s * .62, -s * .1, -s * .55, -s * .28); g.fill();
+    g.strokeStyle = '#ffd36b'; g.lineWidth = s * .035; g.beginPath(); g.moveTo(-s * .48, -s * .18); g.lineTo(s * .44, -s * .18); g.stroke();
+    // Kufen
+    g.strokeStyle = '#d9d9e0'; g.lineWidth = s * .05; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(-s * .55, s * .16); g.lineTo(s * .5, s * .16); g.quadraticCurveTo(s * .72, s * .16, s * .7, -s * .02); g.stroke();
+    g.beginPath(); g.moveTo(-s * .3, s * .05); g.lineTo(-s * .3, s * .16); g.moveTo(s * .25, s * .05); g.lineTo(s * .25, s * .16); g.stroke();
+    g.restore();
+  }
+  function hintergrund(t) {
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0b1730'); gr.addColorStop(.7, '#1d3561'); gr.addColorStop(1, '#2c4a7a');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,248,200,.9)'; g.beginPath(); g.arc(W * .82, H * .12, Math.min(W, H) * .05, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0b1730'; g.beginPath(); g.arc(W * .82 + Math.min(W, H) * .022, H * .12 - Math.min(W, H) * .012, Math.min(W, H) * .045, 0, Math.PI * 2); g.fill();
+    // Hügel
+    g.fillStyle = '#c9d8ec'; g.beginPath(); g.moveTo(0, H * .86); g.quadraticCurveTo(W * .3, H * .78, W * .6, H * .86); g.quadraticCurveTo(W * .85, H * .92, W, H * .84); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    g.fillStyle = '#eef4fb'; g.fillRect(0, H * .9, W, H * .1);
+    // Tannen
+    for (var k = 0; k < 7; k++) {
+      var tx = (k + .5) / 7 * W + Math.sin(k * 7.3) * 30, th = H * (.1 + (k % 3) * .025), ty = H * .87 + Math.sin(k) * 6;
+      g.fillStyle = '#1f5a3f'; g.beginPath(); g.moveTo(tx, ty - th); g.lineTo(tx + th * .35, ty); g.lineTo(tx - th * .35, ty); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(tx, ty - th); g.lineTo(tx + th * .1, ty - th * .72); g.lineTo(tx - th * .1, ty - th * .72); g.fill();
+    }
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    schnee.forEach(function (f) { f.y += f.v * .016; if (f.y > 1) { f.y = 0; f.x = Math.random(); } g.beginPath(); g.arc(f.x * W + Math.sin(t / 1000 + f.y * 10) * 8, f.y * H, f.r, 0, Math.PI * 2); g.fill(); });
+  }
+
+  // Beispielbilder im Startschirm
+  [].forEach.call(document.querySelectorAll('[data-bsp]'), function (cv) {
+    var alt = g; g = cv.getContext('2d');
+    var a = cv.getAttribute('data-bsp');
+    if (a === 'geschenk') geschenk(56, 62, 70, FARBEN[0]);
+    if (a === 'gold') { g.shadowColor = '#ffd36b'; g.shadowBlur = 18; geschenk(56, 62, 70, ['#f2b630', '#fff7d6']); }
+    if (a === 'kohle') kohle(56, 58, 72);
+    g = alt;
+  });
+
+  /* ---------- Spiel ---------- */
+  var spiel = null, letzte = 0, zielX = null;
+  function neu() {
+    spiel = { p: 0, leben: 3, sx: W / 2, dinge: [], t: 0, naechstes: 0, funken: [], wackeln: 0, vorbei: false };
+    zielX = null; aktualisiereHud();
+    document.getElementById('hud').hidden = false;
+  }
+  function aktualisiereHud() {
+    document.getElementById('hud-p').textContent = spiel.p;
+    document.getElementById('hud-h').textContent = '❤️'.repeat(spiel.leben) + '🤍'.repeat(3 - spiel.leben);
+  }
+  function groesseEinheit() { return Math.max(46, Math.min(W, H) * .1); }
+  function schritt(dt) {
+    var s = spiel, u = groesseEinheit();
+    s.t += dt;
+    var tempo = 1 + s.t / 40;                       // wird langsam schneller
+    s.naechstes -= dt;
+    if (s.naechstes <= 0) {
+      var r = Math.random(), anteilKohle = Math.min(.38, .12 + s.t / 200);
+      var art = r < anteilKohle ? 'kohle' : r > .94 ? 'gold' : 'geschenk';
+      s.dinge.push({ art: art, x: u * .6 + Math.random() * (W - u * 1.2), y: -u, v: (H * .22 + Math.random() * H * .12) * tempo, rot: Math.random() * 6, dr: (Math.random() - .5) * 3, f: FARBEN[Math.floor(Math.random() * FARBEN.length)] });
+      s.naechstes = Math.max(.32, 1.05 - s.t / 70) * (.7 + Math.random() * .6);
+    }
+    if (zielX != null) s.sx += (zielX - s.sx) * Math.min(1, dt * 14);
+    s.sx = Math.max(u * .7, Math.min(W - u * .7, s.sx));
+    var sy = H * .9 - u * .15, breite = u * 1.15;
+    for (var i = s.dinge.length - 1; i >= 0; i--) {
+      var d = s.dinge[i]; d.y += d.v * dt; d.rot += d.dr * dt;
+      if (d.y > sy - u * .55 && d.y < sy + u * .1 && Math.abs(d.x - s.sx) < breite / 2) {
+        s.dinge.splice(i, 1);
+        if (d.art === 'kohle') { s.leben--; s.wackeln = .35; funken(d.x, d.y, '#555'); if (s.leben <= 0) return ende(); }
+        else { var plus = d.art === 'gold' ? 5 : 1; s.p += plus; funken(d.x, d.y, d.art === 'gold' ? '#ffd36b' : d.f[1], '+' + plus); }
+        aktualisiereHud();
+      } else if (d.y > H + u) s.dinge.splice(i, 1);
+    }
+    s.funken.forEach(function (f) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; });
+    s.funken = s.funken.filter(function (f) { return f.t > 0; });
+    s.wackeln = Math.max(0, s.wackeln - dt);
+  }
+  function funken(x, y, farbe, text) {
+    for (var i = 0; i < 12; i++) { var a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 160; spiel.funken.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: .7, farbe: farbe }); }
+    if (text) spiel.funken.push({ x: x, y: y - 20, vx: 0, vy: -90, t: .9, farbe: farbe, text: text });
+  }
+  function zeichne(t) {
+    var s = spiel, u = groesseEinheit();
+    g.save();
+    if (s && s.wackeln) g.translate((Math.random() - .5) * 10, 0);
+    hintergrund(t);
+    if (s) {
+      s.dinge.forEach(function (d) {
+        if (d.art === 'kohle') kohle(d.x, d.y, u * .75, d.rot);
+        else if (d.art === 'gold') { g.save(); g.shadowColor = '#ffd36b'; g.shadowBlur = 20; geschenk(d.x, d.y, u * .8, ['#f2b630', '#fff7d6'], Math.sin(d.rot) * .3); g.restore(); }
+        else geschenk(d.x, d.y, u * .72, d.f, Math.sin(d.rot) * .3);
+      });
+      schlitten(s.sx, H * .9 - u * .15, u * 1.3);
+      s.funken.forEach(function (f) {
+        g.globalAlpha = Math.max(0, f.t / .8);
+        if (f.text) { g.fillStyle = f.farbe; g.font = Math.round(u * .5) + 'px Lilita, sans-serif'; g.textAlign = 'center'; g.fillText(f.text, f.x, f.y); }
+        else { g.fillStyle = f.farbe; g.beginPath(); g.arc(f.x, f.y, 3, 0, Math.PI * 2); g.fill(); }
+        g.globalAlpha = 1;
+      });
+    }
+    g.restore();
+  }
+  function schleife(t) {
+    var dt = Math.min(.05, (t - (letzte || t)) / 1000); letzte = t;
+    if (spiel && !spiel.vorbei) schritt(dt);
+    zeichne(t);
+    requestAnimationFrame(schleife);
+  }
+  requestAnimationFrame(schleife);
+
+  function ende() {
+    spiel.vorbei = true;
+    document.getElementById('hud').hidden = true;
+    document.getElementById('e-p').textContent = spiel.p;
+    document.getElementById('e-i').textContent = spiel.p === 1 ? 'Punkt' : 'Punkte';
+    document.getElementById('ende').hidden = false;
+    if (parent !== window) parent.postMessage({ lgh: 'advent-punkte', punkte: spiel.p }, '*');
+  }
+  addEventListener('message', function (e) {
+    if (e.source !== parent || !e.data || e.data.lgh !== 'advent-ergebnis') return;
+    var info = document.getElementById('e-i');
+    if (!e.data.ok) { info.textContent = 'Punkte konnten nicht gespeichert werden.'; return; }
+    info.innerHTML = e.data.rekord ? '<span class="rekord">Neuer Rekord!</span>' : 'Dein Rekord: ' + Number(e.data.best).toLocaleString('de-DE');
+  });
+
+  /* ---------- Steuerung ---------- */
+  function zeiger(e) { if (spiel && !spiel.vorbei) zielX = e.clientX; }
+  addEventListener('pointerdown', zeiger); addEventListener('pointermove', zeiger);
+  var tasten = {};
+  addEventListener('keydown', function (e) { tasten[e.key] = true; }); addEventListener('keyup', function (e) { tasten[e.key] = false; });
+  setInterval(function () {
+    if (!spiel || spiel.vorbei) return;
+    var d = (tasten.ArrowRight || tasten.d ? 1 : 0) - (tasten.ArrowLeft || tasten.a ? 1 : 0);
+    if (d) zielX = Math.max(0, Math.min(W, (zielX == null ? spiel.sx : zielX) + d * W * .025));
+  }, 16);
+  document.getElementById('los').onclick = function () { document.getElementById('start').hidden = true; neu(); };
+  document.getElementById('nochmal').onclick = function () { document.getElementById('ende').hidden = true; neu(); };
+})();
+</script>
+</body>
+</html>
