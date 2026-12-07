@@ -140,21 +140,14 @@ export const SCHEMA = [
     bought INTEGER NOT NULL,
     PRIMARY KEY (user_id, dlc)
   )`,
-  // Adventskalender (siehe src/advent.js): geöffnete Türchen und bester Wert je Minispiel
-  `CREATE TABLE IF NOT EXISTS advent_open (
+  // Profil-Kosmetik, die man besitzen muss (Symbole unter icons/advent/, Rahmen), siehe src/kosmetik.js
+  `CREATE TABLE IF NOT EXISTS kosmetik (
     user_id INTEGER NOT NULL,
-    tag INTEGER NOT NULL,
-    opened INTEGER NOT NULL,
-    PRIMARY KEY (user_id, tag)
+    art TEXT NOT NULL,
+    id TEXT NOT NULL,
+    seit INTEGER NOT NULL,
+    PRIMARY KEY (user_id, art, id)
   )`,
-  `CREATE TABLE IF NOT EXISTS advent_score (
-    user_id INTEGER NOT NULL,
-    spiel TEXT NOT NULL,
-    best INTEGER NOT NULL,
-    updated INTEGER NOT NULL,
-    PRIMARY KEY (user_id, spiel)
-  )`,
-  `CREATE INDEX IF NOT EXISTS advent_score_spiel ON advent_score(spiel)`,
   // Zähler gegen Raten von Passwörtern und Massenanmeldungen
   // dev.leifps.de: von Entwicklern eingereichte Spiele (Hub-Konten). Sie erscheinen im Hub neben den Spielen aus games.json.
   // shots/trailer/tags sind JSON-Listen; release = Unix-Sekunden (0 = sofort); Mitentwickler müssen auf ihrem Konto zustimmen.

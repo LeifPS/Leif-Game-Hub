@@ -519,7 +519,7 @@
       raster.insertAdjacentHTML('beforeend', h);
       q('bi-zahl').textContent = liste.length ? liste.length + (liste.length === 1 ? ' Symbol' : ' Symbole') : 'Nichts gefunden. Versuch es mit einem englischen Wort.';
     }
-    // Freigeschaltete Symbole aus dem Adventskalender stehen ganz vorne (ohne Suche)
+    // Eigene Symbole (z. B. Schneeflocke) stehen ganz vorne (ohne Suche)
     var adventSym = [], rahmen = [];
     function rahmenZeigen() {
       var box = q('bi-rahmen'); if (!rahmen.length) { box.hidden = true; return; }
@@ -529,13 +529,9 @@
         return '<button type="button" class="bi-ra' + (an ? ' gewaehlt' : '') + '" data-ra="' + esc(x.id || '') + '" aria-pressed="' + an + '"><span class="bi-ra-bild">' + (x.id ? '<img src="rahmen/' + esc(x.id) + '.svg" alt="">' : '') + '</span>' + esc(x.name) + '</button>';
       }).join('');
     }
-    api('GET', '/api/advent').then(function (res) {
-      if (!res.ok || !res.j.tueren) return;
-      Object.keys(res.j.tueren).forEach(function (k) {
-        var t = res.j.tueren[k];
-        if (t.typ === 'symbol' && t.symbol) adventSym.push(t.symbol);
-        if (t.rahmen) rahmen.push({ id: t.rahmen, name: t.rahmenName || t.rahmen });
-      });
+    api('GET', '/api/kosmetik').then(function (res) {   // Symbole und Rahmen, die man besitzt
+      if (!res.ok) return;
+      adventSym = res.j.symbole || []; rahmen = res.j.rahmen || [];
       if (adventSym.length && symbolIndex) neuListe();
       rahmenZeigen();
     });
@@ -577,7 +573,7 @@
       btn.disabled = true; fehl.textContent = '';
       api('POST', '/api/avatar', { av: av }).then(function (res) {
         btn.disabled = false;
-        if (!res.ok) { fehl.textContent = res.j && res.j.fehler === 'symbol' ? 'Dieses Symbol gibt es nicht mehr.' : res.j && res.j.fehler === 'symbol_gesperrt' ? 'Dieses Symbol gibt es nur im Adventskalender.' : res.j && res.j.fehler === 'rahmen_gesperrt' ? 'Diesen Rahmen hast du noch nicht.' : fehlerText(res); return; }
+        if (!res.ok) { fehl.textContent = res.j && res.j.fehler === 'symbol' ? 'Dieses Symbol gibt es nicht mehr.' : res.j && res.j.fehler === 'symbol_gesperrt' ? 'Dieses Symbol hast du nicht.' : res.j && res.j.fehler === 'rahmen_gesperrt' ? 'Diesen Rahmen hast du noch nicht.' : fehlerText(res); return; }
         fertig(res.j.av || null);
       });
     }
@@ -627,7 +623,6 @@
       function (el, zu) {
         var menue = el.querySelector('#dlg-menue'), form = el.querySelector('#dlg-form');
         if (start === 'stand') setTimeout(function () { standAnsicht(el, menue); }, 0);   // direkt zu den Spielständen (Spielmenü)
-        if (start === 'bild') setTimeout(function () { bildAnsicht(el, menue); }, 0);     // direkt zum Profilbild (Adventskalender)
         function formular(html, los) {
           menue.hidden = true; form.hidden = false;
           form.innerHTML = html + '<div class="konto-fehler" role="alert"></div><div class="btn-row"><button class="btn btn-primary" type="submit">OK</button><button class="btn btn-ghost" type="button" data-zurueck>Zurück</button></div>';
@@ -1021,7 +1016,6 @@
     einladung: einladung, chatKurz: chatKurz, raumFuer: raumFuer, spielNamen: function (f) { spielNamen = f; },
     freunde: freunde, chat: chat, gruppen: gruppen, setzeOffene: setzeOffene, avatarStil: avatarStil, avatar: avatarHtml, dialog: dialog,
     dlc: { laden: function () { return api('GET', '/api/dlc'); }, kaufen: function (id) { return api('POST', '/api/dlc/kaufen', { id: id }); }, gesehen: function () { return api('POST', '/api/dlc/gesehen', {}); } },
-    advent: function (m, unter, body) { return api(m, '/api/advent' + (unter || ''), body); },
     ausweis: function (spiel) { return api('POST', '/api/ausweis', { spiel: spiel }); },
     bewertungen: function () { return api('GET', '/api/bewertungen'); },
     bewertung: { laden: function (id) { return api('GET', '/api/bewertung/' + encodeURIComponent(id)); }, setzen: function (id, sterne) { return api('POST', '/api/bewertung/' + encodeURIComponent(id), { sterne: sterne }); } },

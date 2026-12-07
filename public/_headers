@@ -20,12 +20,6 @@
   Cache-Control: no-cache
 /spielmenue.js
   Cache-Control: no-cache
-/advent.js
-  Cache-Control: no-cache
-/advent.css
-  Cache-Control: no-cache
-/advent/spiele/*
-  Cache-Control: no-cache
 /dev/
   Cache-Control: no-cache
 /dev/index.html

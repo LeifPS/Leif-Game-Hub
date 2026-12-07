@@ -8,7 +8,7 @@ import { SCHEMA } from './schema.js';
 import { gruppenModul } from './gruppen.js';
 import { dlcModul, KATALOG } from './dlc.js';
 import { devModul } from './dev.js';
-import { adventModul } from './advent.js';
+import { kosmetikModul, adventAufraeumen } from './kosmetik.js';
 
 const enc = new TextEncoder();
 const hex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -58,6 +58,7 @@ const schemaFertig = new WeakMap();
 function schemaSichern(db) {
   if (!schemaFertig.has(db)) schemaFertig.set(db, (async () => {
     await db.batch(SCHEMA.map((s) => db.prepare(s)));
+    await adventAufraeumen(db);   // Adventskalender entfernt: Besitz von Schneeflocke/Tannenzweig übernehmen, Rest löschen
     // Ältere Datenbanken haben noch keine Spalte für den Anzeigenamen (NULL = Benutzername wird angezeigt)
     const spalten = await db.prepare('PRAGMA table_info(users)').all();
     if (!spalten.results.some((c) => c.name === 'display')) {
@@ -263,7 +264,7 @@ async function avatarAendern(request, db, s, env) {
   if (v.wert && v.wert.i && env && env.ASSETS) {   // das Symbol muss es im Hub wirklich geben
     try { const r = await env.ASSETS.fetch(new Request(new URL('/icons/' + v.wert.i + '.svg', request.url))); if (!r.ok) return fehler(400, 'symbol'); } catch (e) { return fehler(400, 'symbol'); }
   }
-  if (v.wert && v.wert.i && !(await A.symbolErlaubt(db, s.id, v.wert.i))) return fehler(403, 'symbol_gesperrt');   // Adventssymbole nur mit geöffnetem Türchen
+  if (v.wert && v.wert.i && !(await A.symbolErlaubt(db, s.id, v.wert.i))) return fehler(403, 'symbol_gesperrt');   // Symbole unter advent/ nur für Besitzer
   if (v.wert && v.wert.ra && !(await A.rahmenErlaubt(db, s.id, v.wert.ra))) return fehler(403, 'rahmen_gesperrt');   // Rahmen nur, wenn man sie besitzt
   await db.prepare('UPDATE users SET avatar = ? WHERE id = ?').bind(v.wert ? JSON.stringify(v.wert) : null, s.id).run();
   return antwort({ ok: true, av: v.wert });
@@ -755,7 +756,7 @@ async function profil(db, s, name, jetzt, entw) {
 const G = gruppenModul({ antwort, fehler, lies, gesperrt, zaehle, suche, paar, avParse, chatText, chatVorschau });
 const D = dlcModul({ antwort, fehler, lies, gesperrt, zaehle });
 const V = devModul({ antwort, fehler, lies, gesperrt, zaehle });
-const A = adventModul({ antwort, fehler, lies, gesperrt, zaehle, avParse });
+const A = kosmetikModul({ antwort });
 
 export async function handle(request, env, jetztMs = Date.now()) {
   const url = new URL(request.url);
@@ -829,8 +830,7 @@ export async function handle(request, env, jetztMs = Date.now()) {
     if (pfad === '/api/favoriten' && m === 'POST') return await favoritSetzen(request, db, s, jetzt);
     if (pfad === '/api/ungelesen' && m === 'GET') return await chatUngelesen(db, s, jetzt);
     if (pfad.startsWith('/api/dev/')) return await V.route(request, env, db, s, jetzt, m, pfad, (await gamesDaten(env, request)).ids, env.FETCH);
-    const am = /^\/api\/advent(?:\/([a-z]+))?(?:\/([a-z0-9_-]{1,40}))?$/.exec(pfad);
-    if (am) return await A.route(request, db, s, jetzt, m, am[1] || '', am[2] || '');
+    if (pfad === '/api/kosmetik' && m === 'GET') return await A.liste(db, s);
     const dm = /^\/api\/dlc(?:\/([a-z]+))?$/.exec(pfad);
     if (dm) return await D.route(request, db, s, jetzt, m, dm[1] || '');
     const gm = /^\/api\/gruppen(?:\/(\d{1,9}))?(?:\/([a-z]+))?(?:\/([a-z]+))?$/.exec(pfad);
