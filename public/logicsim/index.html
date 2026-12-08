@@ -87,6 +87,13 @@ main.editing{box-shadow:inset 0 0 0 3px var(--acc)}
 .pmake{width:100%;margin-top:8px}
 .advtog{display:flex;justify-content:space-between;align-items:center;width:100%;margin:16px 0 6px;padding:10px 4px 6px;border:0;border-top:1px solid var(--rule);background:none;color:var(--muted);font-weight:600;font-size:12.5px;cursor:pointer;min-height:40px}
 .advtog:hover{color:var(--ink)}.subrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+#taskbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:6px;background:var(--panel);border:2px solid var(--acc);border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:4;width:min(680px,calc(100% - 20px))}
+#taskbar.show{display:flex}main.editing #taskbar{display:none}#taskbar .btn{min-height:36px}
+.tkt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tkt b{font-size:15px}
+.tks{font:600 12px "IBM Plex Mono",monospace;background:var(--soft);border:1px solid var(--rule);border-radius:999px;padding:1px 8px;color:var(--ink)}
+.tkok{color:var(--hi);font-weight:600;font-size:13px}.tkg{font-size:13.5px;color:var(--muted);line-height:1.4}
+.tkh{margin:18px 0 8px;font-size:16px;font-weight:600}.tkh span{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.exc.tkc{position:relative;padding-right:66px}.tkc .tks{position:absolute;top:10px;right:10px}.tkc.done{border-color:var(--hi)}.tkc.done b{color:var(--hi)}
 .zb{width:30px;height:28px;border:1px solid var(--rule);background:var(--bg);border-radius:6px;cursor:pointer}
 #modal{position:fixed;inset:0;background:rgba(10,14,16,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
 #modal.open{display:flex}
@@ -145,7 +152,7 @@ footer .hide-s{display:none}
   <nav class="tools" id="tools" aria-label="Werkzeuge"></nav>
 </header>
 <aside id="palette" aria-label="Bauteile"></aside>
-<main><canvas id="cv" aria-label="Arbeitsfläche der Schaltung"></canvas><div id="editbar"><span>Baustein bearbeiten:</span><input id="subnm" maxlength="24" aria-label="Name des Bausteins" autocomplete="off"><button class="btn" data-act="subcancel">Abbrechen</button><button class="btn primary" data-act="subdone">Fertig</button></div></main>
+<main><canvas id="cv" aria-label="Arbeitsfläche der Schaltung"></canvas><div id="taskbar"><div class="tkt"><b id="tkname"></b><i class="tks" id="tkscore"></i><span id="tkdone" class="tkok">✓ geschafft</span></div><div class="tkg" id="tkgoal"></div><div class="row" style="margin:0"><button class="btn primary" data-act="taskcheck">Prüfen</button><button class="btn" data-act="taskinfo">Details</button><button class="btn" data-act="taskreset">Von vorn</button><button class="btn" data-act="taskexit">Beenden</button></div></div><div id="editbar"><span>Baustein bearbeiten:</span><input id="subnm" maxlength="24" aria-label="Name des Bausteins" autocomplete="off"><button class="btn" data-act="subcancel">Abbrechen</button><button class="btn primary" data-act="subdone">Fertig</button></div></main>
 <section id="props" aria-label="Eigenschaften"></section>
 <footer>
   <span id="st-info"></span>
@@ -163,7 +170,7 @@ footer .hide-s{display:none}
 <input type="file" id="file" accept=".json,application/json" class="sr">
 <script>
 {
-const VERSION='1.4',G=20,$=s=>document.querySelector(s),FONT='"IBM Plex Sans",system-ui,sans-serif';
+const VERSION='1.5',G=20,$=s=>document.querySelector(s),FONT='"IBM Plex Sans",system-ui,sans-serif';
 const cv=$('#cv'),ctx=cv.getContext('2d');
 let X=ctx;
 let comps=[],wires=[],nid=1,cam={x:60,y:40,z:1},sel=new Set(),norm='din',running=true,osc=false,need=true,touch=false;
@@ -365,7 +372,7 @@ function bounds(){let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const c of comps){const 
 let hist=[],hi=-1,clip=null;
 function serComp(c){const r=cloneC(c);if(c.t==='SUB'&&c.inner)r.iq=innerQ(c.inner);return r}
 function ser(){return JSON.stringify({app:'LogikLab',v:1,norm,c:comps.map(serComp),w:wires,subs:SUBS.map(cleanSub)})}
-function persist(x){if(!editing)store.set('logiklab.v1',x)}
+function persist(x){if(editing)return;if(task)store.set('logiklab.task.'+task.id,x);else store.set('logiklab.v1',x)}
 function autosave(){persist(ser())}
 function commit(){const s=ser();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>150)hist.shift();hi=hist.length-1;persist(s);updBtns()}
 function load(json,quiet){const d=typeof json==='string'?JSON.parse(json):json;if(!d||!Array.isArray(d.c)||!Array.isArray(d.w))throw new Error('Keine LogikLab-Datei');
@@ -376,13 +383,13 @@ function undo(){if(hi>0){hi--;load(hist[hi],true);persist(hist[hi]);updBtns()}}
 function redo(){if(hi<hist.length-1){hi++;load(hist[hi],true);persist(hist[hi]);updBtns()}}
 function selComps(){return[...sel].filter(i=>typeof i==='number').map(i=>idx.get(i)).filter(Boolean)}
 function selWires(){return[...sel].filter(i=>typeof i==='string').map(i=>wires.find(w=>'w'+w.id===i)).filter(Boolean)}
-function del(){const cs=new Set(selComps().map(c=>c.id)),ws=new Set(selWires().map(w=>w.id));if(!cs.size&&!ws.size)return;
+function del(){const cs=new Set(selComps().filter(c=>!c.lock).map(c=>c.id)),ws=new Set(selWires().map(w=>w.id));if(!cs.size&&!ws.size){if(selComps().some(c=>c.lock))toast('Vorgegebene Bauteile gehören zur Aufgabe');return}
  comps=comps.filter(c=>!cs.has(c.id));wires=wires.filter(w=>!ws.has(w.id)&&!cs.has(w.a[0])&&!cs.has(w.b[0]));sel.clear();rebuild();settle(comps);renderProps();commit()}
-function rotate(){const cs=selComps().filter(c=>c.t!=='TEXT');if(!cs.length)return;for(const c of cs){c.r=((c.r||0)+1)%4;delete c.mx}
+function rotate(){const cs=selComps().filter(c=>c.t!=='TEXT'&&!c.lock);if(!cs.length)return;for(const c of cs){c.r=((c.r||0)+1)%4;delete c.mx}
  for(const w of wires)if(cs.some(c=>c.id===w.a[0]||c.id===w.b[0])){delete w.mx;delete w.my;delete w.ex}need=true;commit()}
 function copy(){const cs=selComps();if(!cs.length)return;const ids=new Set(cs.map(c=>c.id));clip={c:cs.map(cloneC),w:wires.filter(w=>ids.has(w.a[0])&&ids.has(w.b[0])).map(w=>({...w}))};toast(cs.length+' Bauteil(e) kopiert')}
 function paste(){if(!clip)return;const map=new Map();sel.clear();
- for(const c of clip.c){const n={...c,id:nid++,x:c.x+2,y:c.y+2};map.set(c.id,n.id);comps.push(n);sel.add(n.id)}
+ for(const c of clip.c){const n={...c,id:nid++,x:c.x+2,y:c.y+2};delete n.lock;map.set(c.id,n.id);comps.push(n);sel.add(n.id)}
  for(const w of clip.w)wires.push({...w,id:nid++,a:[map.get(w.a[0]),w.a[1]],b:[map.get(w.b[0]),w.b[1]],mx:w.mx!=null?w.mx+2:undefined,my:w.my!=null?w.my+2:undefined,ex:w.ex!=null?w.ex+2:undefined});
  clip={c:clip.c.map(c=>({...c,x:c.x+2,y:c.y+2})),w:clip.w.map(w=>({...w,mx:w.mx!=null?w.mx+2:undefined,my:w.my!=null?w.my+2:undefined,ex:w.ex!=null?w.ex+2:undefined}))};
  rebuild();settle(comps);renderProps();commit()}
@@ -416,7 +423,7 @@ cv.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';cv.setPointe
  const c=compAt(w.x,w.y);
  if(c){if(e.shiftKey||e.ctrlKey||e.metaKey){sel.has(c.id)?sel.delete(c.id):sel.add(c.id)}else if(!sel.has(c.id)){sel.clear();sel.add(c.id)}
   if(c.t==='BTN'){c.v=1;settle([c])}
-  act={k:'move',c,sx,sy,moved:false,orig:selComps().map(k=>[k,k.x,k.y])};renderProps();need=true;return}
+  act={k:'move',c,sx,sy,moved:false,orig:selComps().filter(k=>!k.lock).map(k=>[k,k.x,k.y])};renderProps();need=true;return}
  const wr=wireAt(w.x,w.y);if(wr){sel.clear();sel.add('w'+wr.id);act={k:'seg',wr,sx,sy,moved:false};renderProps();need=true;return}
  if(touch)act={k:'pan',sx,sy,cx:cam.x,cy:cam.y,tap:true};else{if(!e.shiftKey)sel.clear();act={k:'box',a:w,b:w};renderProps()}need=true});
 cv.addEventListener('pointermove',e=>{const{sx,sy}=evPos(e);if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{sx,sy});const w=toW(sx,sy);
@@ -490,12 +497,12 @@ redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/>',del:'<path d
 table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',expr:'<path d="M8 20c2 0 2-3 3-8s1-8 3-8M7 11h7M15 13l5 6M20 13l-5 6"/>',
 examples:'<path d="M4 5a2 2 0 012-2h5v17H6a2 2 0 00-2 2zM20 5a2 2 0 00-2-2h-5v17h5a2 2 0 012 2z"/>',run:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>',
 step:'<path d="M5 5v14"/><path d="M9 5l10 7-10 7z"/>',fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 2-2.5 2-2.5 4M12 17h.01"/>',
-norm:'<path d="M4 6h7v12H4zM14 6h3a5 6 0 010 12h-3z"/>',sub:'<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2 9h4M2 15h4M18 12h4M9 8h6"/>'};
+norm:'<path d="M4 6h7v12H4zM14 6h3a5 6 0 010 12h-3z"/>',tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L8 4.5M3.5 12l1.5 1.5 3-3M3.5 18l1.5 1.5 3-3"/>',sub:'<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M2 9h4M2 15h4M18 12h4M9 8h6"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 const TB=[['new','Neu'],['open','Öffnen'],['save','Speichern'],['png','Als Bild'],'|',['undo','Rückgängig'],['redo','Wiederholen'],['rotate','Drehen'],['del','Löschen'],'|',
- ['table','Wahrheitstabelle',1],['expr','Term → Schaltung',1],['examples','Beispiele',1],['sub','Baustein erstellen'],'|',['run','Takt läuft'],['step','Einzeltakt'],'|',['norm','DIN'],['fit','Einpassen'],['help','Hilfe']];
+ ['table','Wahrheitstabelle',1],['expr','Term → Schaltung',1],['examples','Beispiele',1],['tasks','Aufgaben',1],['sub','Baustein erstellen'],'|',['run','Takt läuft'],['step','Einzeltakt'],'|',['norm','DIN'],['fit','Einpassen'],['help','Hilfe']];
 $('#tools').innerHTML=TB.map(b=>b==='|'?'<span class="sep"></span>':`<button class="tb${b[2]?' always':''}" data-act="${b[0]}" id="tb-${b[0]}" title="${b[1]}">${ic(b[0])}<span class="lb">${b[1]}</span></button>`).join('');
-function updBtns(){['new','open','examples'].forEach(k=>{$('#tb-'+k).disabled=!!editing});$('#tb-undo').disabled=hi<=0;$('#tb-redo').disabled=hi>=hist.length-1;
+function updBtns(){['new','open','examples'].forEach(k=>{$('#tb-'+k).disabled=!!editing||!!task});$('#tb-tasks').disabled=!!editing;$('#tb-undo').disabled=hi<=0;$('#tb-redo').disabled=hi>=hist.length-1;
  const r=$('#tb-run');r.innerHTML=ic(running?'pause':'run')+`<span class="lb">${running?'Takt anhalten':'Takt starten'}</span>`;r.title=running?'Takt anhalten':'Takt starten';
  const n=$('#tb-norm');n.querySelector('.lb').textContent=norm==='din'?'Norm: DIN':'Norm: ANSI';n.title='Schaltzeichen umschalten (DIN/IEC ↔ ANSI/US)'}
 function updStatus(){$('#st-info').textContent=`${comps.length} Bauteile · ${wires.length} Leitungen`;$('#st-warn').classList.toggle('show',osc);$('#zoomv').textContent=Math.round(cam.z*100)+' %';
@@ -511,7 +518,7 @@ function renderProps(){const p=$('#props'),cs=selComps(),ws=selWires();document.
  else if(ws.length){const w=ws[0],A=idx.get(w.a[0]),bw=A?pw(A,'o',w.a[1]):1,bv=A?(A.o[w.a[1]]|0):0;h+=bw>1?`<h3>Busleitung (${bw} Bit)</h3><p class="info">Wert: <b>${bv}</b> · hex <b>0x${bv.toString(16).toUpperCase().padStart(Math.ceil(bw/4),'0')}</b> · binär <b>${bv.toString(2).padStart(bw,'0')}</b>. Ziehe das mittlere Teilstück, um den Verlauf anzupassen.</p>`:`<h3>Leitung</h3><p class="info">Signal: <b>${bv?1:0}</b>. Ziehe das mittlere Teilstück, um den Verlauf anzupassen.</p>`;h+=`<div class="row"><button class="btn" data-act="resetwire">Verlauf zurücksetzen</button><button class="btn danger" data-act="del">Löschen</button></div>`}
  else{const c=cs[0],t=T[c.t],sd=c.t==='SUB'?subDef(c.s):null,sp=sd?subPorts(sd):null;h+=`<h3>${esc(sd?sd.name:t.name)}</h3><p class="info">${sd?`Eigener Baustein mit ${sp.ins.length} Eingängen (${esc(sp.ins.map((k,i)=>portName(k,i,'E')).join(', ')||'–')}) und ${sp.outs.length} Ausgängen (${esc(sp.outs.map((k,i)=>portName(k,i,'A')).join(', ')||'–')}). Änderungen am Inneren gelten für alle Kopien.`:esc(t.info)}</p>`;
   if(sd)h+=`<div class="row" style="margin:0 0 14px"><button class="btn primary" data-act="subedit" data-s="${esc(sd.id)}">Inneres ansehen &amp; bearbeiten</button></div>`;
-  if(c.t!=='TEXT')h+=fld('Beschriftung',`<input data-k="l" value="${esc(c.l||'')}" maxlength="16" autocomplete="off">`);
+  if(c.t!=='TEXT'&&!c.lock)h+=fld('Beschriftung',`<input data-k="l" value="${esc(c.l||'')}" maxlength="16" autocomplete="off">`);
   if(t.cat==='Gatter'&&!GATES[c.t].one)h+=fld('Anzahl Eingänge',`<select data-k="n">${[2,3,4,5,6,7,8].map(n=>opt(n,c.n||2)).join('')}</select>`);
   if(c.t==='LED')h+=fld('Farbe',`<select data-k="col">${Object.keys(LEDC).map(k=>opt(k,c.col||'rot',k[0].toUpperCase()+k.slice(1))).join('')}</select>`);
   if(c.t==='BUNDLE'||c.t==='SPLIT')h+=fld('Anzahl Bits',`<select data-k="b">${[2,3,4,5,6,7,8].map(n=>opt(n,nbus(c))).join('')}</select>`);
@@ -519,7 +526,7 @@ function renderProps(){const p=$('#props'),cs=selComps(),ws=selWires();document.
   if(c.t==='CONST')h+=fld('Wert',`<select data-k="v">${opt(1,c.v?1:0)}${opt(0,c.v?1:0)}</select>`);
   if(c.t==='TEXT')h+=fld('Text',`<textarea data-k="txt">${esc(c.txt||'')}</textarea>`)+fld('Schriftgröße',`<select data-k="sz">${[12,14,16,20,24,32].map(v=>opt(v,c.sz||16,v+' px')).join('')}</select>`);
   if(c.t==='SW'||c.t==='LED'||t.cat==='Speicher')h+=`<p class="info">Aktueller Zustand: <b>${c.t==='SW'||c.t==='LED'?(c.v?1:0):(c.o[0]?'Q = 1':'Q = 0')}</b></p>`;
-  h+=`<div class="row">${c.t!=='TEXT'?'<button class="btn" data-act="rotate">Drehen</button>':''}<button class="btn" data-act="dup">Duplizieren</button><button class="btn danger" data-act="del">Löschen</button></div>`}
+  if(c.lock)h+='<p class="note">Gehört zur Aufgabe – kann nicht verschoben, umbenannt oder gelöscht werden.</p>';else h+=`<div class="row">${c.t!=='TEXT'?'<button class="btn" data-act="rotate">Drehen</button>':''}<button class="btn" data-act="dup">Duplizieren</button><button class="btn danger" data-act="del">Löschen</button></div>`}
  p.innerHTML=h}
 $('#props').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const c=selComps()[0];if(!c)return;let v=e.target.value;if(['n','hz','sz','v','b'].includes(k))v=+v;c[k]=v;
  if(k==='n'||k==='b'){rebuild();settle(comps)}if(k==='v')settle([c]);need=true});
@@ -537,7 +544,7 @@ async function saveFile(name,data,type){if(DL){try{await DL.save({filename:name,
  if(!window.claude){try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();return'ok'}catch(e){}}return'fail'}
 async function saveCircuit(){const s=ser();if(await saveFile('schaltung.logiklab.json',s,'application/json')==='ok'){toast('Schaltung gespeichert');return}
  modal('Schaltung speichern',`<p>Kopiere den Text und speichere ihn z. B. in einer Notiz oder Textdatei. Über „Öffnen“ lässt er sich wieder laden. Deine Arbeit wird außerdem automatisch in diesem Browser gesichert.</p><textarea id="jsonout" class="fld" style="width:100%;min-height:180px;font:12px 'IBM Plex Mono',monospace" readonly>${esc(s)}</textarea><div class="row"><button class="btn primary" data-act="copyjson">Text kopieren</button></div>`)}
-function openDialog(){modal('Schaltung öffnen',`<p>Wähle eine gespeicherte LogikLab-Datei (.json) oder füge den gespeicherten Text ein.</p><div class="row" style="margin-bottom:14px"><button class="btn primary" data-act="pickfile">Datei wählen …</button></div><textarea id="jsonin" class="fld" style="width:100%;min-height:140px;font:12px 'IBM Plex Mono',monospace" placeholder='{"app":"LogikLab", …}'></textarea><p class="err" id="openerr"></p><div class="row"><button class="btn" data-act="loadtext">Text laden</button></div>`)}
+function openDialog(){if(task){toast('Während einer Aufgabe nicht möglich – erst „Beenden“');return}modal('Schaltung öffnen',`<p>Wähle eine gespeicherte LogikLab-Datei (.json) oder füge den gespeicherten Text ein.</p><div class="row" style="margin-bottom:14px"><button class="btn primary" data-act="pickfile">Datei wählen …</button></div><textarea id="jsonin" class="fld" style="width:100%;min-height:140px;font:12px 'IBM Plex Mono',monospace" placeholder='{"app":"LogikLab", …}'></textarea><p class="err" id="openerr"></p><div class="row"><button class="btn" data-act="loadtext">Text laden</button></div>`)}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{load(await f.text());commit();closeModal();toast('Geöffnet: '+f.name)}catch(err){toast('Datei konnte nicht gelesen werden')}e.target.value=''});
 async function exportPNG(){if(!comps.length){toast('Die Schaltung ist leer');return}const b=bounds(),pad=30,sc=2,w=b.x2-b.x1+2*pad,h=b.y2-b.y1+2*pad,oc=document.createElement('canvas');oc.width=Math.ceil(w*sc);oc.height=Math.ceil(h*sc);
  X=oc.getContext('2d');X.fillStyle=C.cvbg;X.fillRect(0,0,oc.width,oc.height);X.setTransform(sc,0,0,sc,(pad-b.x1)*sc,(pad-b.y1)*sc);drawScene({plain:true});X=ctx;
@@ -654,6 +661,7 @@ function exSubAdder(){const fa={id:'volladdierer',name:'Volladdierer',v:1,c:[],w
   W(prev,1,Hh,0,{mx:19+w})});renderPalette()}
 function exDialog(){modal('Beispiele',`<p>Öffnet eine fertige Schaltung. Die aktuelle Schaltung lässt sich mit „Rückgängig“ zurückholen.</p><div class="exl">${EX.map((x,i)=>`<button class="exc" data-act="exload" data-i="${i}"><b>${esc(x.n)}</b><span>${esc(x.d)}</span></button>`).join('')}</div>`)}
 function helpDialog(){modal('Hilfe',`<ul class="hl">
+<li><b>Aufgaben:</b> über „Aufgaben“ in der Werkzeugleiste. Schalter und Lampen sind vorgegeben, „Prüfen“ testet deine Schaltung automatisch und hakt die Aufgabe ab.</li>
 <li><b>Bauteile einfügen:</b> aus der Leiste auf die Fläche ziehen oder antippen.</li>
 <li><b>Verbinden:</b> von einem Anschlusspunkt (Ausgang) zu einem Eingang ziehen. Ein Eingang hat genau eine Leitung, ein Ausgang beliebig viele.</li>
 <li><b>Schalter</b> durch Klicken umlegen, <b>Taster</b> gedrückt halten. Grüne Leitungen führen 1, graue 0.</li>
@@ -687,14 +695,14 @@ function subMakeDialog(){if(editing&&false)return;let cs=selComps();const all=!c
  <p class="info"><b>Eingänge:</b> ${esc(ins.map((c,i)=>portName(c,i,'E')).join(', ')||'keine')}<br><b>Ausgänge:</b> ${esc(outs.map((c,i)=>portName(c,i,'A')).join(', ')||'keine')}</p>
  ${cs.some(c=>c.t==='CLK')?'<p class="note">Takt-Bauteile laufen innerhalb eigener Bausteine nicht. Lege den Takt als Eingang (Schalter) an und verbinde ihn außen mit einem Takt.</p>':''}
  ${ext?`<p class="note">${ext} Leitung(en) verbinden die Auswahl mit dem Rest der Schaltung. Beim Ersetzen fallen sie weg.</p>`:''}
- <label class="muted" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="subrep" ${all?'':'checked'} style="width:20px;height:20px"> Auswahl durch den neuen Baustein ersetzen</label>
+ <label class="muted" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="subrep" ${all||cs.some(c=>c.lock)?'':'checked'} style="width:20px;height:20px"> Auswahl durch den neuen Baustein ersetzen</label>
  <div class="row"><button class="btn primary" data-act="subcreate">Baustein erstellen</button></div>`);setTimeout(()=>{const f=$('#subname');if(f){f.focus();f.select()}},30)}
 function subCreate(){const ids=new Set(pendingSub||[]);const cs=comps.filter(c=>ids.has(c.id));if(!cs.length){closeModal();return}
  const name=($('#subname').value.trim()||'Baustein').slice(0,24),rp=$('#subrep').checked,mx=Math.min(...cs.map(c=>c.x)),my=Math.min(...cs.map(c=>c.y)),dx=2-mx,dy=2-my;
- const def={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,v:1,c:cs.map(c=>{const r=cloneC(c);r.x+=dx;r.y+=dy;return r}),
+ const def={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,v:1,c:cs.map(c=>{const r=cloneC(c);delete r.lock;r.x+=dx;r.y+=dy;return r}),
   w:wires.filter(w=>ids.has(w.a[0])&&ids.has(w.b[0])).map(w=>{const r={...w};if(r.mx!=null)r.mx+=dx;if(r.my!=null)r.my+=dy;if(r.ex!=null)r.ex+=dx;return r})};
  SUBS.push(def);closeModal();pendingSub=null;
- if(rp){comps=comps.filter(c=>!ids.has(c.id));wires=wires.filter(w=>!ids.has(w.a[0])&&!ids.has(w.b[0]));const c={id:nid++,t:'SUB',s:def.id,x:mx,y:my,r:0,l:''};comps.push(c);sel.clear();sel.add(c.id)}
+ if(rp){const rm=new Set(cs.filter(c=>!c.lock).map(c=>c.id));comps=comps.filter(c=>!rm.has(c.id));wires=wires.filter(w=>!rm.has(w.a[0])&&!rm.has(w.b[0]));const c={id:nid++,t:'SUB',s:def.id,x:mx,y:my,r:0,l:''};comps.push(c);sel.clear();sel.add(c.id)}
  rebuild();settle(comps);renderPalette();renderProps();commit();toast(`Baustein „${name}“ erstellt – zu finden unter „Eigene Bausteine“`)}
 function subEdit(sid){if(editing){toast('Erst den geöffneten Baustein mit „Fertig“ schließen');return}const x=subDef(sid);if(!x)return;closeModal();
  editing={sid,main:ser(),hist,hi,cam:{...cam}};comps=x.c.map(cloneC);wires=x.w.map(w=>({...w}));nid=1+Math.max(0,...comps.map(c=>c.id),...wires.map(w=>w.id));
@@ -713,8 +721,169 @@ function subLibDialog(){modal('Eigene Bausteine',SUBS.length?`<p>Eigene Baustein
 function stepClock(){const cl=comps.filter(c=>c.t==='CLK');if(!cl.length){toast('Kein Takt-Bauteil in der Schaltung');return}if(running){running=false;updBtns()}
  cl.forEach(c=>c.v=0);settle(cl);cl.forEach(c=>c.v=1);settle(cl);setTimeout(()=>{cl.forEach(c=>c.v=0);settle(cl)},180)}
 
+/* ---------- Aufgaben ---------- */
+const RG=(p,n)=>Array.from({length:n},(_,i)=>p+i);
+const NUM=(v,p,n)=>{let s=0;for(let i=0;i<n;i++)s|=(v[p+i]?1:0)<<i;return s};
+const PUT=(o,p,n,val)=>{for(let i=0;i<n;i++)o[p+i]=(val>>i)&1;return o};
+const TIERS=[null,{n:'Einsteiger',r:'unter 20'},{n:'Mittel',r:'20 – 40'},{n:'Fortgeschritten',r:'40 – 60'},{n:'Profi',r:'über 60'}];
+const AMP=[[1,0,0],[1,1,0],[0,0,1],[0,1,0]],AMPN=['Rot','Rot-Gelb','Grün','Gelb'];
+const DIE=[['M'],['OR','UL'],['OL','UR'],['OR','M','UL'],['OL','M','UR'],['OL','OR','UL','UR'],['OL','OR','M','UL','UR'],['OL','OR','ML','MR','UL','UR']],DIEV=[1,2,2,3,3,4,5,6];
+const TASKS=[
+/* ---- Einsteiger ---- */
+{id:'umkehr',t:1,s:2.30,k:[2,3,2],n:'Umkehr-Lampe',d:'Ein Schalter, eine Lampe und ein NICHT-Gatter.',g:'Die Lampe Y leuchtet genau dann, wenn der Schalter A aus ist.',ins:['A'],outs:['Y'],f:v=>({Y:v.A?0:1})},
+{id:'klingel',t:1,s:3.30,k:[3,4,3],n:'Klingel mit zwei Knöpfen',d:'Haustür und Hintertür teilen sich eine Klingel.',g:'Jeder der beiden Taster Vorne und Hinten lässt die Klingel einzeln läuten.',ins:['b:Vorne','b:Hinten'],outs:['Klingel'],f:v=>({Klingel:v.Vorne|v.Hinten})},
+{id:'treppe',t:1,s:6.65,k:[8,6,5],n:'Treppenhauslicht',d:'Zwei Schalter – unten und oben an der Treppe – für eine Lampe.',g:'Jeder Schalter kann das Licht aus jedem Zustand umschalten.',ins:['S1','S2'],outs:['Licht'],f:v=>({Licht:v.S1^v.S2})},
+{id:'alarm',t:1,s:8.90,k:[10,8,8],n:'Alarmanlage',d:'Ein Scharf-Schalter, ein Türkontakt und ein Fensterkontakt.',g:'Die Sirene geht nur an, wenn die Anlage scharf ist UND Tür oder Fenster offen sind.',ins:['Scharf','Tür','Fenster'],outs:['Sirene'],f:v=>({Sirene:v.Scharf&(v['Tür']|v.Fenster)})},
+{id:'halbadd',t:1,s:10.55,k:[13,9,8],n:'Halbaddierer',d:'Zwei Bits addieren.',g:'Für alle 4 Eingangskombinationen stimmen Summe S und Übertrag C.',ins:['A','B'],outs:['S','C'],f:v=>({S:v.A^v.B,C:v.A&v.B})},
+{id:'abstimmung',t:1,s:11.80,k:[14,10,10],n:'Abstimmungsmaschine',d:'Drei Leute stimmen ab, es gilt die Mehrheit.',g:'Die Lampe Ja leuchtet bei 2 oder 3 Ja-Stimmen, sonst nicht (alle 8 Fälle).',ins:['A','B','C'],outs:['Ja'],f:v=>({Ja:v.A+v.B+v.C>=2?1:0})},
+{id:'tresor',t:1,s:12.00,k:[12,12,12],n:'Tresorschloss',d:'Vier Schalter, ein geheimer Code: S1 = 1, S2 = 0, S3 = 1, S4 = 1.',g:'Offen leuchtet nur bei genau dieser Kombination, bei allen anderen 15 bleibt sie aus.',ins:['S1','S2','S3','S4'],outs:['Offen'],f:v=>({Offen:v.S1&&!v.S2&&v.S3&&v.S4?1:0})},
+{id:'gleich2',t:1,s:15.80,k:[18,14,14],n:'Gleichheitsprüfer',d:'Vergleicht die 2-Bit-Zahlen A (A1 A0) und B (B1 B0).',g:'Gleich leuchtet genau dann, wenn A = B ist (alle 16 Fälle).',ins:['A0','A1','B0','B1'],outs:['Gleich'],f:v=>({Gleich:NUM(v,'A',2)===NUM(v,'B',2)?1:0})},
+{id:'volladd',t:1,s:18.70,k:[22,16,16],n:'Volladdierer',d:'Ein Halbaddierer mit zusätzlichem Übertrag-Eingang Cin.',g:'Alle 8 Fälle stimmen – und du hast einen Volladdierer als eigenen Baustein gespeichert (3 Eingänge, 2 Ausgänge).',h:'Baue den Volladdierer zuerst einmal mit eigenen Schaltern und Lampen, markiere ihn und speichere ihn mit „Baustein erstellen“. Danach kannst du ihn hier einsetzen.',
+ ins:['A','B','Cin'],outs:['S','Cout'],f:v=>{const s=v.A+v.B+v.Cin;return{S:s&1,Cout:s>>1}},extra:()=>{
+  for(const x of SUBS){const p=subPorts(x);if(p.ins.length!==3||p.outs.length!==2)continue;const tmp={t:'SUB',s:x.id,o:[0,0]};let a=true,b=true;
+   for(let m=0;m<8;m++){const i=[m&1,(m>>1)&1,(m>>2)&1],r=subEv(tmp,i),s=i[0]+i[1]+i[2];if(r[0]!==(s&1)||r[1]!==(s>>1))a=false;if(r[1]!==(s&1)||r[0]!==(s>>1))b=false}if(a||b)return null}
+  return'Die Schaltung rechnet richtig – aber es gibt noch keinen funktionierenden Volladdierer als eigenen Baustein (3 Eingänge, 2 Ausgänge).'}},
+{id:'decoder',t:1,s:19.20,k:[22,16,18],n:'Decoder 2-auf-4',d:'Zwei Eingangsbits wählen eine von vier Lampen aus.',g:'Für jede Eingabe A (A1 A0) leuchtet genau die Lampe Y mit dieser Nummer.',ins:['A0','A1'],outs:RG('Y',4),f:v=>{const a=NUM(v,'A',2),o={};for(let i=0;i<4;i++)o['Y'+i]=a===i?1:0;return o}},
+{id:'rs',t:1,s:19.60,k:[30,12,10],n:'RS-Flipflop',d:'Die erste Schaltung, die sich etwas merkt.',g:'S setzt Q auf 1, R setzt Q auf 0 – und nach dem Loslassen bleibt der Zustand erhalten.',ins:['b:S','b:R'],outs:['Q'],chk:io=>{
+  io.set('S',1);io.want('Q',1,'Während S gedrückt ist');io.set('S',0);io.want('Q',1,'Nach dem Loslassen von S');
+  io.set('R',1);io.want('Q',0,'Während R gedrückt ist');io.set('R',0);io.want('Q',0,'Nach dem Loslassen von R');io.press('S');io.want('Q',1,'S erneut gedrückt und losgelassen')}},
+/* ---- Mittel ---- */
+{id:'mux',t:2,s:23.20,k:[26,20,22],n:'Multiplexer 4:1',d:'Zwei Steuerbits wählen einen von vier Dateneingängen aus.',g:'Y zeigt immer genau den Eingang D, dessen Nummer an S (S1 S0) eingestellt ist.',ins:['S0','S1',...RG('D',4)],outs:['Y'],f:v=>({Y:v['D'+NUM(v,'S',2)]})},
+{id:'add4',t:2,s:25.60,k:[28,25,22],n:'4-Bit-Addierer',d:'Vier Volladdierer hintereinander.',g:'A + B wird für alle 256 Kombinationen richtig berechnet: S (4 Bit) und Überlauf C (Test z. B. 7 + 9 = 16).',h:'Hast du schon den Volladdierer als Baustein? Dann brauchst du ihn hier nur viermal.',ins:[...RG('A',4),...RG('B',4)],outs:[...RG('S',4),'C'],f:v=>{const s=NUM(v,'A',4)+NUM(v,'B',4),o=PUT({},'S',4,s);o.C=s>>4;return o}},
+{id:'dff',t:2,s:27.00,k:[38,18,18],n:'D-Flipflop',d:'Merkt sich ein Bit – aber nur im Moment der Taktflanke.',g:'Q übernimmt D nur beim Takt. Änderungen an D dazwischen wirken nicht.',ins:['D','c:Takt'],outs:['Q'],chk:io=>{
+  io.set('D',1);io.want('Q',0,'D = 1, aber noch kein Takt');io.pulse();io.want('Q',1,'Nach dem Takt mit D = 1');io.set('D',0);io.want('Q',1,'D = 0, aber noch kein Takt');
+  io.pulse();io.want('Q',0,'Nach dem Takt mit D = 0');io.set('D',1);io.set('D',0);io.want('Q',0,'D kurz auf 1 und zurück, ohne Takt');io.set('D',1);io.pulse();io.want('Q',1,'Nach dem nächsten Takt mit D = 1')}},
+{id:'zaehler',t:2,s:34.30,k:[42,28,28],n:'4-Bit-Binärzähler',d:'Zählt mit jedem Takt um eins hoch.',g:'Reset = 1 setzt sofort auf 0. Danach zählt die Anzeige 0 bis 15 und springt dann wieder auf 0.',h:'Flipflops mit Lösch-Eingang findest du in der Bauteilleiste unter „Erweitert“.',ins:['c:Takt','Reset'],outs:['h:Zählerstand'],chk:io=>{
+  io.set('Reset',1);io.want('Zählerstand',0,'Bei Reset = 1');io.set('Reset',0);for(let k=1;k<=20;k++){io.pulse();io.want('Zählerstand',k%16,`Nach ${k} Takten`)}io.set('Reset',1);io.want('Zählerstand',0,'Reset während des Zählens')}},
+{id:'lauflicht',t:2,s:34.50,k:[40,30,30],n:'Lauflicht',d:'Ein Licht wandert über acht Lampen.',g:'Wird Start während eines Takts gedrückt gehalten, leuchtet danach genau eine Lampe. Mit jedem weiteren Takt wandert sie eine Lampe weiter – endlos im Kreis.',ins:['c:Takt','b:Start'],outs:RG('L',8),chk:io=>{
+  io.set('Start',1);io.pulse();io.set('Start',0);const one=ctx=>{const l=io.lit(RG('L',8));if(l.length!==1)io.fail(`${ctx}: Es sollte genau eine Lampe leuchten, es leuchten aber ${l.length?l.join(', '):'keine'}.`);return+l[0].slice(1)};
+  let p=one('Nach dem Start'),dir=0;for(let k=1;k<=18;k++){io.pulse();const q=one(`Nach ${k} Takten`),d=(q-p+8)%8;if(d!==1&&d!==7)io.fail(`Nach ${k} Takten springt das Licht von L${p} auf L${q} – es soll genau eine Lampe weiterwandern.`);if(dir&&d!==dir)io.fail(`Nach ${k} Takten ändert das Licht seine Richtung.`);dir=d;p=q}}},
+{id:'schiebe',t:2,s:38.10,k:[48,30,30],n:'Schieberegister',d:'Vier Bits, die nacheinander hineingeschoben werden.',g:'Bei jedem Takt wird Daten nach Q0 übernommen, und jedes Bit rückt eine Stelle weiter (Q0 → Q1 → Q2 → Q3).',ins:['Daten','c:Takt'],outs:RG('Q',4),chk:io=>{
+  const seq=[1,0,1,1,0,0,1,0,1,1,1,0,0,0],h=[];seq.forEach((b,k)=>{io.set('Daten',b);io.pulse();h.unshift(b);for(let i=0;i<4;i++)io.want('Q'+i,h[i]|0,`Nach ${k+1} Takten (eingegeben: ${seq.slice(0,k+1).join('')})`)})}},
+{id:'ampel',t:2,s:39.50,k:[45,35,35],n:'Ampelsteuerung',d:'Eine Ampel, die im Takt weiterschaltet.',g:'Die Ampel läuft endlos Rot → Rot-Gelb → Grün → Gelb → Rot … mit einem Schritt pro Takt. Nie leuchten falsche Farben zusammen.',ins:['c:Takt'],outs:['Rot','Gelb','Grün'],chk:io=>{
+  const st=()=>AMP.findIndex(s=>s.join()===[io.get('Rot'),io.get('Gelb'),io.get('Grün')].join());let p=-1;
+  for(let k=0;k<=20;k++){if(k)io.pulse();const s=st();if(s<0){if(p<0&&k<4)continue;io.fail(`${k?'Nach '+k+' Takten':'Am Anfang'} leuchten ${io.lit(['Rot','Gelb','Grün']).join(' + ')||'gar keine Lampen'} – das ist kein gültiger Ampelzustand.`)}
+   if(p>=0&&s!==(p+1)%4)io.fail(`Nach ${k} Takten springt die Ampel von ${AMPN[p]} auf ${AMPN[s]} – richtig wäre ${AMPN[(p+1)%4]}.`);p=s}}},
+{id:'komp4',t:2,s:39.50,k:[45,35,35],n:'4-Bit-Größenvergleich',d:'Vergleicht zwei 4-Bit-Zahlen A und B.',g:'Genau eine der Lampen Größer (A > B), Gleich (A = B) oder Kleiner (A < B) leuchtet – und zwar die richtige (alle 256 Fälle).',ins:[...RG('A',4),...RG('B',4)],outs:['Größer','Gleich','Kleiner'],f:v=>{const a=NUM(v,'A',4),b=NUM(v,'B',4);return{'Größer':a>b?1:0,Gleich:a===b?1:0,Kleiner:a<b?1:0}}},
+/* ---- Fortgeschritten ---- */
+{id:'addsub',t:3,s:42.65,k:[52,35,35],n:'Addierer/Subtrahierer',d:'Der 4-Bit-Addierer, der per Schalter auch abziehen kann (Zweierkomplement).',g:'Sub = 0: E = A + B, Sub = 1: E = A − B, jeweils als 4-Bit-Ergebnis (z. B. 5 − 3 = 2 und 3 − 5 = 1110).',h:'Tipp: A − B = A + (B invertiert) + 1. Das „+1“ passt genau in den Übertrag-Eingang.',ins:[...RG('A',4),...RG('B',4),'Sub'],outs:RG('E',4),f:v=>{const a=NUM(v,'A',4),b=NUM(v,'B',4);return PUT({},'E',4,v.Sub?a-b:a+b)}},
+{id:'7seg',t:3,s:44.25,k:[40,50,45],n:'7-Segment-Decoder',d:'Eine Ziffernanzeige – komplett aus Gattern, ohne fertige Hex-Anzeige.',g:'Für die Eingaben 0–9 leuchten genau die richtigen Segmente a–g (a oben, dann im Uhrzeigersinn, g in der Mitte).',ins:RG('E',4),outs:['a','b','c','d','e','f','g'],f:v=>{const n=NUM(v,'E',4);if(n>9)return{};const s=HEXS[n],o={};'abcdefg'.split('').forEach((k,i)=>o[k]=(s>>i)&1);return o}},
+{id:'wuerfel',t:3,s:45.10,k:[50,42,40],n:'Elektronischer Würfel',d:'Ein schneller Zähler 1–6, der beim Loslassen stehen bleibt. Die sieben Lampen sind wie die Augen eines Würfels angeordnet: OL, OR (oben), ML, M, MR (Mitte), UL, UR (unten).',g:'Solange Würfeln gedrückt ist, zeigen die Lampen bei jedem Takt ein gültiges Würfelbild, und alle Augenzahlen 1–6 kommen vor. Nach dem Loslassen bleibt das Bild stehen.',
+ ins:['c:Takt:8','b:Würfeln'],outs:['OL','OR','ML','M','MR','UL','UR'],chk:io=>{const L=['OL','OR','ML','M','MR','UL','UR'],face=()=>{const l=io.lit(L).sort().join();const i=DIE.findIndex(d=>d.slice().sort().join()===l);return i<0?0:DIEV[i]};
+  io.set('Würfeln',1);const seen=new Set();for(let k=1;k<=40;k++){io.pulse();const f=face();if(!f)io.fail(`Beim Würfeln nach ${k} Takten leuchten ${io.lit(L).join(', ')||'keine Lampen'} – das ist kein gültiges Würfelbild.`);seen.add(f)}
+  if(seen.size<6)io.fail(`Beim Würfeln kamen nur die Augenzahlen ${[...seen].sort().join(', ')} vor – alle sechs müssen vorkommen.`);
+  io.set('Würfeln',0);const f0=face();for(let k=1;k<=6;k++){io.pulse();if(face()!==f0)io.fail('Nach dem Loslassen von Würfeln ändert sich das Würfelbild noch.')}}},
+{id:'reaktion',t:3,s:49.50,k:[55,45,45],n:'Reaktionsspiel',d:'Zwei Spieler warten auf das Signal – wer zuerst drückt, gewinnt.',g:'Nach dem Signal geht die Lampe des schnelleren Spielers an, der andere ist gesperrt. Wer vor dem Signal drückt (Fehlstart), verliert sofort. Neu setzt alles zurück.',
+ ins:['Signal','b:Spieler1','b:Spieler2','b:Neu'],outs:['Sieg1','Sieg2'],chk:io=>{const w=(a,b,c)=>{io.want('Sieg1',a,c);io.want('Sieg2',b,c)};
+  io.press('Neu');w(0,0,'Nach „Neu“');io.set('Signal',1);io.press('Spieler1');w(1,0,'Signal an, Spieler1 drückt zuerst');io.press('Spieler2');w(1,0,'Spieler2 drückt danach (muss gesperrt sein)');
+  io.set('Signal',0);io.press('Neu');w(0,0,'Nach „Neu“');io.set('Signal',1);io.press('Spieler2');w(0,1,'Signal an, Spieler2 drückt zuerst');io.press('Spieler1');w(0,1,'Spieler1 drückt danach (muss gesperrt sein)');
+  io.set('Signal',0);io.press('Neu');io.press('Spieler1');w(0,1,'Spieler1 drückt vor dem Signal (Fehlstart)');io.set('Signal',1);io.press('Spieler1');w(0,1,'Nach dem Fehlstart drückt Spieler1 noch einmal');
+  io.set('Signal',0);io.press('Neu');io.press('Spieler2');w(1,0,'Spieler2 drückt vor dem Signal (Fehlstart)')}},
+{id:'bcd',t:3,s:53.60,k:[58,50,50],n:'Zähler 00–99',d:'Zwei Dezimalstellen auf zwei Anzeigen.',g:'Reset = 1 setzt auf 00. Mit jedem Takt zählt die Anzeige weiter: nach x9 springt die Zehnerstelle, nach 99 kommt 00.',h:'Flipflops mit Lösch-Eingang findest du unter „Erweitert“.',ins:['c:Takt','Reset'],outs:['h:Zehner','h:Einer'],chk:io=>{
+  const w=(n,c)=>{io.want('Zehner',Math.floor(n/10),c);io.want('Einer',n%10,c)};io.set('Reset',1);w(0,'Bei Reset = 1');io.set('Reset',0);for(let k=1;k<=120;k++){io.pulse();w(k%100,`Nach ${k} Takten`)}}},
+{id:'kreuzung',t:3,s:56.90,k:[62,55,50],n:'Ampelkreuzung',d:'Zwei Ampeln für die Autos plus eine Fußgängerampel mit Anforderungsknopf.',g:'Jede Ampel läuft Rot → Rot-Gelb → Grün → Gelb (eine Phase darf mehrere Takte dauern). Nie sind beide Autoampeln gleichzeitig nicht Rot, beide bekommen Grün. Fußgänger wird nur nach Knopfdruck grün – und nur, wenn beide Autoampeln Rot sind.',
+ ins:['c:Takt','b:Knopf'],outs:['Rot1','Gelb1','Grün1','Rot2','Gelb2','Grün2','Fußgänger'],chk:io=>{const pr=[null,null],gr=[0,0];
+  const ob=(ctx,ok)=>{const s=[1,2].map(k=>AMP.findIndex(a=>a.join()===[io.get('Rot'+k),io.get('Gelb'+k),io.get('Grün'+k)].join()));
+   s.forEach((x,i)=>{if(x<0)io.fail(`${ctx}: Ampel ${i+1} zeigt keinen gültigen Zustand.`);if(pr[i]!=null&&x!==pr[i]&&x!==(pr[i]+1)%4)io.fail(`${ctx}: Ampel ${i+1} springt von ${AMPN[pr[i]]} direkt auf ${AMPN[x]}.`);pr[i]=x;if(x===2)gr[i]=1});
+   if(s[0]&&s[1])io.fail(`${ctx}: Beide Autoampeln sind gleichzeitig nicht Rot (${AMPN[s[0]]} / ${AMPN[s[1]]}).`);const f=io.get('Fußgänger');
+   if(f&&(s[0]||s[1]))io.fail(`${ctx}: Fußgänger hat Grün, obwohl eine Autoampel nicht Rot ist.`);if(f&&!ok)io.fail(`${ctx}: Fußgänger hat Grün, obwohl niemand den Knopf gedrückt hat.`);return f};
+  for(let k=1;k<=48;k++){io.pulse();ob(`Nach ${k} Takten`,false)}if(!gr[0]||!gr[1])io.fail(`In 48 Takten hat Ampel ${gr[0]?2:1} nie Grün bekommen.`);
+  io.set('Knopf',1);io.pulse();io.set('Knopf',0);let got=ob('Takt mit gedrücktem Knopf',true);for(let k=1;k<=30&&!got;k++){io.pulse();got=ob(`${k} Takte nach dem Knopfdruck`,true)}if(!got)io.fail('30 Takte nach dem Knopfdruck hat Fußgänger immer noch kein Grün.')}},
+{id:'alu',t:3,s:58.50,k:[60,55,60],n:'4-Bit-ALU',d:'Ein kleines Rechenwerk mit vier Operationen, wählbar über Op (Op1 Op0).',g:'Op 0: A + B, Op 1: A − B, Op 2: A UND B, Op 3: A ODER B (bitweise), jeweils 4 Bit an E. Null leuchtet, wenn E = 0 ist. Alle 1024 Fälle werden geprüft.',ins:[...RG('A',4),...RG('B',4),'Op0','Op1'],outs:[...RG('E',4),'Null'],f:v=>{const a=NUM(v,'A',4),b=NUM(v,'B',4),op=NUM(v,'Op',2),r=[a+b,a-b,a&b,a|b][op]&15,o=PUT({},'E',4,r);o.Null=r?0:1;return o}},
+{id:'ram',t:3,s:59.65,k:[62,60,55],n:'RAM 4×4',d:'Vier Speicherzellen mit je 4 Bit, ausgewählt über eine Adresse.',g:'Ein Druck auf Schreiben speichert D in der Zelle an Adresse Adr. Q zeigt immer den Inhalt der eingestellten Adresse, alle vier Werte bleiben getrennt erhalten.',ins:['Adr0','Adr1',...RG('D',4),'b:Schreiben'],outs:RG('Q',4),chk:io=>{
+  const adr=a=>{io.set('Adr0',a&1);io.set('Adr1',a>>1)},dat=d=>{for(let i=0;i<4;i++)io.set('D'+i,(d>>i)&1)},vals=[5,10,3,12],rd=c=>{for(let a=0;a<4;a++){adr(a);io.wantN('Q',4,vals[a],`${c}, Adresse ${a} gelesen`)}};
+  for(let a=0;a<4;a++){adr(a);dat(vals[a]);io.press('Schreiben')}dat(0);rd('Nach dem Schreiben von 5, 10, 3, 12');adr(2);dat(15);io.press('Schreiben');vals[2]=15;dat(9);rd('Adresse 2 mit 15 überschrieben (danach D = 9, ohne Schreiben)')}},
+/* ---- Profi ---- */
+{id:'mul',t:4,s:62.40,k:[62,65,60],n:'4-Bit-Multiplizierer',d:'Multipliziert zwei 4-Bit-Zahlen – aus UND-Gattern und Addierern.',g:'P = A × B als 8-Bit-Ergebnis für alle 256 Fälle (z. B. 15 × 15 = 225, 6 × 7 = 42).',ins:[...RG('A',4),...RG('B',4)],outs:RG('P',8),f:v=>PUT({},'P',8,NUM(v,'A',4)*NUM(v,'B',4))},
+{id:'uhr',t:4,s:69.35,k:[70,72,65],n:'Digitaluhr',d:'Minuten und Sekunden auf vier Anzeigen – ein Takt ist eine Sekunde.',g:'Reset stellt 00:00. Jeder Takt zählt eine Sekunde weiter, nach 59 Sekunden springt die Minute, nach 59:59 kommt 00:00. Jeder Druck auf MinPlus stellt die Minuten um eins weiter.',
+ ins:['c:Takt','Reset','b:MinPlus'],outs:['h:M10','h:M1','h:S10','h:S1'],chk:io=>{const w=(t,c)=>{const m=Math.floor(t/60)%60,s=t%60;const g=[io.get('M10'),io.get('M1'),io.get('S10'),io.get('S1')],e=[Math.floor(m/10),m%10,Math.floor(s/10),s%10];
+   if(g.join()!==e.join())io.fail(`${c}: Die Uhr sollte ${e[0]}${e[1]}:${e[2]}${e[3]} zeigen, zeigt aber ${g.map(x=>x.toString(16).toUpperCase()).join('').replace(/^(..)/,'$1:')}.`)};
+  io.set('Reset',1);w(0,'Bei Reset = 1');io.set('Reset',0);for(let k=1;k<=3665;k++){io.pulse();w(k,`Nach ${k} Takten`)}io.set('Reset',1);io.set('Reset',0);w(0,'Nach Reset');for(let k=1;k<=3;k++){io.press('MinPlus');w(60*k,`Nach ${k}× MinPlus`)}}},
+{id:'automat',t:4,s:69.65,k:[75,68,62],n:'Getränkeautomat',d:'Ein Getränk kostet 1,50 €. Der Automat nimmt 50-ct- und 1-€-Münzen.',g:'Sobald mindestens 1,50 € eingeworfen sind, leuchtet Getränk. Bei 2,00 € leuchtet zusätzlich Rückgeld (50 ct zurück). Entnehmen setzt den Automaten zurück.',
+ ins:['b:50ct','b:1Euro','b:Entnehmen'],outs:['Getränk','Rückgeld'],chk:io=>{const S=[[50,50,50],[100,50],[50,100],[100,100],[50,50,100]];
+  for(const sc of S){io.press('Entnehmen');io.want('Getränk',0,'Nach Entnehmen');io.want('Rückgeld',0,'Nach Entnehmen');let sum=0;const txt=[];
+   for(const m of sc){io.press(m===50?'50ct':'1Euro');sum+=m;txt.push(m===50?'50 ct':'1 €');const c='Eingeworfen: '+txt.join(' + ');io.want('Getränk',sum>=150?1:0,c);io.want('Rückgeld',sum>=200?1:0,c)}}}},
+{id:'div',t:4,s:75.50,k:[80,75,68],n:'4-Bit-Division',d:'Teilt A durch B mit Rest.',g:'Q = A : B (ganzzahlig) und R = Rest, z. B. 13 : 4 = 3 Rest 1. Bei B = 0 leuchtet Fehler (Q und R egal), sonst ist Fehler aus. Alle 256 Fälle.',ins:[...RG('A',4),...RG('B',4)],outs:[...RG('Q',4),...RG('R',4),'Fehler'],f:v=>{const a=NUM(v,'A',4),b=NUM(v,'B',4);if(!b)return{Fehler:1};const o=PUT({},'Q',4,Math.floor(a/b));PUT(o,'R',4,a%b);o.Fehler=0;return o}},
+{id:'rechner',t:4,s:83.65,k:[82,85,85],n:'Taschenrechner',d:'Zahlen über die Schalter Z eingeben, Rechenart wählen, „=“ drücken.',g:'Z einstellen → Merken speichert die erste Zahl. Zweite Zahl an Z einstellen, Op wählen (0: +, 1: −, 2: ×) und Gleich drücken: Die Anzeigen E16 und E1 zeigen das 8-Bit-Ergebnis (− als 8-Bit-Zweierkomplement) und bleiben stehen, bis wieder Gleich gedrückt wird.',
+ ins:[...RG('Z',4),'Op0','Op1','b:Merken','b:Gleich'],outs:['h:E16','h:E1'],chk:io=>{const z=n=>{for(let i=0;i<4;i++)io.set('Z'+i,(n>>i)&1)},OPS=['+','−','×'];
+  const C=[[3,5],[15,15],[9,4],[4,9],[0,0],[15,1],[7,8],[1,15],[12,12],[6,0]];for(let op=0;op<3;op++)for(const[a,b]of C){z(a);io.press('Merken');z(b);io.set('Op0',op&1);io.set('Op1',op>>1);io.press('Gleich');
+   const e=[a+b,a-b,a*b][op]&255,g=io.get('E16')*16+io.get('E1'),c=`${a} ${OPS[op]} ${b}`;if(g!==e)io.fail(`${c}: Die Anzeige sollte ${e} (hex ${e.toString(16).toUpperCase().padStart(2,'0')}) zeigen, zeigt aber ${g} (hex ${g.toString(16).toUpperCase().padStart(2,'0')}).`);
+   z((a+7)&15);if(io.get('E16')*16+io.get('E1')!==e)io.fail(`${c}: Nach „Gleich“ ändert sich die Anzeige, sobald man an Z dreht – sie soll stehen bleiben.`)}}},
+{id:'cpu',t:4,s:92.75,k:[92,92,95],n:'Eigene kleine CPU',d:'Programmzähler, Akku, Programmspeicher (8 Befehle) und Steuerwerk.',g:'Programmieren: Adresse P, Befehl O und Zahl N einstellen, Speichern drücken. Reset (mit oder ohne Takt) setzt PC, Akku und Ausgabe auf 0. Jeder Takt führt den Befehl an Adresse PC aus: O 0 = LADE N (Akku = N), O 1 = ADDIERE N (Akku = Akku + N, 4 Bit), O 2 = SPRINGE N (PC = N), O 3 = AUSGABE (Ausgabe = Akku). Außer bei SPRINGE geht PC danach eins weiter (nach 7 kommt 0).',
+ h:'Teile die Arbeit in eigene Bausteine auf: Register, Programmspeicher (wie im RAM-Projekt), Addierer und ein Multiplexer für den Akku-Eingang.',
+ ins:[...RG('P',3),'O0','O1',...RG('N',4),'b:Speichern','Reset','c:Takt'],outs:['h:PC','h:Akku','h:Ausgabe'],chk:io=>{let sd=7;const rnd=n=>(sd=(sd*1103515245+12345)&0x7fffffff)%n;
+  const PR=[[[0,3],[3,0],[1,2],[3,0],[2,2],[0,0],[0,0],[0,0]],[[0,0],[1,1],[3,0],[2,1],[0,15],[0,15],[0,15],[0,15]]];for(let p=0;p<3;p++)PR.push(Array.from({length:8},()=>[rnd(4),rnd(16)]));
+  const NM=['LADE','ADDIERE','SPRINGE','AUSGABE'],lst=pg=>pg.map(([o,n],i)=>`${i}: ${NM[o]}${o===3?'':' '+n}`).join(' · ');
+  PR.forEach((pg,pi)=>{pg.forEach(([o,n],a)=>{for(let i=0;i<3;i++)io.set('P'+i,(a>>i)&1);io.set('O0',o&1);io.set('O1',o>>1);for(let i=0;i<4;i++)io.set('N'+i,(n>>i)&1);io.press('Speichern')});
+   io.set('Reset',1);io.pulse();io.set('Reset',0);let pc=0,ac=0,out=0;const chk=c=>{const g=[io.get('PC'),io.get('Akku'),io.get('Ausgabe')];if(g.join()!==[pc,ac,out].join())io.fail(`Programm ${pi+1} (${lst(pg)}) – ${c}: erwartet PC = ${pc}, Akku = ${ac}, Ausgabe = ${out}, angezeigt PC = ${g[0]}, Akku = ${g[1]}, Ausgabe = ${g[2]}.`)};
+   chk('nach Reset');for(let k=1;k<=24;k++){io.pulse();const[o,n]=pg[pc];if(o===0){ac=n;pc++}else if(o===1){ac=(ac+n)&15;pc++}else if(o===2)pc=n&7;else{out=ac;pc++}pc&=7;chk(`nach ${k} Takten`)}})}},
+{id:'pong',t:4,s:94.85,k:[95,97,92],n:'Lampen-Pong',d:'Ping-Pong auf einer Reihe aus acht Lampen L0–L7 mit Punktestand.',g:'Neu (mit oder ohne Takt): Ball auf L3, fliegt nach rechts, beide Punkte 0. Jeder Takt bewegt den Ball eine Lampe weiter. Ist der Ball auf L7 (bzw. L0) und Rechts (bzw. Links) wird beim Takt gedrückt gehalten, prallt er zurück auf L6 (bzw. L1). Sonst bekommt der andere Spieler einen Punkt (PunkteL bzw. PunkteR) und der Ball springt auf L3, Richtung bleibt.',
+ ins:['c:Takt','b:Links','b:Rechts','b:Neu'],outs:[...RG('L',8),'h:PunkteL','h:PunkteR'],chk:io=>{let p=3,d=1,sl=0,sr=0;const L=RG('L',8);
+  const chk=c=>{const l=io.lit(L);if(l.length!==1||l[0]!=='L'+p)io.fail(`${c}: Der Ball sollte auf L${p} sein, es leuchten aber ${l.join(', ')||'keine Lampen'}.`);if(io.get('PunkteL')!==sl||io.get('PunkteR')!==sr)io.fail(`${c}: Punkte sollten ${sl} : ${sr} sein, angezeigt ${io.get('PunkteL')} : ${io.get('PunkteR')}.`)};
+  io.set('Neu',1);io.pulse();io.set('Neu',0);chk('Nach „Neu“');
+  for(let k=1;k<=80;k++){const hr=p===7&&d===1&&k%3!==0,hl=p===0&&d===-1&&k%4!==0;if(hr)io.set('Rechts',1);if(hl)io.set('Links',1);io.pulse();io.set('Rechts',0);io.set('Links',0);
+   let c=`Nach ${k} Takten`;if(d===1&&p===7){if(hr){d=-1;p=6;c+=' (Rechts hat getroffen)'}else{sl=(sl+1)&15;p=3;c+=' (Rechts hat verfehlt)'}}else if(d===-1&&p===0){if(hl){d=1;p=1;c+=' (Links hat getroffen)'}else{sr=(sr+1)&15;p=3;c+=' (Links hat verfehlt)'}}else p+=d;chk(c)}}}];
+let task=null;
+const tkById=id=>TASKS.find(t=>t.id===id);
+const tkDone=()=>{try{return JSON.parse(store.get('logiklab.done')||'{}')||{}}catch(e){return{}}};
+const parseIo=s=>{const m=/^([bch]):(.+)$/.exec(s);if(!m)return{t:'SW',l:s};const[l,hz]=m[2].split(':');return{t:{b:'BTN',c:'CLK',h:'HEX'}[m[1]],l,hz:hz?+hz:1}};
+function taskStart(tk){const W=[0,24,34,44,56][tk.t],c=[];let id=1,y=4;
+ for(const s of tk.ins){const p=parseIo(s),o={id:id++,t:p.t,x:2,y,r:0,l:p.l,lock:1,v:0};if(p.t==='CLK')o.hz=p.hz;c.push(o);y+=3}
+ y=4;for(const s of tk.outs){const p=parseIo(s),t=p.t==='HEX'?'HEX':'LED',o={id:id++,t,x:2+W,y,r:0,l:p.l,lock:1};
+  if(t==='LED'){const k=/^Rot/.test(p.l)?'rot':/^Gelb/.test(p.l)?'gelb':/^(Grün|Fußg)/.test(p.l)?'grün':null;if(k)o.col=k}c.push(o);y+=t==='HEX'?7:3}
+ c.push({id:id++,t:'TEXT',x:6,y:0,r:0,l:'',txt:'Links die Eingänge, rechts die Ausgänge – baue deine Schaltung dazwischen.',sz:14});
+ return JSON.stringify({app:'LogikLab',v:1,norm,c,w:[],subs:SUBS.map(cleanSub)})}
+function showTaskbar(){const tk=task&&tkById(task.id),b=$('#taskbar');if(!tk){b.classList.remove('show');return}
+ $('#tkname').textContent=tk.n;$('#tkscore').textContent=tk.s.toFixed(2);$('#tkgoal').textContent=tk.g;$('#tkdone').style.display=tkDone()[tk.id]?'':'none';b.classList.add('show')}
+function fitTask(){fit();if(task){cam.z=Math.min(cam.z,1.3);fit2()}}
+function fit2(){const W=cv.clientWidth,H=cv.clientHeight,bar=$('#taskbar').offsetHeight+20,b=bounds(),bw=b.x2-b.x1+80,bh=b.y2-b.y1+80;
+ cam.z=clamp(Math.min(W/bw,(H-bar)/bh),.3,1.3);cam.x=(W-(b.x2-b.x1)*cam.z)/2-b.x1*cam.z;cam.y=bar+(H-bar-(b.y2-b.y1)*cam.z)/2-b.y1*cam.z;need=true;updStatus()}
+function enterTask(id){const tk=tkById(id);if(!tk)return;if(editing){toast('Erst den geöffneten Baustein mit „Fertig“ schließen');return}closeModal();
+ if(!task)task={id,main:ser(),hist,hi,cam:{...cam}};else task.id=id;store.set('logiklab.curtask',id);
+ const sv=store.get('logiklab.task.'+id);let ok=false;hist=[];hi=-1;
+ if(sv){try{load(sv,true);const have=new Set(comps.filter(c=>c.lock).map(c=>c.l));ok=tk.ins.concat(tk.outs).every(s=>have.has(parseIo(s).l))}catch(e){}}
+ if(!ok)load(taskStart(tk),true);commit();showTaskbar();updBtns();requestAnimationFrame(fit2)}
+function exitTask(){if(!task)return;if(editing){toast('Erst den geöffneten Baustein mit „Fertig“ schließen');return}const m=task;task=null;store.set('logiklab.curtask','');
+ load(m.main,true);hist=m.hist;hi=m.hi;cam=m.cam;showTaskbar();renderProps();updBtns();need=true;updStatus()}
+function resetTask(){if(!task)return;load(taskStart(tkById(task.id)),true);commit();requestAnimationFrame(fit2);toast('Aufgabe neu begonnen – „Rückgängig“ holt deine Schaltung zurück')}
+function zeroMem(list){for(const c of list){if(T[c.t].cat==='Speicher')c.q=0;delete c.pc;delete c.pd;if(c.o)c.o.fill(0);
+ if(c.t==='SUB'){const x=subDef(c.s);if(x){c.inner=mkInner(x,null);delete c.iq;zeroMem(c.inner.comps)}}}}
+function grpOf(labels){const g=new Map(),out=[];for(const l of labels){const m=/^(.*?)(\d+)$/.exec(l);if(m&&labels.includes(m[1]+'0')){if(!g.has(m[1])){g.set(m[1],[]);out.push({n:m[1],ls:g.get(m[1])})}g.get(m[1])[+m[2]]=l}else out.push({n:l,ls:[l]})}return out}
+function runCheck(tk){rebuild();const L=new Map();for(const c of comps)if(c.lock&&c.l)L.set(c.l,c);
+ const ins=tk.ins.map(s=>parseIo(s).l),outs=tk.outs.map(s=>parseIo(s).l);if(!ins.concat(outs).every(l=>L.has(l)))return'Vorgegebene Bauteile fehlen. „Von vorn“ stellt sie wieder her.';
+ for(const l of ins)L.get(l).v=0;zeroMem(comps);let osc2=false;const go=s=>{M.comps=comps;oscFlag=false;settleN(M,s);if(oscFlag)osc2=true};go(comps);osc2=false;
+ const get=l=>L.get(l).v|0;const FAIL={};let msg=null;
+ const io={get,set:(l,v)=>{const c=L.get(l);c.v=v?1:0;go([c])},press:l=>{io.set(l,1);io.set(l,0)},
+  pulse:()=>{const c=comps.find(k=>k.lock&&k.t==='CLK');c.v=1;go([c]);c.v=0;go([c])},lit:ls=>ls.filter(l=>get(l)),
+  fail:m=>{msg=m;throw FAIL},want:(l,v,c)=>{const g=get(l);if(g!==v)io.fail(`${c}: ${l} sollte ${v} sein, ist aber ${g}.`)},
+  wantN:(p,n,v,c)=>{let g=0;for(let i=0;i<n;i++)g|=get(p+i)<<i;if(g!==v)io.fail(`${c}: ${p} sollte ${v} sein, ist aber ${g}.`)}};
+ try{if(tk.f){const n=ins.length,ic=ins.map(l=>L.get(l)),gi=grpOf(ins),go2=grpOf(outs);
+   for(let m=0;m<1<<n;m++){const v={};ins.forEach((l,i)=>{v[l]=(m>>i)&1;L.get(l).v=v[l]});go(ic);const e=tk.f(v);
+    for(const gr of go2){const ex=gr.ls.map(l=>e[l]);if(ex.every(x=>x==null))continue;const gt=gr.ls.map(get);if(gr.ls.every((l,i)=>ex[i]==null||ex[i]===gt[i]))continue;
+     const cond=gi.map(x=>x.ls.length>1?`${x.n} = ${x.ls.reduce((s,l,i)=>s|(v[l]<<i),0)}`:`${x.n} = ${v[x.n]}`).join(', ');
+     if(gr.ls.length>1&&ex.every(x=>x!=null)){const a=ex.reduce((s,x,i)=>s|(x<<i),0),b=gt.reduce((s,x,i)=>s|(x<<i),0),w=gr.ls.length;io.fail(`Bei ${cond}: ${gr.n} sollte ${a} sein (binär ${a.toString(2).padStart(w,'0')}), ist aber ${b} (binär ${b.toString(2).padStart(w,'0')}).`)}
+     const i=gr.ls.findIndex((l,i)=>ex[i]!=null&&ex[i]!==gt[i]);io.fail(`Bei ${cond}: ${gr.ls[i]} sollte ${ex[i]} sein, ist aber ${gt[i]}.`)}}
+   if(tk.extra){const r=tk.extra();if(r)return r}}
+  else tk.chk(io)}catch(e){if(e!==FAIL)throw e;return msg+(osc2?' (Achtung: Die Schaltung schwingt dabei – prüfe Rückkopplungen.)':'')}
+ return null}
+function checkTask(){const tk=task&&tkById(task.id);if(!tk)return;if(editing){toast('Erst den geöffneten Baustein mit „Fertig“ schließen');return}
+ const snap=ser(),wr=running;running=false;let err;
+ try{err=runCheck(tk)}catch(e){err='Die Prüfung ist abgebrochen: '+e.message}finally{const h=hist,i=hi,cm={...cam};load(snap,true);hist=h;hi=i;cam=cm;running=wr;need=true}
+ if(err){modal('Noch nicht geschafft',`<p class="note" style="border-color:var(--danger)">${esc(err)}</p><p class="muted">Bedingung: ${esc(tk.g)}</p><div class="row"><button class="btn primary" data-act="close">Weiterbauen</button></div>`);return}
+ const d=tkDone(),first=!d[tk.id];d[tk.id]=Date.now();store.set('logiklab.done',JSON.stringify(d));showTaskbar();
+ const nx=TASKS.find(t=>!d[t.id]),cnt=Object.keys(d).filter(k=>tkById(k)).length;
+ modal('Geschafft! ✓',`<p style="font-size:17px"><b>${esc(tk.n)}</b> erfüllt alle Bedingungen${first?'':' – wieder bestanden'}.</p><p class="muted">${cnt} von ${TASKS.length} Aufgaben geschafft.</p><div class="row">${nx?`<button class="btn primary" data-act="taskstart" data-id="${nx.id}">Nächste: ${esc(nx.n)}</button>`:'<b>Alle Aufgaben geschafft – stark!</b>'}<button class="btn" data-act="tasks">Alle Aufgaben</button><button class="btn" data-act="close">Weiterbauen</button></div>`)}
+function tasksDialog(){const d=tkDone(),cnt=TASKS.filter(t=>d[t.id]).length;let h=`<p>Links und rechts sind Schalter und Lampen fest vorgegeben, du baust die Schaltung dazwischen. „Prüfen“ testet sie automatisch. Die Zahl oben rechts ist der Komplexitätsscore (1–100). <b>${cnt} von ${TASKS.length} geschafft.</b></p>`;
+ for(let t=1;t<=4;t++){h+=`<h3 class="tkh">${TIERS[t].n} <span>Score ${TIERS[t].r}</span></h3><div class="exl">`+TASKS.filter(x=>x.t===t).map(x=>`<button class="exc tkc${d[x.id]?' done':''}" data-act="taskstart" data-id="${x.id}"><i class="tks">${x.s.toFixed(2)}</i><b>${d[x.id]?'✓ ':''}${esc(x.n)}</b><span>${esc(x.d)}</span></button>`).join('')+'</div>'}
+ modal('Aufgaben',h)}
+function taskInfo(){const tk=task&&tkById(task.id);if(!tk)return;const[k,a,b]=tk.k;
+ modal(tk.n,`<p>${esc(tk.d)}</p><h3 style="margin:0 0 6px;font-size:16px">Geschafft, wenn …</h3><p>${esc(tk.g)}</p>${tk.h?`<p class="note">${esc(tk.h)}</p>`:''}
+ <p class="muted">${TIERS[tk.t].n} · Score ${tk.s.toFixed(2)} (Komplexität ${k}, Aufwand ${a}, Bausteine ${b} – gewichtet 45 / 30 / 25 %)${tkDone()[tk.id]?' · ✓ geschafft':''}</p>
+ <div class="row"><button class="btn primary" data-act="taskcheck">Prüfen</button><button class="btn" data-act="tasks">Andere Aufgabe</button></div>`)}
+
 /* ---------- Aktionen ---------- */
 const ACT={
+ tasks:tasksDialog,taskstart:b=>enterTask(b.dataset.id),taskcheck:()=>{closeModal();checkTask()},taskinfo:taskInfo,taskreset:resetTask,taskexit:exitTask,
  adv:()=>{adv=!adv;store.set('logiklab.adv',adv?'1':'');renderPalette()},
  sub:()=>subMakeDialog(),submake:()=>subMakeDialog(),subcreate:subCreate,sublib:subLibDialog,
  subedit:b=>{const id=b.dataset.s||(selComps()[0]||{}).s;if(id)subEdit(id)},subdone:()=>subFinish(true),subcancel:()=>subFinish(false),
@@ -746,6 +915,7 @@ if(saved){try{load(saved);ok=comps.length>0;if(ok){hist=[ser()];hi=0}}catch(e){}
 if(!ok){EX[1].f();hist=[ser()];hi=0}
 updBtns();renderProps();
 requestAnimationFrame(()=>fit());
+{const ct=store.get('logiklab.curtask');if(ct&&tkById(ct))enterTask(ct)}
 if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator&&!window.claude)navigator.serviceWorker.register('logiklab-sw.js').catch(()=>{});
 if(document.fonts)document.fonts.ready.then(()=>{renderPalette();need=true});
 }
