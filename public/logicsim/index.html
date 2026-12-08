@@ -93,6 +93,7 @@ main.editing{box-shadow:inset 0 0 0 3px var(--acc)}
 .tks{font:600 12px "IBM Plex Mono",monospace;background:var(--soft);border:1px solid var(--rule);border-radius:999px;padding:1px 8px;color:var(--ink)}
 .tkok{color:var(--hi);font-weight:600;font-size:13px}.tkg{font-size:13.5px;color:var(--muted);line-height:1.4}
 .tkh{margin:18px 0 8px;font-size:16px;font-weight:600}.tkh span{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.pal.ban{opacity:.3;cursor:not-allowed}
 .exc.tkc{position:relative;padding-right:66px}.tkc .tks{position:absolute;top:10px;right:10px}.tkc.done{border-color:var(--hi)}.tkc.done b{color:var(--hi)}
 .zb{width:30px;height:28px;border:1px solid var(--rule);background:var(--bg);border-radius:6px;cursor:pointer}
 #modal{position:fixed;inset:0;background:rgba(10,14,16,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -475,11 +476,12 @@ addEventListener('keyup',e=>{if(e.key===' '){space=false;cv.style.cursor='defaul
 function renderPalette(){const p=$('#palette'),sv=SUBS.filter(x=>!editing||(x.id!==editing.sid&&!usesSub(x,editing.sid)));p.innerHTML=ORDER.map(([cat,ts])=>`<h4>${cat}</h4><div class="pgrid">${ts.map(t=>`<button class="pal" data-t="${t}" title="${esc(T[t].name)} – ${esc(T[t].info)}"><canvas width="128" height="80"></canvas>${esc(T[t].name)}</button>`).join('')}</div>`).join('')
   +`<h4>Eigene Bausteine</h4>`+(sv.length?`<div class="pgrid">${sv.map(x=>`<button class="pal" data-t="SUB" data-s="${esc(x.id)}" title="${esc(x.name)}"><canvas width="128" height="80"></canvas>${esc(x.name)}</button>`).join('')}</div><button class="lnk pextra" data-act="sublib">Bausteine verwalten</button>`:`<p class="muted pextra" style="margin:0 4px 8px">Schaltung mit Schaltern (Eingänge) und Lampen (Ausgänge) bauen, auswählen und daraus einen Baustein machen.</p>`)+`<button class="btn pmake" data-act="submake">+ Baustein erstellen</button>`
   +`<button class="advtog" data-act="adv" aria-expanded="${adv}">Erweitert <span aria-hidden="true">${adv?'▾':'▸'}</span></button>`+(adv?`<div class="pgrid">${ADV.map(t=>`<button class="pal" data-t="${t}" title="${esc(T[t].name)} – ${esc(T[t].info)}"><canvas width="128" height="80"></canvas>${esc(T[t].name)}</button>`).join('')}</div>`:'');
- p.querySelectorAll('.pal').forEach(b=>{const t=b.dataset.t,c={id:0,t,s:b.dataset.s,x:0,y:0,r:0,n:2,v:t==='LED'||t==='SW'||t==='CONST'?1:0,txt:'Abc',sz:18,o:[0,0],hz:1};if(t==='HEX')c.v=10;
+ const banL=(typeof task!=='undefined'&&task&&tkById(task.id).ban)||[];
+ p.querySelectorAll('.pal').forEach(b=>{if(banL.includes(b.dataset.t)){b.classList.add('ban');b.title='In dieser Aufgabe nicht erlaubt – baue es aus Gattern'}const t=b.dataset.t,c={id:0,t,s:b.dataset.s,x:0,y:0,r:0,n:2,v:t==='LED'||t==='SW'||t==='CONST'?1:0,txt:'Abc',sz:18,o:[0,0],hz:1};if(t==='HEX')c.v=10;
   const cn=b.querySelector('canvas'),g=cn.getContext('2d'),[w,h]=T[t].size(c),s=Math.min(116/(w*G),68/(h*G),1.6);X=g;g.setTransform(s,0,0,s,(128-w*G*s)/2,(80-h*G*s)/2);drawComp(c,false);X=ctx;
   b.addEventListener('pointerdown',palDown)})}
 let pd=null;
-function palDown(e){const b=e.currentTarget;b.setPointerCapture(e.pointerId);pd={t:b.dataset.t,s:b.dataset.s,x:e.clientX,y:e.clientY,moved:false};
+function palDown(e){const b=e.currentTarget;if(b.classList.contains('ban')){toast('In dieser Aufgabe nicht erlaubt – baue es aus Gattern');return}b.setPointerCapture(e.pointerId);pd={t:b.dataset.t,s:b.dataset.s,x:e.clientX,y:e.clientY,moved:false};
  const mv=ev=>{if(!pd)return;if(Math.hypot(ev.clientX-pd.x,ev.clientY-pd.y)>8){pd.moved=true;const g=$('#ghost');g.textContent=pd.t==='SUB'?(subDef(pd.s)||{}).name:T[pd.t].name;g.style.display='block';g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'}};
  const fin=ev=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',fin);b.removeEventListener('pointercancel',fin);$('#ghost').style.display='none';if(!pd)return;const t=pd.t,sid=pd.s,moved=pd.moved,xp=t==='SUB'?{s:sid}:undefined;pd=null;
   const r=cv.getBoundingClientRect(),inside=ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
@@ -728,6 +730,7 @@ const PUT=(o,p,n,val)=>{for(let i=0;i<n;i++)o[p+i]=(val>>i)&1;return o};
 const TIERS=[null,{n:'Einsteiger',r:'unter 20'},{n:'Mittel',r:'20 – 40'},{n:'Fortgeschritten',r:'40 – 60'},{n:'Profi',r:'über 60'}];
 const AMP=[[1,0,0],[1,1,0],[0,0,1],[0,1,0]],AMPN=['Rot','Rot-Gelb','Grün','Gelb'];
 const DIE=[['M'],['OR','UL'],['OL','UR'],['OR','M','UL'],['OL','M','UR'],['OL','OR','UL','UR'],['OL','OR','M','UL','UR'],['OL','OR','ML','MR','UL','UR']],DIEV=[1,2,2,3,3,4,5,6];
+const FFS=['RS','DFF','JK','TFF','DFFR','TFFR'],BANTXT='Nur aus Gattern bauen – fertige Flipflops sind hier nicht erlaubt (auch nicht in eigenen Bausteinen).';
 const TASKS=[
 /* ---- Einsteiger ---- */
 {id:'umkehr',t:1,s:2.30,k:[2,3,2],n:'Umkehr-Lampe',d:'Ein Schalter, eine Lampe und ein NICHT-Gatter.',g:'Die Lampe Y leuchtet genau dann, wenn der Schalter A aus ist.',ins:['A'],outs:['Y'],f:v=>({Y:v.A?0:1})},
@@ -744,14 +747,14 @@ const TASKS=[
    for(let m=0;m<8;m++){const i=[m&1,(m>>1)&1,(m>>2)&1],r=subEv(tmp,i),s=i[0]+i[1]+i[2];if(r[0]!==(s&1)||r[1]!==(s>>1))a=false;if(r[1]!==(s&1)||r[0]!==(s>>1))b=false}if(a||b)return null}
   return'Die Schaltung rechnet richtig – aber es gibt noch keinen funktionierenden Volladdierer als eigenen Baustein (3 Eingänge, 2 Ausgänge).'}},
 {id:'decoder',t:1,s:19.20,k:[22,16,18],n:'Decoder 2-auf-4',d:'Zwei Eingangsbits wählen eine von vier Lampen aus.',g:'Für jede Eingabe A (A1 A0) leuchtet genau die Lampe Y mit dieser Nummer.',ins:['A0','A1'],outs:RG('Y',4),f:v=>{const a=NUM(v,'A',2),o={};for(let i=0;i<4;i++)o['Y'+i]=a===i?1:0;return o}},
-{id:'rs',t:1,s:19.60,k:[30,12,10],n:'RS-Flipflop',d:'Die erste Schaltung, die sich etwas merkt.',g:'S setzt Q auf 1, R setzt Q auf 0 – und nach dem Loslassen bleibt der Zustand erhalten.',ins:['b:S','b:R'],outs:['Q'],chk:io=>{
+{id:'rs',t:1,s:19.60,k:[30,12,10],n:'RS-Flipflop',d:'Die erste Schaltung, die sich etwas merkt.',g:'S setzt Q auf 1, R setzt Q auf 0 – und nach dem Loslassen bleibt der Zustand erhalten.',ins:['b:S','b:R'],outs:['Q'],ban:FFS,chk:io=>{
   io.set('S',1);io.want('Q',1,'Während S gedrückt ist');io.set('S',0);io.want('Q',1,'Nach dem Loslassen von S');
   io.set('R',1);io.want('Q',0,'Während R gedrückt ist');io.set('R',0);io.want('Q',0,'Nach dem Loslassen von R');io.press('S');io.want('Q',1,'S erneut gedrückt und losgelassen')}},
 /* ---- Mittel ---- */
 {id:'mux',t:2,s:23.20,k:[26,20,22],n:'Multiplexer 4:1',d:'Zwei Steuerbits wählen einen von vier Dateneingängen aus.',g:'Y zeigt immer genau den Eingang D, dessen Nummer an S (S1 S0) eingestellt ist.',ins:['S0','S1',...RG('D',4)],outs:['Y'],f:v=>({Y:v['D'+NUM(v,'S',2)]})},
 {id:'add4',t:2,s:25.60,k:[28,25,22],n:'4-Bit-Addierer',d:'Vier Volladdierer hintereinander.',g:'A + B wird für alle 256 Kombinationen richtig berechnet: S (4 Bit) und Überlauf C (Test z. B. 7 + 9 = 16).',h:'Hast du schon den Volladdierer als Baustein? Dann brauchst du ihn hier nur viermal.',ins:[...RG('A',4),...RG('B',4)],outs:[...RG('S',4),'C'],f:v=>{const s=NUM(v,'A',4)+NUM(v,'B',4),o=PUT({},'S',4,s);o.C=s>>4;return o}},
-{id:'dff',t:2,s:27.00,k:[38,18,18],n:'D-Flipflop',d:'Merkt sich ein Bit – aber nur im Moment der Taktflanke.',g:'Q übernimmt D nur beim Takt. Änderungen an D dazwischen wirken nicht.',ins:['D','c:Takt'],outs:['Q'],chk:io=>{
-  io.set('D',1);io.want('Q',0,'D = 1, aber noch kein Takt');io.pulse();io.want('Q',1,'Nach dem Takt mit D = 1');io.set('D',0);io.want('Q',1,'D = 0, aber noch kein Takt');
+{id:'dff',t:2,s:27.00,k:[38,18,18],n:'D-Flipflop',d:'Merkt sich ein Bit – aber nur im Moment der Taktflanke.',g:'Q übernimmt D nur beim Takt. Änderungen an D dazwischen wirken nicht.',ins:['D','c:Takt'],outs:['Q'],ban:FFS,h:'Tipp: Zwei D-Latches hintereinander (Master und Slave). Der erste ist offen, solange der Takt 0 ist, der zweite, solange er 1 ist.',chk:io=>{
+  io.set('D',0);io.pulse();io.want('Q',0,'Nach einem Takt mit D = 0');io.set('D',1);io.want('Q',0,'D = 1, aber noch kein Takt');io.pulse();io.want('Q',1,'Nach dem Takt mit D = 1');io.set('D',0);io.want('Q',1,'D = 0, aber noch kein Takt');
   io.pulse();io.want('Q',0,'Nach dem Takt mit D = 0');io.set('D',1);io.set('D',0);io.want('Q',0,'D kurz auf 1 und zurück, ohne Takt');io.set('D',1);io.pulse();io.want('Q',1,'Nach dem nächsten Takt mit D = 1')}},
 {id:'zaehler',t:2,s:34.30,k:[42,28,28],n:'4-Bit-Binärzähler',d:'Zählt mit jedem Takt um eins hoch.',g:'Reset = 1 setzt sofort auf 0. Danach zählt die Anzeige 0 bis 15 und springt dann wieder auf 0.',h:'Flipflops mit Lösch-Eingang findest du in der Bauteilleiste unter „Erweitert“.',ins:['c:Takt','Reset'],outs:['h:Zählerstand'],chk:io=>{
   io.set('Reset',1);io.want('Zählerstand',0,'Bei Reset = 1');io.set('Reset',0);for(let k=1;k<=20;k++){io.pulse();io.want('Zählerstand',k%16,`Nach ${k} Takten`)}io.set('Reset',1);io.want('Zählerstand',0,'Reset während des Zählens')}},
@@ -834,7 +837,7 @@ function taskStart(tk){const W=[0,24,34,44,56][tk.t],c=[];let id=1,y=4;
  c.push({id:id++,t:'TEXT',x:6,y:0,r:0,l:'',txt:'Links die Eingänge, rechts die Ausgänge – baue deine Schaltung dazwischen.',sz:14});
  return JSON.stringify({app:'LogikLab',v:1,norm,c,w:[],subs:SUBS.map(cleanSub)})}
 function showTaskbar(){const tk=task&&tkById(task.id),b=$('#taskbar');if(!tk){b.classList.remove('show');return}
- $('#tkname').textContent=tk.n;$('#tkscore').textContent=tk.s.toFixed(2);$('#tkgoal').textContent=tk.g;$('#tkdone').style.display=tkDone()[tk.id]?'':'none';b.classList.add('show')}
+ $('#tkname').textContent=tk.n;$('#tkscore').textContent=tk.s.toFixed(2);$('#tkgoal').textContent=tk.g+(tk.ban?' '+BANTXT:'');$('#tkdone').style.display=tkDone()[tk.id]?'':'none';b.classList.add('show')}
 function fitTask(){fit();if(task){cam.z=Math.min(cam.z,1.3);fit2()}}
 function fit2(){const W=cv.clientWidth,H=cv.clientHeight,bar=$('#taskbar').offsetHeight+20,b=bounds(),bw=b.x2-b.x1+80,bh=b.y2-b.y1+80;
  cam.z=clamp(Math.min(W/bw,(H-bar)/bh),.3,1.3);cam.x=(W-(b.x2-b.x1)*cam.z)/2-b.x1*cam.z;cam.y=bar+(H-bar-(b.y2-b.y1)*cam.z)/2-b.y1*cam.z;need=true;updStatus()}
@@ -842,14 +845,16 @@ function enterTask(id){const tk=tkById(id);if(!tk)return;if(editing){toast('Erst
  if(!task)task={id,main:ser(),hist,hi,cam:{...cam}};else task.id=id;store.set('logiklab.curtask',id);
  const sv=store.get('logiklab.task.'+id);let ok=false;hist=[];hi=-1;
  if(sv){try{load(sv,true);const have=new Set(comps.filter(c=>c.lock).map(c=>c.l));ok=tk.ins.concat(tk.outs).every(s=>have.has(parseIo(s).l))}catch(e){}}
- if(!ok)load(taskStart(tk),true);commit();showTaskbar();updBtns();requestAnimationFrame(fit2)}
+ if(!ok)load(taskStart(tk),true);commit();showTaskbar();updBtns();renderPalette();requestAnimationFrame(fit2)}
 function exitTask(){if(!task)return;if(editing){toast('Erst den geöffneten Baustein mit „Fertig“ schließen');return}const m=task;task=null;store.set('logiklab.curtask','');
- load(m.main,true);hist=m.hist;hi=m.hi;cam=m.cam;showTaskbar();renderProps();updBtns();need=true;updStatus()}
+ load(m.main,true);hist=m.hist;hi=m.hi;cam=m.cam;showTaskbar();renderPalette();renderProps();updBtns();need=true;updStatus()}
 function resetTask(){if(!task)return;load(taskStart(tkById(task.id)),true);commit();requestAnimationFrame(fit2);toast('Aufgabe neu begonnen – „Rückgängig“ holt deine Schaltung zurück')}
 function zeroMem(list){for(const c of list){if(T[c.t].cat==='Speicher')c.q=0;delete c.pc;delete c.pd;if(c.o)c.o.fill(0);
  if(c.t==='SUB'){const x=subDef(c.s);if(x){c.inner=mkInner(x,null);delete c.iq;zeroMem(c.inner.comps)}}}}
 function grpOf(labels){const g=new Map(),out=[];for(const l of labels){const m=/^(.*?)(\d+)$/.exec(l);if(m&&labels.includes(m[1]+'0')){if(!g.has(m[1])){g.set(m[1],[]);out.push({n:m[1],ls:g.get(m[1])})}g.get(m[1])[+m[2]]=l}else out.push({n:l,ls:[l]})}return out}
 function runCheck(tk){rebuild();const L=new Map();for(const c of comps)if(c.lock&&c.l)L.set(c.l,c);
+ if(tk.ban){const bad=new Set(),walk=(l,d)=>{for(const c of l){if(tk.ban.includes(c.t))bad.add(T[c.t].name);else if(c.t==='SUB'&&d<20){const x=subDef(c.s);if(x)walk(x.c,d+1)}}};walk(comps,0);
+  if(bad.size)return`In dieser Aufgabe ${bad.size>1?'sind':'ist'} ${[...bad].map(n=>'„'+n+'“').join(', ')} nicht erlaubt. ${BANTXT}`}
  const ins=tk.ins.map(s=>parseIo(s).l),outs=tk.outs.map(s=>parseIo(s).l);if(!ins.concat(outs).every(l=>L.has(l)))return'Vorgegebene Bauteile fehlen. „Von vorn“ stellt sie wieder her.';
  for(const l of ins)L.get(l).v=0;zeroMem(comps);let osc2=false;const go=s=>{M.comps=comps;oscFlag=false;settleN(M,s);if(oscFlag)osc2=true};go(comps);osc2=false;
  const get=l=>L.get(l).v|0;const FAIL={};let msg=null;
@@ -877,7 +882,7 @@ function tasksDialog(){const d=tkDone(),cnt=TASKS.filter(t=>d[t.id]).length;let 
  for(let t=1;t<=4;t++){h+=`<h3 class="tkh">${TIERS[t].n} <span>Score ${TIERS[t].r}</span></h3><div class="exl">`+TASKS.filter(x=>x.t===t).map(x=>`<button class="exc tkc${d[x.id]?' done':''}" data-act="taskstart" data-id="${x.id}"><i class="tks">${x.s.toFixed(2)}</i><b>${d[x.id]?'✓ ':''}${esc(x.n)}</b><span>${esc(x.d)}</span></button>`).join('')+'</div>'}
  modal('Aufgaben',h)}
 function taskInfo(){const tk=task&&tkById(task.id);if(!tk)return;const[k,a,b]=tk.k;
- modal(tk.n,`<p>${esc(tk.d)}</p><h3 style="margin:0 0 6px;font-size:16px">Geschafft, wenn …</h3><p>${esc(tk.g)}</p>${tk.h?`<p class="note">${esc(tk.h)}</p>`:''}
+ modal(tk.n,`<p>${esc(tk.d)}</p><h3 style="margin:0 0 6px;font-size:16px">Geschafft, wenn …</h3><p>${esc(tk.g)}</p>${tk.ban?`<p class="note">${esc(BANTXT)}</p>`:''}${tk.h?`<p class="note">${esc(tk.h)}</p>`:''}
  <p class="muted">${TIERS[tk.t].n} · Score ${tk.s.toFixed(2)} (Komplexität ${k}, Aufwand ${a}, Bausteine ${b} – gewichtet 45 / 30 / 25 %)${tkDone()[tk.id]?' · ✓ geschafft':''}</p>
  <div class="row"><button class="btn primary" data-act="taskcheck">Prüfen</button><button class="btn" data-act="tasks">Andere Aufgabe</button></div>`)}
 
