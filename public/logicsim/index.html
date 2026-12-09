@@ -171,7 +171,7 @@ footer .hide-s{display:none}
 <input type="file" id="file" accept=".json,application/json" class="sr">
 <script>
 {
-const VERSION='1.5',G=20,$=s=>document.querySelector(s),FONT='"IBM Plex Sans",system-ui,sans-serif';
+const VERSION='1.6',G=20,$=s=>document.querySelector(s),FONT='"IBM Plex Sans",system-ui,sans-serif';
 const cv=$('#cv'),ctx=cv.getContext('2d');
 let X=ctx;
 let comps=[],wires=[],nid=1,cam={x:60,y:40,z:1},sel=new Set(),norm='din',running=true,osc=false,need=true,touch=false;
@@ -278,7 +278,68 @@ function routePts(P,Q,w){w=w||{};const s={x:P.x+P.dx*G,y:P.y+P.dy*G},e={x:Q.x+Q.
   const my=w.my!=null?w.my*G:(Math.abs(P.y-Q.y)<2*G?Math.max(P.y,Q.y)+3*G:snap((P.y+Q.y)/2));const ex=w.ex!=null?w.ex*G:e.x;
   return{k:'v',p:[P,s,{x:s.x,y:my},{x:ex,y:my},{x:ex,y:Q.y},Q]}}
  const corner=P.dx!==0?{x:e.x,y:s.y}:{x:s.x,y:e.y};return{k:'g',p:[P,s,corner,e,Q]}}
-function route(w){const A=idx.get(w.a[0]),B=idx.get(w.b[0]);if(!A||!B)return null;const P=pinW(A,'o',w.a[1]),Q=pinW(B,'i',w.b[1]);if(!P||!Q)return null;return routePts(P,Q,w)}
+/* ---------- Leitungen verlegen ---------- */
+const simp=p=>{const o=[];for(const q of p){const l=o[o.length-1];if(l&&l.x===q.x&&l.y===q.y)continue;o.push({x:q.x,y:q.y})}
+ for(let i=o.length-2;i>0;i--){const a=o[i-1],b=o[i],c=o[i+1];if((a.x===b.x&&b.x===c.x)||(a.y===b.y&&b.y===c.y))o.splice(i,1)}return o};
+function ortho(p){const o=[p[0]];let hz=null;for(let i=1;i<p.length;i++){const a=o[o.length-1],b=p[i];
+  if(a.x!==b.x&&a.y!==b.y){const m=hz===true?{x:a.x,y:b.y}:{x:b.x,y:a.y};o.push(m);hz=m.y===b.y}else hz=a.y===b.y;o.push(b)}return o}
+function manualRoute(P,Q,pts){const s={x:P.x+P.dx*G,y:P.y+P.dy*G},e={x:Q.x+Q.dx*G,y:Q.y+Q.dy*G},m=pts.map(([x,y])=>({x:x*G,y:y*G}));
+ const head=m.length&&((m[0].x===P.x)||(m[0].y===P.y))?[P]:[P,s],tail=m.length&&((m[m.length-1].x===Q.x)||(m[m.length-1].y===Q.y))?[Q]:[e,Q];
+ return{k:'m',p:simp(ortho([...head,...m,...tail]))}}
+const hasLegacy=w=>w.mx!=null||w.my!=null||w.ex!=null;
+function quickRoute(w){const A=idx.get(w.a[0]),B=idx.get(w.b[0]);if(!A||!B)return null;const P=pinW(A,'o',w.a[1]),Q=pinW(B,'i',w.b[1]);if(!P||!Q)return null;
+ return w.pts?manualRoute(P,Q,w.pts):routePts(P,Q,w)}
+let RC={sig:null,m:new Map(),j:[]},live=null;
+function geomSig(){let s='';for(const c of comps){const[w,h]=sizeR(c);s+=c.id+','+c.x+','+c.y+','+(c.r||0)+','+w+','+h+';'}s+='|';
+ for(const w of wires)s+=w.id+','+w.a+','+w.b+','+(w.pts?w.pts.join('/'):'')+','+w.mx+','+w.my+','+w.ex+';';return s}
+class Heap{constructor(){this.a=[]}push(n){const a=this.a;a.push(n);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p].f<=a[i].f)break;[a[p],a[i]]=[a[i],a[p]];i=p}}
+ pop(){const a=this.a,t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){const L=2*i+1,R=L+1;let m=i;if(L<a.length&&a[L].f<a[m].f)m=L;if(R<a.length&&a[R].f<a[m].f)m=R;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return t}get size(){return this.a.length}}
+const DIRS=[[1,0],[0,1],[-1,0],[0,-1]],dirOf=(dx,dy)=>DIRS.findIndex(d=>d[0]===dx&&d[1]===dy);
+function routeAll(){const m=new Map(),blk=new Set(),H=new Map(),V=new Map(),K=(x,y)=>x+','+y;
+ const soft=new Set();ctx.font=`600 14px ${FONT}`;for(const c of comps){const[w,h]=sizeR(c);for(let x=c.x;x<=c.x+w;x++)for(let y=c.y;y<=c.y+h;y++)blk.add(K(x,y));
+  const lb=T[c.t].lab;if(c.l&&(lb==='L'||lb==='R')){const tw=ctx.measureText(c.l).width+8,cy=(c.y+h/2)*G,n=Math.ceil(tw/G);for(let y=Math.ceil((cy-10)/G);y*G<=cy+10;y++)for(let i=1;i<=n;i++)soft.add(K(lb==='L'?c.x-i:c.x+w+i,y))}}
+ const use=(map,k,net)=>{let s=map.get(k);if(!s){s=new Set();map.set(k,s)}s.add(net)};
+ const markPath=(p,net)=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],hz=a.y===b.y,n=Math.round(Math.abs(hz?b.x-a.x:b.y-a.y)/G),sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y);
+  for(let t=0;t<=n;t++){const k=K(Math.round(a.x/G)+sx*t,Math.round(a.y/G)+sy*t);use(hz?H:V,k,net)}}};
+ const info=[];for(const w of wires){const A=idx.get(w.a[0]),B=idx.get(w.b[0]);if(!A||!B)continue;const P=pinW(A,'o',w.a[1]),Q=pinW(B,'i',w.b[1]);if(!P||!Q)continue;info.push({w,P,Q,net:w.a[0]+':'+w.a[1]})}
+ for(const it of info){const{w,P,Q,net}=it;if(w.pts||hasLegacy(w)){const r=w.pts?manualRoute(P,Q,w.pts):routePts(P,Q,w);m.set(w.id,r);markPath(r.p,net)}
+  else{markPath([P,{x:P.x+P.dx*G,y:P.y+P.dy*G}],net);markPath([{x:Q.x+Q.dx*G,y:Q.y+Q.dy*G},Q],net)}}
+ const auto=info.filter(it=>!it.w.pts&&!hasLegacy(it.w)),len=it=>Math.abs(it.P.x-it.Q.x)+Math.abs(it.P.y-it.Q.y);
+ const nets=new Map();for(const it of auto){if(!nets.has(it.net))nets.set(it.net,[]);nets.get(it.net).push(it)}
+ const order=[...nets.values()].sort((a,b)=>Math.min(...a.map(len))-Math.min(...b.map(len)));
+ const other=(map,k,net)=>{const s=map.get(k);if(!s)return false;for(const n of s)if(n!==net)return true;return false};
+ const netP=new Map(),cellsOf=p=>{const o=[];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.round((Math.abs(b.x-a.x)+Math.abs(b.y-a.y))/G),sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y),d=dirOf(sx,sy);
+  for(let t=(i===1?0:1);t<=n;t++)o.push({x:Math.round(a.x/G)+sx*t,y:Math.round(a.y/G)+sy*t,d,seg:i-1})}return o};
+ function astar(starts,qx,qy,dq,net,strict){const hp=new Heap(),best=new Map(),prev=new Map();let x1=qx,x2=qx,y1=qy,y2=qy;
+  for(const s of starts){x1=Math.min(x1,s.x);x2=Math.max(x2,s.x);y1=Math.min(y1,s.y);y2=Math.max(y2,s.y)}x1-=12;x2+=12;y1-=12;y2+=12;
+  for(const s of starts){const k=K(s.x,s.y)+','+s.d;if(best.has(k))continue;best.set(k,s.g);hp.push({...s,f:s.g+Math.abs(s.x-qx)+Math.abs(s.y-qy),k})}
+  let n=0;while(hp.size&&n<40000){const s=hp.pop();n++;if(s.g>best.get(s.k))continue;if(s.x===qx&&s.y===qy){const cells=[];let r=s;for(;r;r=prev.get(r.k))cells.push(r);return cells.reverse()}
+   for(let nd=0;nd<4;nd++){if(nd===(s.d+2)%4)continue;if(s.only!=null&&nd!==s.only)continue;const bend=nd!==s.d;
+    const nx=s.x+DIRS[nd][0],ny=s.y+DIRS[nd][1];if(nx<x1||nx>x2||ny<y1||ny>y2)continue;const k=K(nx,ny),isQ=nx===qx&&ny===qy;
+    if(isQ&&nd!==dq)continue;if(blk.has(k)&&!isQ)continue;const hz=nd%2===0,same=hz?H:V,cross=hz?V:H;let c=(same.get(k)&&same.get(k).has(net))?0.25:1;
+    if(other(same,k,net)){if(strict)continue;c+=40}if(bend&&(other(H,K(s.x,s.y),net)||other(V,K(s.x,s.y),net))){if(strict)continue;c+=20}
+    if(bend)c+=3;if(other(cross,k,net))c+=2.5;if(soft.has(k))c+=20;
+    const g=s.g+c,key=k+','+nd;if(g<(best.has(key)?best.get(key):1e9)){best.set(key,g);prev.set(key,s);hp.push({x:nx,y:ny,d:nd,g,f:g+Math.abs(nx-qx)+Math.abs(ny-qy),k:key})}}}return null}
+ for(const grp of order){grp.sort((a,b)=>len(a)-len(b));for(const it of grp){const{P,Q,net}=it;
+  const px=Math.round(P.x/G),py=Math.round(P.y/G),qx=Math.round(Q.x/G),qy=Math.round(Q.y/G),d0=dirOf(P.dx,P.dy),dq=dirOf(-Q.dx,-Q.dy);
+  const starts=[{x:px,y:py,d:d0,g:0,only:d0}],paths=netP.get(net)||[];
+  paths.forEach((pp,pi)=>{for(const c of cellsOf(pp)){const k=K(c.x,c.y);if(blk.has(k))continue;starts.push({x:c.x,y:c.y,d:c.d,g:0,ref:[pi,c.seg]})}});
+  const cells=astar(starts,qx,qy,dq,net,true)||astar(starts,qx,qy,dq,net,false);let r;
+  if(cells){const st=cells[0];let pre=[{x:P.x,y:P.y}];if(st.ref){const pp=paths[st.ref[0]];pre=pp.slice(0,st.ref[1]+1).map(q=>({x:q.x,y:q.y}))}
+   const body=cells.map(c=>({x:c.x*G,y:c.y*G}));body[body.length-1]={x:Q.x,y:Q.y};r={k:'a',p:simp([...pre,...body])}}
+  else r=routePts(P,Q,it.w);m.set(it.w.id,r);markPath(r.p,net);if(cells){if(!netP.has(net))netP.set(net,[]);netP.get(net).push(r.p)}}}
+ const J=[],deg=new Map();for(const it of info){const r=m.get(it.w.id);if(!r)continue;const p=r.p;
+  for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],hz=a.y===b.y,n=Math.round(Math.abs(hz?b.x-a.x:b.y-a.y)/G),sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y);
+   for(let t=0;t<n;t++){const ax=Math.round(a.x/G)+sx*t,ay=Math.round(a.y/G)+sy*t,e=[K(ax,ay),K(ax+sx,ay+sy)].sort().join('|');
+    for(const k of[K(ax,ay),K(ax+sx,ay+sy)]){const id=it.net+'@'+k;if(!deg.has(id))deg.set(id,{s:new Set(),w:it.w,k});deg.get(id).s.add(e)}}}}
+ for(const d of deg.values())if(d.s.size>=3){const[x,y]=d.k.split(',').map(Number);J.push({x:x*G,y:y*G,w:d.w})}
+ RC={sig:RC.sig,m,j:J}}
+function ensureRoutes(){const s=geomSig();if(s!==RC.sig){RC.sig=s;routeAll()}}
+function route(w){if(live&&live.has(w.id))return quickRoute(w);if(live)return RC.m.get(w.id)||quickRoute(w);ensureRoutes();return RC.m.get(w.id)||quickRoute(w)}
+function dragSeg(p,k,dx,dy,P,Q){const a=p[k],b=p[k+1];if(!a||!b)return k;const hz=a.y===b.y,d=hz?dy:dx;if(!d)return k;
+ if(k===0){const s={x:P.x+P.dx*G,y:P.y+P.dy*G};p.splice(1,0,{...s},{...s});k=2}
+ if(k+1===p.length-1){const e={x:Q.x+Q.dx*G,y:Q.y+Q.dy*G};p.splice(p.length-1,0,{...e},{...e})}
+ for(const q of[p[k],p[k+1]]){if(hz)q.y+=d*G;else q.x+=d*G}return k}
 
 /* ---------- Simulation ---------- */
 let oscFlag=false,subDepth=0,M={};
@@ -340,7 +401,8 @@ function drawWire(w,selw){const r=route(w);if(!r)return;const A=idx.get(w.a[0]),
  const bw=pw(A,'o',w.a[1]);X.strokeStyle=v?C.hi:C.lo;X.lineWidth=bw>1?5.5:(v?3:2.4);X.lineJoin='round';X.lineCap='round';X.stroke();
  if(bw>1){const P=r.p[0],q=r.p.find((t,i)=>i&&(t.x!==P.x||t.y!==P.y))||P,dx=Math.sign(q.x-P.x),dy=Math.sign(q.y-P.y),mx=P.x+dx*13,my=P.y+dy*13;X.beginPath();X.moveTo(mx-4,my+6);X.lineTo(mx+4,my-6);X.strokeStyle=C.line;X.lineWidth=1.6;X.stroke();X.fillStyle=C.txt;X.font=`600 10px ${FONT}`;X.textAlign='left';X.textBaseline='bottom';X.fillText(String(bw),mx+4,my-6)}}
 function drawScene(opts){
- for(const w of wires)drawWire(w,!opts.plain&&sel.has('w'+w.id));
+ if(!live)ensureRoutes();for(const w of wires)drawWire(w,!opts.plain&&sel.has('w'+w.id));
+ if(!live)for(const j of RC.j){const A=idx.get(j.w.a[0]);if(!A)continue;X.beginPath();X.arc(j.x,j.y,pw(A,'o',j.w.a[1])>1?5:3.8,0,7);X.fillStyle=(A.o[j.w.a[1]]|0)?C.hi:C.lo;X.fill()}
  for(const c of comps)drawComp(c,true);
  if(opts.plain)return;
  X.fillStyle=C.pin;
@@ -387,12 +449,12 @@ function selWires(){return[...sel].filter(i=>typeof i==='string').map(i=>wires.f
 function del(){const cs=new Set(selComps().filter(c=>!c.lock).map(c=>c.id)),ws=new Set(selWires().map(w=>w.id));if(!cs.size&&!ws.size){if(selComps().some(c=>c.lock))toast('Vorgegebene Bauteile gehören zur Aufgabe');return}
  comps=comps.filter(c=>!cs.has(c.id));wires=wires.filter(w=>!ws.has(w.id)&&!cs.has(w.a[0])&&!cs.has(w.b[0]));sel.clear();rebuild();settle(comps);renderProps();commit()}
 function rotate(){const cs=selComps().filter(c=>c.t!=='TEXT'&&!c.lock);if(!cs.length)return;for(const c of cs){c.r=((c.r||0)+1)%4;delete c.mx}
- for(const w of wires)if(cs.some(c=>c.id===w.a[0]||c.id===w.b[0])){delete w.mx;delete w.my;delete w.ex}need=true;commit()}
+ for(const w of wires)if(cs.some(c=>c.id===w.a[0]||c.id===w.b[0])){delete w.mx;delete w.my;delete w.ex;delete w.pts}need=true;commit()}
 function copy(){const cs=selComps();if(!cs.length)return;const ids=new Set(cs.map(c=>c.id));clip={c:cs.map(cloneC),w:wires.filter(w=>ids.has(w.a[0])&&ids.has(w.b[0])).map(w=>({...w}))};toast(cs.length+' Bauteil(e) kopiert')}
 function paste(){if(!clip)return;const map=new Map();sel.clear();
  for(const c of clip.c){const n={...c,id:nid++,x:c.x+2,y:c.y+2};delete n.lock;map.set(c.id,n.id);comps.push(n);sel.add(n.id)}
- for(const w of clip.w)wires.push({...w,id:nid++,a:[map.get(w.a[0]),w.a[1]],b:[map.get(w.b[0]),w.b[1]],mx:w.mx!=null?w.mx+2:undefined,my:w.my!=null?w.my+2:undefined,ex:w.ex!=null?w.ex+2:undefined});
- clip={c:clip.c.map(c=>({...c,x:c.x+2,y:c.y+2})),w:clip.w.map(w=>({...w,mx:w.mx!=null?w.mx+2:undefined,my:w.my!=null?w.my+2:undefined,ex:w.ex!=null?w.ex+2:undefined}))};
+ for(const w of clip.w)wires.push({...w,id:nid++,pts:w.pts?w.pts.map(([x,y])=>[x+2,y+2]):undefined,a:[map.get(w.a[0]),w.a[1]],b:[map.get(w.b[0]),w.b[1]],mx:w.mx!=null?w.mx+2:undefined,my:w.my!=null?w.my+2:undefined,ex:w.ex!=null?w.ex+2:undefined});
+ clip={c:clip.c.map(c=>({...c,x:c.x+2,y:c.y+2})),w:clip.w.map(w=>({...w,pts:w.pts?w.pts.map(([x,y])=>[x+2,y+2]):undefined,mx:w.mx!=null?w.mx+2:undefined,my:w.my!=null?w.my+2:undefined,ex:w.ex!=null?w.ex+2:undefined}))};
  rebuild();settle(comps);renderProps();commit()}
 function nextLabel(t){const used=new Set(comps.map(c=>c.l));
  if(t==='SW'||t==='BTN'){for(const l of'ABCDEFGHIJKLMNOP')if(!used.has(l))return l;let i=1;while(used.has('E'+i))i++;return'E'+i}
@@ -416,7 +478,7 @@ const toW=(sx,sy)=>({x:(sx-cam.x)/cam.z,y:(sy-cam.y)/cam.z});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';cv.setPointerCapture(e.pointerId);const{sx,sy}=evPos(e);ptrs.set(e.pointerId,{sx,sy});
  if(ptrs.size===2){if(act&&act.k==='move'&&act.c.t==='BTN'){act.c.v=0;settle([act.c])}if(act&&act.k==='move')for(const[k,x,y]of act.orig){k.x=x;k.y=y}
-  const[p1,p2]=[...ptrs.values()];act={k:'pinch',d:Math.hypot(p1.sx-p2.sx,p1.sy-p2.sy)||1,mx:(p1.sx+p2.sx)/2,my:(p1.sy+p2.sy)/2,z:cam.z,cx:cam.x,cy:cam.y};need=true;return}
+  const[p1,p2]=[...ptrs.values()];live=null;RC.sig=null;act={k:'pinch',d:Math.hypot(p1.sx-p2.sx,p1.sy-p2.sy)||1,mx:(p1.sx+p2.sx)/2,my:(p1.sy+p2.sy)/2,z:cam.z,cx:cam.x,cy:cam.y};need=true;return}
  if(ptrs.size>2)return;
  const w=toW(sx,sy);
  if(e.button===1||e.button===2||space){act={k:'pan',sx,sy,cx:cam.x,cy:cam.y};cv.style.cursor='grabbing';return}
@@ -425,7 +487,10 @@ cv.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';cv.setPointe
  if(c){if(e.shiftKey||e.ctrlKey||e.metaKey){sel.has(c.id)?sel.delete(c.id):sel.add(c.id)}else if(!sel.has(c.id)){sel.clear();sel.add(c.id)}
   if(c.t==='BTN'){c.v=1;settle([c])}
   act={k:'move',c,sx,sy,moved:false,orig:selComps().filter(k=>!k.lock).map(k=>[k,k.x,k.y])};renderProps();need=true;return}
- const wr=wireAt(w.x,w.y);if(wr){sel.clear();sel.add('w'+wr.id);act={k:'seg',wr,sx,sy,moved:false};renderProps();need=true;return}
+ const wr=wireAt(w.x,w.y);if(wr){sel.clear();sel.add('w'+wr.id);const r=route(wr),A=idx.get(wr.a[0]),B=idx.get(wr.b[0]),tol=(touch?14:8)/cam.z;let hit=null;
+  for(let i=1;i<r.p.length-1;i++){const a=r.p[i-1],b=r.p[i],c=r.p[i+1],bend=!((a.x===b.x&&b.x===c.x)||(a.y===b.y&&b.y===c.y));if(bend&&Math.hypot(b.x-w.x,b.y-w.y)<tol){hit={c:i};break}}
+  if(!hit){let bd=1e9;for(let i=1;i<r.p.length;i++){const d=segD(w.x,w.y,r.p[i-1],r.p[i]);if(d<bd){bd=d;hit={s:i-1}}}}
+  act={k:'seg',wr,sx,sy,w0:w,moved:false,hit,orig:r.p.map(q=>({x:q.x,y:q.y})),P:pinW(A,'o',wr.a[1]),Q:pinW(B,'i',wr.b[1])};renderProps();need=true;return}
  if(touch)act={k:'pan',sx,sy,cx:cam.x,cy:cam.y,tap:true};else{if(!e.shiftKey)sel.clear();act={k:'box',a:w,b:w};renderProps()}need=true});
 cv.addEventListener('pointermove',e=>{const{sx,sy}=evPos(e);if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{sx,sy});const w=toW(sx,sy);
  if(!act){if(e.pointerType!=='mouse')return;const h=pinAt(w.x,w.y);if(h!==hover&&(!h||!hover||h.c!==hover.c||h.p!==hover.p||h.io!==hover.io)){hover=h;need=true}
@@ -433,12 +498,14 @@ cv.addEventListener('pointermove',e=>{const{sx,sy}=evPos(e);if(ptrs.has(e.pointe
  switch(act.k){
  case'pinch':{if(ptrs.size<2)return;const[p1,p2]=[...ptrs.values()],d=Math.hypot(p1.sx-p2.sx,p1.sy-p2.sy),mx=(p1.sx+p2.sx)/2,my=(p1.sy+p2.sy)/2,z=clamp(act.z*d/act.d,.25,4),wx=(act.mx-act.cx)/act.z,wy=(act.my-act.cy)/act.z;cam.z=z;cam.x=mx-wx*z;cam.y=my-wy*z;updStatus();break}
  case'pan':cam.x=act.cx+sx-act.sx;cam.y=act.cy+sy-act.sy;if(Math.hypot(sx-act.sx,sy-act.sy)>6)act.tap=false;break;
- case'move':{if(Math.hypot(sx-act.sx,sy-act.sy)>6)act.moved=true;if(act.moved){const dx=Math.round((sx-act.sx)/cam.z/G),dy=Math.round((sy-act.sy)/cam.z/G);for(const[k,x,y]of act.orig){k.x=x+dx;k.y=y+dy}}break}
+ case'move':{if(Math.hypot(sx-act.sx,sy-act.sy)>6)act.moved=true;if(act.moved){if(!live){const ids=new Set(act.orig.map(o=>o[0].id));live=new Set(wires.filter(x=>ids.has(x.a[0])||ids.has(x.b[0])).map(x=>x.id))}const dx=Math.round((sx-act.sx)/cam.z/G),dy=Math.round((sy-act.sy)/cam.z/G);for(const[k,x,y]of act.orig){k.x=x+dx;k.y=y+dy}}break}
  case'wire':act.w=w;hover=pinAt(w.x,w.y);break;
- case'seg':{if(Math.hypot(sx-act.sx,sy-act.sy)>5)act.moved=true;if(act.moved){const r=route(act.wr);if(r&&r.k==='h')act.wr.mx=Math.round(w.x/G);else if(r&&r.k==='v')act.wr.my=Math.round(w.y/G)}break}
+ case'seg':{if(Math.hypot(sx-act.sx,sy-act.sy)>5)act.moved=true;if(act.moved){live=new Set([act.wr.id]);const dx=Math.round((w.x-act.w0.x)/G),dy=Math.round((w.y-act.w0.y)/G),p=act.orig.map(q=>({...q})),h=act.hit;
+  if(h.c!=null){const a=p[h.c-1],b=p[h.c],aH=a.y===b.y;dragSeg(p,h.c,aH?dx:0,aH?0:dy,act.P,act.Q);dragSeg(p,h.c-1,aH?0:dx,aH?dy:0,act.P,act.Q)}else dragSeg(p,h.s,dx,dy,act.P,act.Q);
+  const q=simp(p);act.wr.pts=q.slice(1,-1).map(o=>[Math.round(o.x/G),Math.round(o.y/G)]);delete act.wr.mx;delete act.wr.my;delete act.wr.ex}break}
  case'box':act.b=w;break}
  need=true});
-function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;
+function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;if(live){live=null;RC.sig=null}
  if(a.k==='pinch'){if(!ptrs.size)act=null;return}
  act=null;cv.style.cursor=space?'grab':'default';
  if(a.k==='move'){if(a.c.t==='BTN'){a.c.v=0;settle([a.c])}if(!a.moved&&a.c.t==='SW'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){a.c.v=a.c.v?0:1;settle([a.c]);autosave();renderProps()}if(a.moved)commit()}
@@ -515,9 +582,9 @@ const fld=(l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`;
 const opt=(v,cur,l)=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(l==null?v:l)}</option>`;
 function renderProps(){const p=$('#props'),cs=selComps(),ws=selWires();document.body.classList.toggle('has-sel',cs.length+ws.length>0);let h='<button class="x" data-act="desel" aria-label="Schließen">×</button>';
  if(!cs.length&&!ws.length){h+=`<h3>Eigenschaften</h3><p class="info">Nichts ausgewählt. Ziehe ein Bauteil aus der Leiste auf die Fläche oder tippe es an. Verbinde Bauteile, indem du von einem Anschlusspunkt zu einem anderen ziehst.</p>
- <ul class="keys"><li>Schalter umlegen<kbd>Klick</kbd></li><li>Verschieben<kbd>Ziehen</kbd></li><li>Fläche verschieben<kbd>Leertaste + Ziehen</kbd></li><li>Zoomen<kbd>Mausrad</kbd></li><li>Drehen<kbd>R</kbd></li><li>Löschen<kbd>Entf</kbd></li><li>Kopieren / Einfügen<kbd>Strg C / V</kbd></li><li>Rückgängig<kbd>Strg Z</kbd></li><li>Wahrheitstabelle<kbd>W</kbd></li><li>Eigener Baustein<kbd>Auswahl → Baustein</kbd></li><li>Einpassen<kbd>F</kbd></li></ul>`}
+ <ul class="keys"><li>Schalter umlegen<kbd>Klick</kbd></li><li>Verschieben<kbd>Ziehen</kbd></li><li>Fläche verschieben<kbd>Leertaste + Ziehen</kbd></li><li>Zoomen<kbd>Mausrad</kbd></li><li>Drehen<kbd>R</kbd></li><li>Löschen<kbd>Entf</kbd></li><li>Kopieren / Einfügen<kbd>Strg C / V</kbd></li><li>Rückgängig<kbd>Strg Z</kbd></li><li>Wahrheitstabelle<kbd>W</kbd></li><li>Eigener Baustein<kbd>Auswahl → Baustein</kbd></li><li>Einpassen<kbd>F</kbd></li></ul>${wires.some(w=>w.pts||w.mx!=null||w.my!=null||w.ex!=null)?'<div class="row" style="margin-top:14px"><button class="btn" data-act="rerouteall">Alle Leitungen automatisch verlegen</button></div>':''}`}
  else if(cs.length+ws.length>1){h+=`<h3>${cs.length+ws.length} Elemente ausgewählt</h3><div class="row">${cs.length?'<button class="btn primary" data-act="submake">Als Baustein speichern</button>':''}<button class="btn" data-act="rotate">Drehen</button><button class="btn" data-act="dup">Duplizieren</button><button class="btn danger" data-act="del">Löschen</button></div>`}
- else if(ws.length){const w=ws[0],A=idx.get(w.a[0]),bw=A?pw(A,'o',w.a[1]):1,bv=A?(A.o[w.a[1]]|0):0;h+=bw>1?`<h3>Busleitung (${bw} Bit)</h3><p class="info">Wert: <b>${bv}</b> · hex <b>0x${bv.toString(16).toUpperCase().padStart(Math.ceil(bw/4),'0')}</b> · binär <b>${bv.toString(2).padStart(bw,'0')}</b>. Ziehe das mittlere Teilstück, um den Verlauf anzupassen.</p>`:`<h3>Leitung</h3><p class="info">Signal: <b>${bv?1:0}</b>. Ziehe das mittlere Teilstück, um den Verlauf anzupassen.</p>`;h+=`<div class="row"><button class="btn" data-act="resetwire">Verlauf zurücksetzen</button><button class="btn danger" data-act="del">Löschen</button></div>`}
+ else if(ws.length){const w=ws[0],A=idx.get(w.a[0]),bw=A?pw(A,'o',w.a[1]):1,bv=A?(A.o[w.a[1]]|0):0;h+=bw>1?`<h3>Busleitung (${bw} Bit)</h3><p class="info">Wert: <b>${bv}</b> · hex <b>0x${bv.toString(16).toUpperCase().padStart(Math.ceil(bw/4),'0')}</b> · binär <b>${bv.toString(2).padStart(bw,'0')}</b>. Ziehe ein Teilstück oder eine Ecke, um den Verlauf anzupassen.</p>`:`<h3>Leitung</h3><p class="info">Signal: <b>${bv?1:0}</b>. Ziehe ein Teilstück oder eine Ecke, um den Verlauf anzupassen.</p>`;h+=`<div class="row"><button class="btn" data-act="resetwire">Automatisch verlegen</button><button class="btn danger" data-act="del">Löschen</button></div>`}
  else{const c=cs[0],t=T[c.t],sd=c.t==='SUB'?subDef(c.s):null,sp=sd?subPorts(sd):null;h+=`<h3>${esc(sd?sd.name:t.name)}</h3><p class="info">${sd?`Eigener Baustein mit ${sp.ins.length} Eingängen (${esc(sp.ins.map((k,i)=>portName(k,i,'E')).join(', ')||'–')}) und ${sp.outs.length} Ausgängen (${esc(sp.outs.map((k,i)=>portName(k,i,'A')).join(', ')||'–')}). Änderungen am Inneren gelten für alle Kopien.`:esc(t.info)}</p>`;
   if(sd)h+=`<div class="row" style="margin:0 0 14px"><button class="btn primary" data-act="subedit" data-s="${esc(sd.id)}">Inneres ansehen &amp; bearbeiten</button></div>`;
   if(c.t!=='TEXT'&&!c.lock)h+=fld('Beschriftung',`<input data-k="l" value="${esc(c.l||'')}" maxlength="16" autocomplete="off">`);
@@ -631,7 +698,7 @@ function exprDialog(pre){modal('Term → Schaltung',`<p>Gib einen oder mehrere T
  $('#mbody').querySelector('.chips').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(!b)return;const ta=$('#exin'),s=ta.selectionStart,en=ta.selectionEnd,v=' '+b.dataset.ins+' ';ta.value=ta.value.slice(0,s)+v+ta.value.slice(en);ta.focus();ta.selectionStart=ta.selectionEnd=s+v.length})}
 
 /* ---------- Beispiele ---------- */
-function hand(fn){comps=[];wires=[];nid=1;const add=(t,x,y,p={})=>{const id=nid++;comps.push({id,t,x,y,r:0,l:'',...p});return id};const W=(a,pa,b,pb,o={})=>wires.push({id:nid++,a:[a,pa],b:[b,pb],...o});fn(add,W);sel.clear();rebuild();settle(comps);renderProps();fit();commit()}
+function hand(fn){comps=[];wires=[];nid=1;const add=(t,x,y,p={})=>{const id=nid++;comps.push({id,t,x,y,r:0,l:'',...p});return id};const W=(a,pa,b,pb,o={})=>wires.push({id:nid++,a:[a,pa],b:[b,pb],...o});fn(add,W);wires.forEach(w=>{delete w.mx;delete w.my;delete w.ex});sel.clear();rebuild();settle(comps);renderProps();fit();commit()}
 const EX=[
  {n:'Halbaddierer',d:'Addiert zwei Bits: Summe S und Übertrag C.',f:()=>hand((a,W)=>{const A=a('SW',2,1,{l:'A'}),B=a('SW',2,5,{l:'B'}),X1=a('XOR',8,1),U=a('AND',8,6),S=a('LED',16,2,{l:'S'}),Cc=a('LED',16,7,{l:'C'});
   W(A,0,X1,0,{mx:6});W(A,0,U,0,{mx:6});W(B,0,X1,1,{mx:7});W(B,0,U,1,{mx:7});W(X1,0,S,0);W(U,0,Cc,0);a('TEXT',2,11,{txt:'S = A ⊕ B     C = A ∧ B',sz:16})})},
@@ -668,7 +735,7 @@ function helpDialog(){modal('Hilfe',`<ul class="hl">
 <li><b>Verbinden:</b> von einem Anschlusspunkt (Ausgang) zu einem Eingang ziehen. Ein Eingang hat genau eine Leitung, ein Ausgang beliebig viele.</li>
 <li><b>Schalter</b> durch Klicken umlegen, <b>Taster</b> gedrückt halten. Grüne Leitungen führen 1, graue 0.</li>
 <li><b>Auswählen:</b> Rahmen aufziehen (Maus) oder mit Umschalt mehrere anklicken. Eigenschaften wie Beschriftung, Eingangszahl, Farbe und Frequenz stehen rechts.</li>
-<li><b>Leitungsverlauf:</b> Leitung anklicken und das mittlere Teilstück verschieben.</li>
+<li><b>Leitungsverlauf:</b> Leitungen werden automatisch verlegt – jede auf eigener Spur und um Bauteile herum. Von Hand: jedes Teilstück einer Leitung verschieben oder eine Ecke frei ziehen. „Automatisch verlegen“ setzt eine Leitung zurück.</li>
 <li><b>Fläche bewegen:</b> Leertaste oder rechte Maustaste gedrückt halten und ziehen; auf Touch-Geräten mit einem Finger auf freier Fläche. Zoomen mit Mausrad oder zwei Fingern.</li>
 <li><b>Wahrheitstabelle:</b> erstellt alle Kombinationen der Schalter und berechnet minimierte Terme (Quine-McCluskey).</li>
 <li><b>Eigene Bausteine:</b> Schaltung mit Schaltern (Eingänge) und Lampen (Ausgänge) bauen, auswählen und „Baustein erstellen“ antippen. Der Baustein lässt sich beliebig oft einsetzen; „Inneres ansehen &amp; bearbeiten“ ändert alle Kopien auf einmal. Bausteine dürfen andere Bausteine enthalten.</li>
@@ -702,7 +769,7 @@ function subMakeDialog(){if(editing&&false)return;let cs=selComps();const all=!c
 function subCreate(){const ids=new Set(pendingSub||[]);const cs=comps.filter(c=>ids.has(c.id));if(!cs.length){closeModal();return}
  const name=($('#subname').value.trim()||'Baustein').slice(0,24),rp=$('#subrep').checked,mx=Math.min(...cs.map(c=>c.x)),my=Math.min(...cs.map(c=>c.y)),dx=2-mx,dy=2-my;
  const def={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,v:1,c:cs.map(c=>{const r=cloneC(c);delete r.lock;r.x+=dx;r.y+=dy;return r}),
-  w:wires.filter(w=>ids.has(w.a[0])&&ids.has(w.b[0])).map(w=>{const r={...w};if(r.mx!=null)r.mx+=dx;if(r.my!=null)r.my+=dy;if(r.ex!=null)r.ex+=dx;return r})};
+  w:wires.filter(w=>ids.has(w.a[0])&&ids.has(w.b[0])).map(w=>{const r={...w};if(r.pts)r.pts=r.pts.map(([x,y])=>[x+dx,y+dy]);if(r.mx!=null)r.mx+=dx;if(r.my!=null)r.my+=dy;if(r.ex!=null)r.ex+=dx;return r})};
  SUBS.push(def);closeModal();pendingSub=null;
  if(rp){const rm=new Set(cs.filter(c=>!c.lock).map(c=>c.id));comps=comps.filter(c=>!rm.has(c.id));wires=wires.filter(w=>!rm.has(w.a[0])&&!rm.has(w.b[0]));const c={id:nid++,t:'SUB',s:def.id,x:mx,y:my,r:0,l:''};comps.push(c);sel.clear();sel.add(c.id)}
  rebuild();settle(comps);renderPalette();renderProps();commit();toast(`Baustein „${name}“ erstellt – zu finden unter „Eigene Bausteine“`)}
@@ -899,7 +966,8 @@ const ACT={
  norm:()=>{norm=norm==='din'?'ansi':'din';store.set('logiklab.norm',norm);renderPalette();updBtns();updStatus();need=true},
  zin:()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1.2),zout:()=>zoomAt(cv.clientWidth/2,cv.clientHeight/2,1/1.2),
  close:closeModal,legal:(b)=>{legalDialog()},desel:()=>{sel.clear();renderProps();need=true},
- resetwire:()=>{selWires().forEach(w=>{delete w.mx;delete w.my;delete w.ex});need=true;commit()},
+ resetwire:()=>{selWires().forEach(w=>{delete w.mx;delete w.my;delete w.ex;delete w.pts});need=true;commit()},
+ rerouteall:()=>{wires.forEach(w=>{delete w.mx;delete w.my;delete w.ex;delete w.pts});need=true;commit();toast('Alle Leitungen automatisch verlegt – „Rückgängig“ holt den alten Verlauf zurück')},
  copyjson:()=>copyText(ser()),pickfile:()=>$('#file').click(),
  loadtext:()=>{try{load($('#jsonin').value);commit();closeModal();toast('Schaltung geladen')}catch(e){$('#openerr').textContent='Der Text ist keine gültige LogikLab-Schaltung.'}},
  exbuild:()=>{const v=$('#exin').value;try{const l=parseLines(v);store.set('logiklab.expr',v);const ap=$('#exadd').checked;closeModal();buildFrom(l,ap);toast('Schaltung erzeugt')}catch(e){$('#exerr').textContent=e.message}},
