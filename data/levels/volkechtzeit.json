@@ -131,5 +131,11 @@
 "9a6393592a91": "patch",
 "0670cba792cd": "patch",
 "cd3a4852659f": "patch",
-"bcd0208d5cf6": "build"
+"bcd0208d5cf6": "build",
+"165e66a7900b": "patch",
+"f662976bd8e2": "minor",
+"e3db3ffc66f5": "minor",
+"a8d32a776043": "minor",
+"80a6054d54bd": "patch",
+"eed1101ffe21": "patch"
 }
