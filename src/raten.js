@@ -1,15 +1,16 @@
 // Weihnachtslieder-Raten (public/raten/): gemeinsame Runde für zwei oder mehr Handys.
 // Ein Raum = eine Zeile in D1. Der Stand ergibt sich aus der Uhrzeit, es läuft kein Timer auf dem Server.
-// Die Auflösung (Künstler, Titel) verlässt den Server erst, wenn die Runde vorbei ist.
+// Die Auflösung (Titel, Künstler, Tipps der anderen) verlässt den Server erst, wenn die Runde vorbei ist.
 export const SPIEL_HOST = 'game.leifps.de';
 export const LIED_MS = 30000;   // Ratezeit
-export const PAUSE_MS = 6000;   // Auflösung
+export const LOESUNG_MS = 7000; // Auflösung: Titel und alle Tipps
+export const RANG_MS = 5000;    // Zwischen-Rangliste
 export const VORLAUF_MS = 4000; // Countdown vor dem ersten Lied
 const WEG_MS = 15000;           // wer so lange nicht fragt, zählt nicht mehr mit
 
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const norm = (s) => String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '')
-  .replace(/&/g, ' und ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|die|der|das) /, '').replace(/ /g, '');
+  .replace(/&/g, ' und ').replace(/\bxmas\b/g, 'christmas').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|die|der|das) /, '').replace(/ /g, '');
 
 function abstand(a, b) {
   let v = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -24,40 +25,53 @@ export function stimmt(tipp, namen) {
   const t = norm(tipp);
   return t.length >= 3 && namen.some((n) => {
     const z = norm(n);
-    return abstand(t, z) <= (z.length >= 9 ? 2 : z.length >= 5 ? 1 : 0);
+    // lange Titel: mehr Tippfehler erlaubt, und der Anfang reicht, wenn er lang genug ist
+    return abstand(t, z) <= (z.length < 5 ? 0 : Math.min(4, Math.max(1, Math.floor(z.length / 7)))) || (t.length >= 12 && z.startsWith(t));
   });
 }
 
-// Runden weiterschalten, soweit die Zeit (oder alle Treffer) das verlangen
+const neuesLied = (r) => { for (const s of Object.values(r.spieler)) { s.treffer = 0; s.tipp = ''; s.dran = false; } };
+
+// Phasen weiterschalten: countdown -> lied -> loesung -> rang -> lied ... -> loesung -> ende
 function weiter(r, jetzt) {
-  while (r.phase === 'lied' || r.phase === 'loesung') {
-    if (r.phase === 'lied') {
-      const aktiv = Object.entries(r.spieler).filter(([, s]) => jetzt - s.zuletzt < WEG_MS);
-      const alle = aktiv.length > 0 && aktiv.every(([, s]) => s.treffer);
-      if (!alle && jetzt < r.start + LIED_MS) break;
+  for (;;) {
+    const bis = r.start;
+    if (r.phase === 'countdown' && jetzt >= bis + VORLAUF_MS) { r.phase = 'lied'; r.start = bis + VORLAUF_MS; }
+    else if (r.phase === 'lied') {
+      const aktiv = Object.values(r.spieler).filter((s) => jetzt - s.zuletzt < WEG_MS);
+      const alle = aktiv.length > 0 && aktiv.every((s) => s.dran);
+      if (!alle && jetzt < bis + LIED_MS) return;
       r.phase = 'loesung';
-      r.start = alle ? Math.min(jetzt, r.start + LIED_MS) : r.start + LIED_MS;
-    } else {
-      if (jetzt < r.start + PAUSE_MS) break;
-      if (r.i + 1 >= r.lieder.length) { r.phase = 'ende'; break; }
-      r.i++; r.phase = 'lied'; r.start += PAUSE_MS;
-      for (const s of Object.values(r.spieler)) { s.treffer = 0; s.tipp = ''; }
-    }
+      r.start = alle ? Math.min(jetzt, bis + LIED_MS) : bis + LIED_MS;
+    } else if (r.phase === 'loesung' && jetzt >= bis + LOESUNG_MS) {
+      r.phase = r.i + 1 >= r.lieder.length ? 'ende' : 'rang'; r.start = bis + LOESUNG_MS;
+    } else if (r.phase === 'rang' && jetzt >= bis + RANG_MS) {
+      r.i++; r.phase = 'lied'; r.start = bis + RANG_MS; neuesLied(r);
+    } else return;
   }
 }
 
+const DAUER = { countdown: VORLAUF_MS, lied: LIED_MS, loesung: LOESUNG_MS, rang: RANG_MS };
+
 function sicht(r, ich, jetzt) {
   const lied = r.lieder[r.i];
-  const offen = !!lied && (r.phase === 'loesung' || r.phase === 'ende');
+  const offen = ['loesung', 'rang', 'ende'].includes(r.phase);
   return {
-    phase: r.phase, i: r.i, anzahl: r.lieder.length,
-    rest: r.phase === 'lied' ? r.start + LIED_MS - jetzt : r.phase === 'loesung' ? r.start + PAUSE_MS - jetzt : 0,
-    ton: r.phase === 'lied' || r.phase === 'loesung' ? lied?.ton || null : null,
+    phase: r.phase, i: r.i, anzahl: r.lieder.length, runde: r.runde || 0,
+    rest: DAUER[r.phase] ? Math.max(0, r.start + DAUER[r.phase] - jetzt) : 0,
+    dauer: DAUER[r.phase] || 0,
+    ton: ['lied', 'loesung', 'rang'].includes(r.phase) ? lied.ton : null,
     loesung: offen ? { kuenstler: lied.kuenstler, titel: lied.titel, bild: lied.bild } : null,
     ich,
     spieler: Object.entries(r.spieler)
       .filter(([, s]) => r.phase !== 'warten' || jetzt - s.zuletzt < WEG_MS)
-      .map(([id, s]) => ({ id, name: s.name, punkte: s.punkte, treffer: s.treffer, da: jetzt - s.zuletzt < WEG_MS })),
+      .map(([id, s]) => ({
+        id, name: s.name, dran: !!s.dran, da: jetzt - s.zuletzt < WEG_MS,
+        // vor der Auflösung darf niemand sehen, was die anderen geschrieben haben oder ob es richtig war
+        punkte: offen ? s.punkte : s.punkte - (s.treffer || 0),
+        treffer: offen ? s.treffer || 0 : 0,
+        tipp: offen || id === ich ? s.tipp || '' : '',
+      })),
   };
 }
 
@@ -71,7 +85,7 @@ function aktion(r, b, jetzt) {
     if (!s) {
       for (const [id, x] of Object.entries(r.spieler)) if (jetzt - x.zuletzt > 120000) delete r.spieler[id];
       if (Object.keys(r.spieler).length >= 8) return 'voll';
-      s = r.spieler[b.id] = { punkte: 0, treffer: 0, tipp: '' };
+      s = r.spieler[b.id] = { punkte: 0, treffer: 0, tipp: '', dran: false };
     }
     s.name = name;
   }
@@ -83,14 +97,19 @@ function aktion(r, b, jetzt) {
     r.lieder = b.lieder.map((l) => ({ ton: l.ton, titel: l.titel.slice(0, 120), kuenstler: l.kuenstler.slice(0, 120), bild: String(l.bild || '').slice(0, 300), namen: l.namen.slice(0, 8).map(String) }));
     for (const [id, x] of Object.entries(r.spieler)) {
       if (jetzt - x.zuletzt > WEG_MS) delete r.spieler[id];
-      else { x.punkte = 0; x.treffer = 0; x.tipp = ''; }
+      else x.punkte = 0;
     }
-    r.phase = 'loesung'; r.i = -1; r.start = jetzt - PAUSE_MS + VORLAUF_MS; // Countdown = verkürzte Pause vor Lied 1
+    neuesLied(r);
+    r.phase = 'countdown'; r.i = 0; r.start = jetzt; r.runde = (r.runde || 0) + 1;
   }
-  if (b.was === 'tipp' && r.phase === 'lied' && b.i === r.i && !s.treffer && stimmt(b.text, r.lieder[r.i].namen)) {
-    const rest = Math.max(0, r.start + LIED_MS - jetzt);
-    s.treffer = 100 + Math.round(100 * rest / LIED_MS);
-    s.punkte += s.treffer;
+  // Jeder hat pro Lied genau einen Versuch
+  const text = String(b.text || '').trim().slice(0, 60);
+  if (b.was === 'tipp' && text && r.phase === 'lied' && b.i === r.i && !s.dran) {
+    s.dran = true; s.tipp = text;
+    if (stimmt(text, r.lieder[r.i].namen)) {
+      s.treffer = 100 + Math.round(100 * Math.max(0, r.start + LIED_MS - jetzt) / LIED_MS);
+      s.punkte += s.treffer;
+    }
   }
   if (b.was === 'abbrechen') { r.phase = 'warten'; r.lieder = []; r.i = 0; }
   weiter(r, jetzt);
@@ -114,7 +133,8 @@ export async function ratenWeiche(request, env, jetzt = Date.now()) {
   // Zwei Handys schreiben gleichzeitig: nur speichern, wenn niemand dazwischenkam, sonst neu lesen
   for (let versuch = 0; versuch < 8; versuch++) {
     const z = await db.prepare('SELECT stand, v FROM raten_raeume WHERE raum = ?').bind(b.raum).first();
-    const r = JSON.parse(z.stand);
+    let r = JSON.parse(z.stand);
+    if (r.fassung !== 2) r = { fassung: 2, phase: 'warten', i: 0, start: 0, lieder: [], spieler: {} };
     const f = aktion(r, b, jetzt);
     if (f) return json({ fehler: f }, 409);
     const w = await db.prepare('UPDATE raten_raeume SET stand = ?, v = v + 1 WHERE raum = ? AND v = ?').bind(JSON.stringify(r), b.raum, z.v).run();

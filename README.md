@@ -245,4 +245,4 @@ Spiele können Zusatzinhalte anbieten, die man mit Hexis (dem Guthaben des Hubs)
 
 ## Weihnachtslieder-Raten
 
-Ratespiel für mehrere Handys: `public/raten/` (Oberfläche), `src/raten.js` (Spielstand in D1, `/api/raten`). Alle mit demselben Link sind im selben Raum, `?raum=name` öffnet einen eigenen. Ton sind die 30-Sekunden-Vorschauen der iTunes-Suche. Läuft unter `hub.leifps.de/raten/` und auf `game.leifps.de` (dafür einmalig im Cloudflare-Dashboard: Workers & Pages → `lgh` → Domains und Routen → Benutzerdefinierte Domain → `game.leifps.de`).
+Liedtitel-Ratespiel für mehrere Handys (ein Versuch pro Lied, Auflösung mit allen Tipps, Zwischen-Rangliste): `public/raten/` (Oberfläche), `src/raten.js` (Spielstand in D1, `/api/raten`). Alle mit demselben Link sind im selben Raum, `?raum=name` öffnet einen eigenen. Ton sind die 30-Sekunden-Vorschauen der iTunes-Suche. Läuft unter `hub.leifps.de/raten/` und auf `game.leifps.de` (dafür einmalig im Cloudflare-Dashboard: Workers & Pages → `lgh` → Domains und Routen → Benutzerdefinierte Domain → `game.leifps.de`).

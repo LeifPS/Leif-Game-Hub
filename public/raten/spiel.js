@@ -1,33 +1,33 @@
 // Oberfläche zum Weihnachtslieder-Raten. Der Server (src/raten.js) führt den Spielstand, hier wird nur gefragt und gezeigt.
 // Ton: die offiziellen 30-Sekunden-Vorschauen aus der iTunes-Suche.
 const $ = (id) => document.getElementById(id);
-// [Suche nach Titel, Künstler wie angezeigt, weitere gültige Antworten]
+// [Titel (= Lösung), Künstler, weitere Schreibweisen des Künstlers für die Suche, weitere gültige Titel]
 const LIEDER = [
-  ['Last Christmas', 'Wham!', ['Wham', 'George Michael']],
-  ['All I Want for Christmas Is You', 'Mariah Carey', ['Carey', 'Mariah']],
-  ['Rockin Around the Christmas Tree', 'Brenda Lee', ['Lee']],
-  ['Jingle Bell Rock', 'Bobby Helms', ['Helms']],
-  ['Driving Home for Christmas', 'Chris Rea', ['Rea']],
-  ["It's Beginning to Look a Lot Like Christmas", 'Michael Bublé', ['Buble']],
-  ['Let It Snow', 'Dean Martin', ['Martin']],
-  ['Santa Tell Me', 'Ariana Grande', ['Grande', 'Ariana']],
-  ['Underneath the Tree', 'Kelly Clarkson', ['Clarkson']],
-  ['Wonderful Christmastime', 'Paul McCartney', ['McCartney']],
-  ['Merry Christmas Everyone', "Shakin' Stevens", ['Stevens', 'Shaking Stevens']],
-  ['Merry Xmas Everybody', 'Slade', []],
-  ['Feliz Navidad', 'José Feliciano', ['Feliciano']],
-  ["It's the Most Wonderful Time of the Year", 'Andy Williams', ['Williams']],
-  ['Step into Christmas', 'Elton John', ['Elton']],
-  ['Wonderful Dream', 'Melanie Thornton', ['Thornton']],
-  ['In der Weihnachtsbäckerei', 'Rolf Zuckowski', ['Zuckowski']],
-  ['Snowman', 'Sia', []],
-  ['Mistletoe', 'Justin Bieber', ['Bieber']],
-  ['One More Sleep', 'Leona Lewis', ['Lewis', 'Leona']],
-  ['Santa Baby', 'Eartha Kitt', ['Kitt']],
-  ['White Christmas', 'Bing Crosby', ['Crosby']],
-  ['Christmas Lights', 'Coldplay', []],
-  ['My Only Wish', 'Britney Spears', ['Britney', 'Spears']],
-  ['Santa Claus Is Comin to Town', 'Jackson 5', ['Jackson Five', 'The Jacksons', 'Michael Jackson']],
+  ["Last Christmas", "Wham!", ["George Michael"], []],
+  ["All I Want for Christmas Is You", "Mariah Carey", [], ["All I Want for Christmas"]],
+  ["Rockin Around the Christmas Tree", "Brenda Lee", [], ["Rockin Around", "Around the Christmas Tree"]],
+  ["Jingle Bell Rock", "Bobby Helms", [], ["Jingle Bells Rock"]],
+  ["Driving Home for Christmas", "Chris Rea", [], ["Driving Home"]],
+  ["It's Beginning to Look a Lot Like Christmas", "Michael Bublé", [], ["It's Beginning to Look Like Christmas", "Beginning to Look a Lot Like Christmas"]],
+  ["Let It Snow", "Dean Martin", [], ["Let It Snow Let It Snow Let It Snow"]],
+  ["Santa Tell Me", "Ariana Grande", [], []],
+  ["Underneath the Tree", "Kelly Clarkson", [], ["Underneath the Christmas Tree"]],
+  ["Wonderful Christmastime", "Paul McCartney", [], ["Wonderful Christmas Time", "Simply Having a Wonderful Christmas Time"]],
+  ["Merry Christmas Everyone", "Shakin' Stevens", [], []],
+  ["Merry Xmas Everybody", "Slade", [], []],
+  ["Feliz Navidad", "José Feliciano", [], []],
+  ["It's the Most Wonderful Time of the Year", "Andy Williams", [], ["Most Wonderful Time of the Year", "The Most Wonderful Time"]],
+  ["Step into Christmas", "Elton John", [], []],
+  ["Wonderful Dream", "Melanie Thornton", [], ["Holidays Are Coming", "Wonderful Dream Holidays Are Coming"]],
+  ["In der Weihnachtsbäckerei", "Rolf Zuckowski", [], ["Weihnachtsbäckerei"]],
+  ["Snowman", "Sia", [], []],
+  ["Mistletoe", "Justin Bieber", [], []],
+  ["One More Sleep", "Leona Lewis", [], []],
+  ["Santa Baby", "Eartha Kitt", [], []],
+  ["White Christmas", "Bing Crosby", [], []],
+  ["Christmas Lights", "Coldplay", [], []],
+  ["My Only Wish", "Britney Spears", [], ["My Only Wish This Year"]],
+  ["Santa Claus Is Comin to Town", "Jackson 5", ["Jackson Five"], ["Santa Claus Is Coming to Town"]],
 ];
 
 const raum = (new URLSearchParams(location.search).get('raum') || 'weihnachten').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'weihnachten';
@@ -59,17 +59,69 @@ async function takt() {
   setTimeout(takt, 700);
 }
 
-function zeilen(ul, spieler, text) {
-  const neu = spieler.map((s) => [s.name + (s.id === id ? ' (du)' : '') + (s.da ? '' : ' 💤'), text(s), s.treffer && stand.phase !== 'ende' ? 'ja' : '']);
-  const marke = JSON.stringify(neu);
-  if (ul.dataset.marke === marke) return;
-  ul.dataset.marke = marke;
-  ul.replaceChildren(...neu.map(([a, b, klasse]) => {
-    const li = document.createElement('li');
-    li.className = klasse;
-    for (const t of [a, b]) li.appendChild(document.createElement('span')).textContent = t;
-    return li;
+const FARBEN = ['#ff5d5d', '#4fd1a5', '#ffc857', '#6fa8ff', '#c792ff', '#ff8fc4', '#7ee0f2', '#ffa066'];
+const farbe = (i) => FARBEN[Math.max(0, i) % FARBEN.length];
+const neu = (art, klasse, text) => {
+  const e = document.createElement(art);
+  if (klasse) e.className = klasse;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const kreis = (s) => {
+  const k = neu('span', 'kreis', [...s.name][0].toUpperCase());
+  k.style.background = farbe(stand.spieler.findIndex((x) => x.id === s.id));
+  return k;
+};
+const wer = (s) => s.name + (s.id === id ? ' (du)' : '');
+
+// Zählt eine Zahl weich hoch
+function zaehle(el, von, bis) {
+  const t0 = performance.now();
+  const schritt = (t) => {
+    const p = Math.min(1, Math.max(0, (t - t0 - 500) / 900));
+    el.textContent = Math.round(von + (bis - von) * (1 - (1 - p) ** 3));
+    if (p < 1) requestAnimationFrame(schritt);
+  };
+  el.textContent = von;
+  requestAnimationFrame(schritt);
+}
+
+// Rangliste: startet in der Reihenfolge von vor dem Lied und schiebt sich dann auf die neue
+function rangliste(ul, spieler) {
+  const alt = [...spieler].sort((a, b) => (b.punkte - b.treffer) - (a.punkte - a.treffer));
+  const jetzt = [...spieler].sort((a, b) => b.punkte - a.punkte);
+  const spitze = Math.max(1, jetzt[0]?.punkte || 0);
+  const zeile = new Map(alt.map((s) => {
+    const li = neu('li', s.id === id ? 'ich' : '');
+    const balken = neu('i', 'saeule'), punkte = neu('b');
+    balken.style.width = ((s.punkte - s.treffer) / spitze) * 100 + '%';
+    balken.style.background = farbe(stand.spieler.findIndex((x) => x.id === s.id));
+    const name = neu('span', 'name', wer(s));
+    li.append(balken, neu('em', 'platz', String(1 + jetzt.filter((x) => x.punkte > s.punkte).length)), kreis(s), name);
+    if (s.treffer) li.append(neu('small', 'plus', '+' + s.treffer));
+    li.append(punkte);
+    zaehle(punkte, s.punkte - s.treffer, s.punkte);
+    return [s.id, { li, balken, s }];
   }));
+  ul.replaceChildren(...alt.map((s) => zeile.get(s.id).li));
+  setTimeout(() => {
+    const vorher = new Map([...zeile].map(([k, z]) => [k, z.li.offsetTop]));
+    ul.append(...jetzt.map((s) => zeile.get(s.id).li));
+    for (const [k, z] of zeile) {
+      z.balken.style.width = (z.s.punkte / spitze) * 100 + '%';
+      const weg = vorher.get(k) - z.li.offsetTop;
+      if (weg) z.li.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+    }
+  }, 900);
+}
+
+function konfetti() {
+  for (let i = 0; i < 70; i++) {
+    const k = neu('div', 'konfetti');
+    k.style.cssText = `left:${Math.random() * 100}%;background:${farbe(i)};animation-delay:${Math.random() * 0.8}s;animation-duration:${2 + Math.random() * 2}s`;
+    document.body.appendChild(k);
+    setTimeout(() => k.remove(), 5000);
+  }
 }
 
 function spiele(url) {
@@ -79,36 +131,82 @@ function spiele(url) {
   audio.play().then(() => ($('tonan').hidden = true), () => ($('tonan').hidden = false));
 }
 
+// Baut jeden Bildschirm nur beim Wechsel neu auf, damit Animationen nicht bei jeder Anfrage von vorn beginnen
 function zeige(d) {
   stand = d;
-  const teil = d.phase === 'warten' ? 'warten' : d.phase === 'ende' ? 'ende' : 'spiel';
-  for (const s of ['anmelden', 'warten', 'spiel', 'ende']) $(s).hidden = s !== teil;
-  const rang = [...d.spieler].sort((a, b) => b.punkte - a.punkte);
-  if (teil === 'warten') { zeilen($('liste'), d.spieler, () => '✓'); audio.pause(); }
-  if (teil === 'ende') {
-    audio.pause();
-    const beste = rang.filter((s) => s.punkte === rang[0].punkte);
-    $('sieger').textContent = beste.length > 1 ? '🤝 Unentschieden!' : `🏆 ${beste[0].name} gewinnt!`;
-    zeilen($('endstand'), rang, (s) => s.punkte + ' Punkte');
-  }
-  if (teil !== 'spiel') return;
-  const raten = d.phase === 'lied', vorher = d.i < 0;
+  const teil = d.phase === 'countdown' ? 'countdown' : d.phase;
+  for (const s of ['anmelden', 'warten', 'countdown', 'lied', 'loesung', 'rang', 'ende']) $(s).hidden = s !== teil;
+  const marke = `${d.runde}.${d.i}.${d.phase}`;
+  const frisch = marke !== rundeAlt;
+  rundeAlt = marke;
   const ich = d.spieler.find((s) => s.id === id);
-  $('kopf').textContent = vorher ? 'Gleich geht es los …' : `Lied ${d.i + 1} von ${d.anzahl}`;
-  $('zahl').textContent = Math.max(0, Math.ceil(d.rest / 1000));
-  $('balken').firstChild.style.width = raten ? Math.max(0, d.rest / 300) + '%' : '0%';
-  $('form').hidden = !raten || !!ich.treffer;
-  zeilen($('stand'), rang, (s) => s.treffer ? `+${s.treffer} · ${s.punkte}` : String(s.punkte));
-  if (raten) {
-    spiele(d.ton);
-    if (rundeAlt !== d.i) { rundeAlt = d.i; $('tipp').value = ''; $('aufloesung').replaceChildren(); }
-    if (ich.treffer && !$('aufloesung').textContent) $('aufloesung').textContent = '✅ Richtig!';
-  } else if (d.loesung && !vorher && $('aufloesung').dataset.i !== d.ton) {
-    $('aufloesung').dataset.i = d.ton;
-    const bild = new Image(); bild.src = d.loesung.bild; bild.alt = '';
-    const k = document.createElement('h2'); k.textContent = d.loesung.kuenstler;
-    const t = document.createElement('p'); t.textContent = d.loesung.titel;
-    $('aufloesung').replaceChildren(bild, k, t);
+
+  if (d.ton) spiele(d.ton);
+  else { audio.pause(); delete audio.dataset.url; $('tonan').hidden = true; }
+  $('abbruch').hidden = !d.ton && d.phase !== 'countdown';
+  $('platte').classList.toggle('dreht', !!d.ton);
+
+  if (d.phase === 'warten') {
+    const namen = JSON.stringify(d.spieler.map((s) => s.name));
+    if ($('liste').dataset.marke !== namen) {
+      $('liste').dataset.marke = namen;
+      $('liste').replaceChildren(...d.spieler.map((s) => {
+        const li = neu('li', s.id === id ? 'ich' : '');
+        li.append(kreis(s), neu('span', 'name', wer(s)), neu('b', '', 'bereit'));
+        return li;
+      }));
+    }
+  }
+  if (d.phase === 'countdown') {
+    const n = String(Math.max(1, Math.ceil(d.rest / 1000)));
+    if ($('cd').textContent !== n) { $('cd').textContent = n; $('cd').animate([{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 350); }
+  }
+  if (d.phase === 'lied') {
+    $('kopf').textContent = `Lied ${d.i + 1} von ${d.anzahl}`;
+    const sek = Math.ceil(d.rest / 1000);
+    $('zahl').textContent = sek;
+    $('ring').style.strokeDashoffset = 100 - (d.rest / d.dauer) * 100;
+    $('uhr').classList.toggle('knapp', sek <= 5);
+    if (frisch) { $('tipp').value = ''; }
+    $('form').hidden = ich.dran;
+    $('gesendet').hidden = !ich.dran;
+    $('meintipp').textContent = ich.tipp;
+    const wartet = d.spieler.filter((s) => s.da && !s.dran);
+    $('wartet').textContent = ich.dran && wartet.length ? 'Warten auf ' + wartet.map((s) => s.name).join(', ') + ' …' : '';
+    const dran = JSON.stringify(d.spieler.map((s) => [s.name, s.dran]));
+    if ($('koepfe').dataset.marke !== dran) {
+      $('koepfe').dataset.marke = dran;
+      $('koepfe').replaceChildren(...d.spieler.map((s) => {
+        const e = neu('div', s.dran ? 'kopfchen fertig' : 'kopfchen');
+        e.append(kreis(s), neu('small', '', s.name));
+        return e;
+      }));
+    }
+  }
+  if (d.phase === 'loesung' && frisch) {
+    $('cover').src = d.loesung.bild;
+    $('titel').textContent = d.loesung.titel;
+    $('kuenstler').textContent = d.loesung.kuenstler;
+    $('tipps').replaceChildren(...d.spieler.map((s, i) => {
+      const li = neu('li', s.treffer ? 'ja' : 'nein');
+      li.style.animationDelay = 0.4 + i * 0.25 + 's';
+      const t = neu('span', 'name');
+      t.append(neu('small', '', wer(s)), neu('strong', '', s.tipp || 'nichts geschrieben'));
+      li.append(kreis(s), t, neu('b', '', s.treffer ? '+' + s.treffer : '✗'));
+      return li;
+    }));
+  }
+  if (d.phase === 'rang') {
+    $('rangkopf').textContent = `Nach Lied ${d.i + 1} von ${d.anzahl}`;
+    if (frisch) rangliste($('rangliste'), d.spieler);
+    $('gleich').textContent = `Nächstes Lied in ${Math.ceil(d.rest / 1000)} …`;
+  }
+  if (d.phase === 'ende' && frisch) {
+    const rang = [...d.spieler].sort((a, b) => b.punkte - a.punkte);
+    const beste = rang.filter((s) => s.punkte === rang[0].punkte);
+    $('sieger').textContent = beste.length > 1 ? 'Unentschieden!' : `${beste[0].name} gewinnt!`;
+    rangliste($('endstand'), d.spieler);
+    konfetti();
   }
 }
 
@@ -125,7 +223,7 @@ function jsonp(url) {
   });
 }
 const schlicht = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-async function suche([titel, kuenstler, andere]) {
+async function suche([titel, kuenstler, andere, titelAuch]) {
   const url = 'https://itunes.apple.com/search?media=music&entity=song&country=de&limit=15&term=' + encodeURIComponent(titel + ' ' + kuenstler);
   let d;
   try { d = await (await fetch(url)).json(); } catch { d = await jsonp(url); }
@@ -134,7 +232,7 @@ async function suche([titel, kuenstler, andere]) {
     && schlicht(x.trackName).includes(schlicht(titel).slice(0, 8))
     && namen.some((n) => schlicht(x.artistName).includes(schlicht(n)))
     && !/karaoke|tribute|instrumental|cover/i.test(x.trackName + ' ' + x.collectionName));
-  return t && { ton: t.previewUrl, titel: t.trackName, kuenstler, namen, bild: t.artworkUrl100.replace('100x100', '300x300') };
+  return t && { ton: t.previewUrl, titel, kuenstler, namen: [titel, ...titelAuch], bild: t.artworkUrl100.replace('100x100', '300x300') };
 }
 
 async function starte(knopf) {
@@ -184,13 +282,11 @@ $('teilen').onclick = async () => {
 };
 $('form').onsubmit = async (e) => {
   e.preventDefault();
-  const d = await sende('tipp', { i: stand.i, text: $('tipp').value }).catch(() => null);
-  if (d && d.phase === 'lied' && !d.spieler.find((s) => s.id === id).treffer) {
-    $('tipp').classList.remove('wackel'); void $('tipp').offsetWidth; $('tipp').classList.add('wackel');
-    $('tipp').select();
-  }
+  if (!$('tipp').value.trim()) return;
+  $('tipp').blur();
+  await sende('tipp', { i: stand.i, text: $('tipp').value }).catch(() => ($('meldung').textContent = 'Nicht angekommen, nochmal tippen.'));
 };
-for (let i = 0; i < 18; i++) {
+for (let i = 0; i < 28; i++) {
   const f = document.createElement('div');
   f.className = 'flocke'; f.textContent = '❄';
   f.style.cssText = `left:${Math.random() * 95}%;animation-duration:${7 + Math.random() * 9}s;animation-delay:-${Math.random() * 12}s;font-size:${8 + Math.random() * 12}px`;
