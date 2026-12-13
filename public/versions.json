@@ -55,6 +55,13 @@
   "offiziell": false,
   "version": "0.1.0.10"
  },
+ "christmasclicker": {
+  "anzahl": 1,
+  "datum": "2026-12-13T17:56:13+01:00",
+  "erste": "2026-12-13T17:56:13+01:00",
+  "offiziell": false,
+  "version": "0.1.0.0"
+ },
  "cookierng": {
   "anzahl": 7,
   "datum": "2026-11-09T15:14:23+01:00",

@@ -1031,6 +1031,20 @@
         "rand": "#5a3a1a",
         "randbreite": 0.2
       }
+    },
+    {
+      "id": "christmasclicker",
+      "name": "Christmas Clicker",
+      "text": "Packe Geschenke, baue dein Winterdorf auf und feiere Jahr um Jahr: ein Weihnachts-Clicker mit sehr viel Tiefe.",
+      "beschreibung": "Tippe auf das Geschenk und lass Wichtel, Schneemänner, Lebkuchenöfen und 15 weitere Helfer für dich arbeiten. Dazu kommen fast 300 Upgrades, 360 Erfolge, goldene Sterne, Frostkobolde, ein Christbaum zum Schmücken, der Tannengarten mit seltenen Züchtungen und Nordlicht-Zauber. Beim Jahreswechsel sammelst du Sternenstaub für dauerhafte Boni und kannst dich an fünf Prüfungen wagen.",
+      "url": "https://christmasclicker.leifps.workers.dev",
+      "repo": "LeifPS/christmasclicker",
+      "farbe": "#c93b3b",
+      "kategorien": [
+        "Idle",
+        "Sammeln"
+      ],
+      "icon": "screens/christmasclicker-icon.webp"
     }
   ]
 }
