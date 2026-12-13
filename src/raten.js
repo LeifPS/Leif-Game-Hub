@@ -63,6 +63,8 @@ function sicht(r, ich, jetzt) {
     ton: ['lied', 'loesung', 'rang'].includes(r.phase) ? lied.ton : null,
     loesung: offen ? { kuenstler: lied.kuenstler, titel: lied.titel, bild: lied.bild } : null,
     ich,
+    // nur zum Auswählen neuer Lieder, also nicht während einer Runde
+    gespielt: r.phase === 'warten' || r.phase === 'ende' ? r.gespielt || [] : undefined,
     spieler: Object.entries(r.spieler)
       .filter(([, s]) => r.phase !== 'warten' || jetzt - s.zuletzt < WEG_MS)
       .map(([id, s]) => ({
@@ -99,6 +101,7 @@ function aktion(r, b, jetzt) {
       if (jetzt - x.zuletzt > WEG_MS) delete r.spieler[id];
       else x.punkte = 0;
     }
+    r.gespielt = [...(b.vonVorn ? [] : r.gespielt || []), ...r.lieder.map((l) => l.titel)].slice(-1000);
     neuesLied(r);
     r.phase = 'countdown'; r.i = 0; r.start = jetzt; r.runde = (r.runde || 0) + 1;
   }

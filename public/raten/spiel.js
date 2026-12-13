@@ -1,36 +1,10 @@
 // Oberfläche zum Weihnachtslieder-Raten. Der Server (src/raten.js) führt den Spielstand, hier wird nur gefragt und gezeigt.
 // Ton: die offiziellen 30-Sekunden-Vorschauen aus der iTunes-Suche.
 const $ = (id) => document.getElementById(id);
-// [Titel (= Lösung), Künstler, weitere Schreibweisen des Künstlers für die Suche, weitere gültige Titel]
-const LIEDER = [
-  ["Last Christmas", "Wham!", ["George Michael"], []],
-  ["All I Want for Christmas Is You", "Mariah Carey", [], ["All I Want for Christmas"]],
-  ["Rockin Around the Christmas Tree", "Brenda Lee", [], ["Rockin Around", "Around the Christmas Tree"]],
-  ["Jingle Bell Rock", "Bobby Helms", [], ["Jingle Bells Rock"]],
-  ["Driving Home for Christmas", "Chris Rea", [], ["Driving Home"]],
-  ["It's Beginning to Look a Lot Like Christmas", "Michael Bublé", [], ["It's Beginning to Look Like Christmas", "Beginning to Look a Lot Like Christmas"]],
-  ["Let It Snow", "Dean Martin", [], ["Let It Snow Let It Snow Let It Snow"]],
-  ["Santa Tell Me", "Ariana Grande", [], []],
-  ["Underneath the Tree", "Kelly Clarkson", [], ["Underneath the Christmas Tree"]],
-  ["Wonderful Christmastime", "Paul McCartney", [], ["Wonderful Christmas Time", "Simply Having a Wonderful Christmas Time"]],
-  ["Merry Christmas Everyone", "Shakin' Stevens", [], []],
-  ["Merry Xmas Everybody", "Slade", [], []],
-  ["Feliz Navidad", "José Feliciano", [], []],
-  ["It's the Most Wonderful Time of the Year", "Andy Williams", [], ["Most Wonderful Time of the Year", "The Most Wonderful Time"]],
-  ["Step into Christmas", "Elton John", [], []],
-  ["Wonderful Dream", "Melanie Thornton", [], ["Holidays Are Coming", "Wonderful Dream Holidays Are Coming"]],
-  ["In der Weihnachtsbäckerei", "Rolf Zuckowski", [], ["Weihnachtsbäckerei"]],
-  ["Snowman", "Sia", [], []],
-  ["Mistletoe", "Justin Bieber", [], []],
-  ["One More Sleep", "Leona Lewis", [], []],
-  ["Santa Baby", "Eartha Kitt", [], []],
-  ["White Christmas", "Bing Crosby", [], []],
-  ["Christmas Lights", "Coldplay", [], []],
-  ["My Only Wish", "Britney Spears", [], ["My Only Wish This Year"]],
-  ["Santa Claus Is Comin to Town", "Jackson 5", ["Jackson Five"], ["Santa Claus Is Coming to Town"]],
-];
-
-const raum = (new URLSearchParams(location.search).get('raum') || 'weihnachten').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'weihnachten';
+// Welche Lieder gespielt werden, steht in der lieder.js der jeweiligen Seite
+const LIEDER = SPIEL.lieder;
+const wunsch = (new URLSearchParams(location.search).get('raum') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const raum = wunsch ? (SPIEL.vor + wunsch).slice(0, 20) : SPIEL.raum;
 let id = sessionStorage.getItem('raten.id');
 if (!id) sessionStorage.setItem('raten.id', (id = Math.random().toString(36).slice(2, 12).padEnd(8, '0')));
 $('name').value = localStorage.getItem('raten.name') || '';
@@ -239,7 +213,11 @@ async function starte(knopf) {
   knopf.disabled = sucht = true;
   $('meldung').textContent = 'Lieder werden geholt …';
   try {
-    const topf = [...LIEDER];
+    // Schon gespielte Lieder kommen erst wieder, wenn fast alle dran waren
+    const gespielt = new Set(stand.gespielt || []);
+    let topf = LIEDER.filter((l) => !gespielt.has(l[0]));
+    const vonVorn = topf.length < 16;
+    if (vonVorn) topf = [...LIEDER];
     for (let i = topf.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [topf[i], topf[j]] = [topf[j], topf[i]]; }
     const lieder = [];
     for (let k = 0; lieder.length < 10 && k < 16 && k < topf.length; k++) {
@@ -248,7 +226,7 @@ async function starte(knopf) {
       $('meldung').textContent = `Lieder werden geholt … ${lieder.length}/10`;
     }
     if (lieder.length < 10) throw new Error('lieder');
-    await sende('start', { lieder });
+    await sende('start', { lieder, vonVorn });
     $('meldung').textContent = '';
     sucht = false;
   } catch {
