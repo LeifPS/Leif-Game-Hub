@@ -1044,7 +1044,9 @@
         "Idle",
         "Sammeln"
       ],
-      "icon": "screens/christmasclicker-icon.webp"
+      "icon": "screens/christmasclicker-icon.webp",
+      "wallpaper": "screens/christmasclicker-wallpaper.webp",
+      "schrift": {"familie": "fredoka", "versalien": true, "abstand": 0.01, "fuell": "#ffffff", "rand": "#7a1420", "randbreite": 0.2}
     }
   ]
 }
