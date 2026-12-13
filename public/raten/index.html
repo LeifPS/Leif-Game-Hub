@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1f2d">
+<title>Weihnachtslieder-Raten</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:17px/1.4 system-ui,sans-serif;background:linear-gradient(#0d1f2d,#163a3a) fixed;color:#fff;min-height:100dvh;padding:calc(16px + env(safe-area-inset-top)) 16px 24px;max-width:460px;margin:0 auto;text-align:center}
+h1{font-size:1.5rem;margin:8px 0 16px}
+[hidden]{display:none!important}
+section{animation:rein .35s ease both}
+@keyframes rein{from{opacity:0;transform:translateY(10px)}}
+input,button{font:inherit;width:100%;border-radius:14px;border:0;padding:14px;margin-top:10px}
+input{background:#fff;color:#111;text-align:center}
+button{background:#c8372d;color:#fff;font-weight:700;transition:transform .12s,opacity .2s}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.5}
+.leise{background:none;font-weight:400;opacity:.7;text-decoration:underline}
+ul{list-style:none;margin:14px 0}
+li{display:flex;justify-content:space-between;background:#ffffff17;border-radius:12px;padding:10px 14px;margin-top:8px;animation:rein .3s ease both}
+li.ja{background:#2e8b57}
+#zahl{font-size:3.5rem;font-weight:800;margin:6px 0;font-variant-numeric:tabular-nums}
+#balken{height:8px;background:#ffffff22;border-radius:4px;overflow:hidden}
+#balken i{display:block;height:100%;background:#ffd166;transition:width .5s linear}
+img{width:150px;height:150px;border-radius:16px;margin:12px auto 6px;display:block;animation:rein .4s ease both}
+#meldung{min-height:1.5em;margin-top:10px;color:#ffd166}
+.wackel{animation:wackel .3s}
+@keyframes wackel{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.flocke{position:fixed;top:-20px;pointer-events:none;opacity:.5;animation:fallen linear infinite}
+@keyframes fallen{to{transform:translate(30px,105dvh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<h1>🎄 Weihnachtslieder-Raten</h1>
+
+<section id="anmelden">
+  <p>Wer singt's? 10 Lieder, je schneller, desto mehr Punkte.</p>
+  <input id="name" maxlength="16" placeholder="Dein Name" autocomplete="off">
+  <button id="mit">Mitspielen</button>
+</section>
+
+<section id="warten" hidden>
+  <p>Wartet, bis ihr beide in der Liste steht.</p>
+  <ul id="liste"></ul>
+  <button id="teilen">Link schicken</button>
+  <button id="start">Runde starten</button>
+</section>
+
+<section id="spiel" hidden>
+  <p id="kopf"></p>
+  <div id="zahl"></div>
+  <div id="balken"><i></i></div>
+  <div id="aufloesung"></div>
+  <form id="form">
+    <input id="tipp" placeholder="Künstler eintippen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+    <button>Raten</button>
+  </form>
+  <button id="tonan" hidden>🔊 Ton einschalten</button>
+  <ul id="stand"></ul>
+  <button class="leise" id="abbruch">Runde abbrechen</button>
+</section>
+
+<section id="ende" hidden>
+  <h2 id="sieger"></h2>
+  <ul id="endstand"></ul>
+  <button id="nochmal">Noch eine Runde</button>
+</section>
+
+<p id="meldung"></p>
+<audio id="audio" playsinline preload="auto"></audio>
+<script src="/raten/spiel.js"></script>
+</body>
+</html>
