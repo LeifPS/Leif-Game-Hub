@@ -195,11 +195,11 @@
   "version": "0.9.0.13"
  },
  "volkechtzeit": {
-  "anzahl": 130,
-  "datum": "2026-12-12T20:13:44+01:00",
+  "anzahl": 131,
+  "datum": "2026-12-13T12:45:18+01:00",
   "erste": "2026-11-14T23:48:57+01:00",
   "offiziell": false,
-  "version": "0.31.2.0"
+  "version": "0.31.2.1"
  },
  "volkkarten": {
   "anzahl": 28,
