@@ -1,0 +1,150 @@
+[
+ {
+  "id": "alle",
+  "name": "Alles gemischt",
+  "text": "Jede feste Liste auf einmal",
+  "farbe": "#7c6cf0",
+  "anzahl": 827
+ },
+ {
+  "id": "weihnachten",
+  "name": "Weihnachten",
+  "text": "Die Klassiker unterm Baum",
+  "farbe": "#d6453d",
+  "anzahl": 51
+ },
+ {
+  "id": "oldies",
+  "name": "Oldies",
+  "text": "60er und 70er",
+  "farbe": "#c98a2b",
+  "anzahl": 88
+ },
+ {
+  "id": "achtziger",
+  "name": "80er",
+  "text": "Synthies, Schulterpolster, Ohrwürmer",
+  "farbe": "#d64fb5",
+  "anzahl": 87
+ },
+ {
+  "id": "neunziger",
+  "name": "90er",
+  "text": "Eurodance, Boybands, Grunge",
+  "farbe": "#2b9fd6",
+  "anzahl": 86
+ },
+ {
+  "id": "nuller",
+  "name": "2000er",
+  "text": "Pop, R'n'B und Party",
+  "farbe": "#8b5cf6",
+  "anzahl": 83
+ },
+ {
+  "id": "zehner",
+  "name": "2010er",
+  "text": "Die Hits der Streaming-Zeit",
+  "farbe": "#1fae8c",
+  "anzahl": 113
+ },
+ {
+  "id": "aktuell",
+  "name": "Aktuell",
+  "text": "Die großen Hits seit 2020",
+  "farbe": "#f2994a",
+  "anzahl": 76
+ },
+ {
+  "id": "deutsch",
+  "name": "Deutsch",
+  "text": "Deutschpop, Schlager, Rap und Kult",
+  "farbe": "#e0b030",
+  "anzahl": 90
+ },
+ {
+  "id": "hiphop",
+  "name": "Hip-Hop",
+  "text": "Von Rap-Klassikern bis heute",
+  "farbe": "#3d7be0",
+  "anzahl": 89
+ },
+ {
+  "id": "rock",
+  "name": "Rock",
+  "text": "Gitarren, Hymnen, Headbangen",
+  "farbe": "#c0392b",
+  "anzahl": 90
+ },
+ {
+  "id": "film",
+  "name": "Film & Disney",
+  "text": "Soundtracks, die jeder kennt",
+  "farbe": "#e06aa0",
+  "anzahl": 77
+ },
+ {
+  "id": "charts",
+  "name": "Charts",
+  "text": "Die aktuellen iTunes-Charts",
+  "farbe": "#ff5c7a",
+  "genre": null,
+  "charts": true
+ },
+ {
+  "id": "charts-hiphop",
+  "name": "Charts Hip-Hop",
+  "text": "Was gerade im Rap läuft",
+  "farbe": "#4f8cff",
+  "genre": 18,
+  "charts": true
+ },
+ {
+  "id": "charts-pop",
+  "name": "Charts Pop",
+  "text": "Aktuelle Pop-Hits",
+  "farbe": "#ff8fc4",
+  "genre": 14,
+  "charts": true
+ },
+ {
+  "id": "charts-dance",
+  "name": "Charts Dance",
+  "text": "Aktuelle Clubhits",
+  "farbe": "#38d1c0",
+  "genre": 17,
+  "charts": true
+ },
+ {
+  "id": "charts-rock",
+  "name": "Charts Rock",
+  "text": "Aktuelle Rocksongs",
+  "farbe": "#e0553d",
+  "genre": 21,
+  "charts": true
+ },
+ {
+  "id": "charts-alternative",
+  "name": "Charts Alternative",
+  "text": "Indie und Alternative",
+  "farbe": "#9fb84a",
+  "genre": 20,
+  "charts": true
+ },
+ {
+  "id": "charts-deutsch",
+  "name": "Charts Deutschpop",
+  "text": "Aktueller Deutschpop",
+  "farbe": "#f0b429",
+  "genre": 50000066,
+  "charts": true
+ },
+ {
+  "id": "charts-rnb",
+  "name": "Charts R&B",
+  "text": "Aktueller R&B und Soul",
+  "farbe": "#b07cff",
+  "genre": 15,
+  "charts": true
+ }
+]
