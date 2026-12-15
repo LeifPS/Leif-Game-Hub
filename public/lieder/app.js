@@ -172,7 +172,12 @@ function zeige(d) {
   zeigeNur({ warten: 'lobby', countdown: 'countdown' }[d.phase] || d.phase);
   ton(d);
   $('coverHg').classList.toggle('an', !!d.loesung && d.phase !== 'ende');
-  if (d.loesung && frisch) $('coverHg').style.backgroundImage = d.loesung.bild ? `url("${d.loesung.bild}")` : 'none';
+  if (d.loesung && $('coverHg').dataset.h !== d.loesung.h) {
+    const hg = $('coverHg'), url = d.loesung.bild, h = d.loesung.h;
+    hg.dataset.h = h;
+    hg.style.backgroundImage = 'none';
+    if (url) { const vor = new Image(); vor.onload = () => { if (hg.dataset.h === h) hg.style.backgroundImage = `url("${url}")`; }; vor.src = url; }
+  }
   if (d.loesung && !gehoert.includes(d.loesung.h)) { gehoert = [...gehoert, d.loesung.h].slice(-1500); speicher.setz('gehoert', gehoert); }
 
   if (d.phase === 'warten') lobby(d, binHost, frisch);
@@ -274,8 +279,12 @@ function lied(d, ich, frisch) {
 }
 
 function loesung(d) {
-  $('cover').src = d.loesung.bild || '';
-  $('cover').style.animation = 'none'; void $('cover').offsetWidth; $('cover').style.animation = '';
+  // Neues Bild-Element statt nur src tauschen: sonst bleibt das alte Cover stehen, bis das neue geladen ist
+  const bild = new Image();
+  bild.id = 'cover'; bild.alt = ''; bild.className = 'laedt';
+  bild.onload = bild.onerror = () => bild.classList.remove('laedt');
+  if (d.loesung.bild) bild.src = d.loesung.bild; else bild.onerror();
+  $('cover').replaceWith(bild);
   $('lTitel').textContent = d.loesung.t;
   $('lKuenstler').textContent = d.loesung.k;
   const m = d.einst.modus;
