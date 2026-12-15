@@ -6,7 +6,7 @@ const FARBEN = ['#ff6b6b', '#ffb547', '#ffe066', '#2ee6a6', '#4fd1ff', '#6f8cff'
 const MODI = [['titel', 'Titel'], ['kuenstler', 'Künstler'], ['beides', 'Beides']];
 const ANZAHLEN = [5, 10, 15, 20];
 const ZEITEN = [15, 20, 30, 45];
-const MODUS_TEXT = { titel: 'Erratet den Titel', kuenstler: 'Erratet, wer singt', beides: 'Titel und Künstler: doppelte Punkte' };
+const MODUS_TEXT = { titel: 'Erratet den Titel', kuenstler: 'Erratet, wer singt', beides: 'Titel und Künstler, jedes Feld gibt Punkte' };
 
 const speicher = {
   hol(k, n) { try { const v = localStorage.getItem('lieder.' + k); return v === null ? n : JSON.parse(v); } catch { return n; } },
@@ -47,6 +47,7 @@ function melde(text, ms = 3200) {
   clearTimeout(meldungZeit);
   meldungZeit = setTimeout(() => $('meldung').classList.remove('an'), ms);
 }
+const tippText = (t, k) => (t && k ? `${t} von ${k}` : t || (k ? 'von ' + k : ''));
 const sek = (ms) => (ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' s';
 const wer = (s) => s.name + (s.id === id ? ' (du)' : '');
 const listeVon = (lid) => katalog.find((l) => l.id === lid) || { name: lid, farbe: '#7c6cf0' };
@@ -258,7 +259,7 @@ function lied(d, ich, frisch) {
   }
   $('tippForm').hidden = ich.dran;
   $('abgegeben').hidden = !ich.dran;
-  $('meinTipp').textContent = [ich.tipp.t, ich.tipp.k].filter(Boolean).join(' von ');
+  $('meinTipp').textContent = tippText(ich.tipp.t, ich.tipp.k);
   const fehlt = d.spieler.filter((s) => s.da && !s.dran);
   $('wartetAuf').textContent = !fehlt.length ? '' : fehlt.length > 3 ? `Warte auf ${fehlt.length} Mitspieler` : 'Warte auf ' + fehlt.map((s) => s.name).join(', ');
   const km = JSON.stringify(d.spieler.map((s) => [s.id, s.dran, s.da]));
@@ -283,7 +284,7 @@ function loesung(d) {
     const z = el('div', 'zeile' + (s.id === id ? ' ich' : '') + (s.treffer ? ' richtig' : ''));
     z.style.animationDelay = 0.5 + Math.min(i, 10) * 0.12 + 's';
     const mitte = el('div', 'mitte');
-    const tipp = [m !== 'kuenstler' ? s.tipp.t : '', m !== 'titel' ? s.tipp.k : ''].filter(Boolean).join(' von ');
+    const tipp = tippText(m !== 'kuenstler' ? s.tipp.t : '', m !== 'titel' ? s.tipp.k : '');
     mitte.append(el('small', '', wer(s)), el('strong', '', tipp || 'nichts abgegeben'));
     const rechts = el('div', 'rechts');
     const anzahlRichtig = (s.richtig.t ? 1 : 0) + (s.richtig.k ? 1 : 0);
@@ -584,9 +585,9 @@ $('tippT').addEventListener('keydown', (e) => {
 $('tippForm').onsubmit = async (e) => {
   e.preventDefault();
   const m = stand.einst.modus, t = $('tippT').value.trim(), k = $('tippK').value.trim();
-  if (m !== 'kuenstler' && !t) return $('tippT').focus();
+  if (m === 'titel' && !t) return $('tippT').focus();
   if (m === 'kuenstler' && !k) return $('tippK').focus();
-  if (m === 'beides' && !k && !confirm('Ohne Künstler abschicken?')) return $('tippK').focus();
+  if (m === 'beides' && !t && !k) return $('tippT').focus();
   document.activeElement?.blur();
   try { zeige(await sende('tipp', { i: stand.i, t, k })); } catch { melde('Nicht angekommen, bitte nochmal.'); }
 };

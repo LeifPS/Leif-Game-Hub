@@ -127,3 +127,18 @@ test('Nicht abgeschickt: was beim Ablauf im Feld steht, zählt', async () => {
   const z = await env.DB.prepare('SELECT stand FROM lieder_raeume WHERE code = ?').bind(code).first();
   assert.ok(!z.stand.includes('entwurf'));
 });
+
+test('Beides-Modus: nur Künstler abgeben zählt', async () => {
+  const [, a] = await ruf({ was: 'neu', id: 'gggggggg', name: 'G' });
+  const code = a.code;
+  await ruf({ was: 'einstellen', code, id: 'gggggggg', einst: { liste: 'weihnachten', modus: 'beides', anzahl: 5 } });
+  let [, d] = await ruf({ was: 'vorschlag', code, id: 'gggggggg' });
+  await ruf({ was: 'start', code, id: 'gggggggg', pool: d.kandidaten.map((k) => ({ h: k.h, ton: 'https://audio-ssl.itunes.apple.com/' + k.h + '.m4a' })) });
+  t += VORLAUF_MS;
+  [, d] = await ruf({ was: 'stand', code, id: 'gggggggg' });
+  const l = liste.find((x) => d.ton.includes(fingerabdruck(x.t, x.k)));
+  [, d] = await ruf({ was: 'tipp', code, id: 'gggggggg', i: 0, t: '', k: l.k });
+  assert.equal(d.phase, 'loesung');
+  assert.deepEqual(von(d, 'gggggggg').richtig, { t: false, k: true });
+  assert.ok(von(d, 'gggggggg').punkte >= 100);
+});

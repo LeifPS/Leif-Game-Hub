@@ -25,6 +25,8 @@ export function fingerabdruck(t, k) {
   for (const c of norm(kernTitel(t)) + '|' + norm(k)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   return h.toString(36);
 }
+// Muss für diesen Modus etwas drinstehen? Bei "beides" reicht Titel oder Künstler
+const hatInhalt = (m, t, k) => (m === 'titel' ? !!t : m === 'kuenstler' ? !!k : !!(t || k));
 const kernTitel = (t) => String(t).replace(/\s*[([][^)\]]*(feat|ft\.|with|remix|remaster|version|edit|mix|live|from|aus )[^)\]]*[)\]]/gi, '').replace(/\s+-\s+.*$/, '').trim() || String(t);
 
 function abstand(a, b) {
@@ -96,7 +98,7 @@ function werten(r) {
   // Wer nicht abgeschickt hat: was beim Ablauf im Feld stand, zählt (ohne Schnelligkeitspunkte)
   for (const s of Object.values(r.spieler)) {
     const e = s.entwurf;
-    if (!s.dran && e && e.runde === r.runde && e.i === r.i && (r.einst.modus === 'kuenstler' ? e.k : e.t)) bewerte(r, s, e.t, e.k, r.einst.zeit * 1000);
+    if (!s.dran && e && e.runde === r.runde && e.i === r.i && hatInhalt(r.einst.modus, e.t, e.k)) bewerte(r, s, e.t, e.k, r.einst.zeit * 1000);
   }
   for (const s of Object.values(r.spieler)) {
     if (s.richtig.t || s.richtig.k) {
@@ -242,7 +244,7 @@ async function aktion(r, b, jetzt, env, url) {
   }
   if (b.was === 'tipp' && r.phase === 'lied' && b.i === r.i && !s.dran) {
     const t = String(b.t || '').trim().slice(0, 80), k = String(b.k || '').trim().slice(0, 80);
-    if (!(r.einst.modus === 'kuenstler' ? k : t)) return {};
+    if (!hatInhalt(r.einst.modus, t, k)) return {};
     bewerte(r, s, t, k, jetzt - r.start);
   }
   if (b.was === 'abbrechen' && istHost(r, b) && !ruhig) { r.phase = 'warten'; r.lieder = []; r.i = 0; }
