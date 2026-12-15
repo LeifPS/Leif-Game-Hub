@@ -247,6 +247,9 @@ Spiele können Zusatzinhalte anbieten, die man mit Hexis (dem Guthaben des Hubs)
 
 Musik-Ratespiel für mehrere Handys unter `https://lieder.leifps.de` (auch `hub.leifps.de/lieder/`; `game.leifps.de`, `/raten` und `/all` leiten dorthin weiter). Oberfläche in `public/lieder/` (`index.html`, `style.css`, `app.js`), Server in `src/lieder.js` (`/api/lieder`, Tabelle `lieder_raeume` in D1), Tests in `test/lieder.test.js`.
 
+- Bis zu 30 Spieler pro Raum. Anwesenheit und angefangene Tipps liegen in einer eigenen Tabelle (`lieder_da`), damit ständiges Nachfragen den Raum nicht blockiert; gespeichert wird der Raum nur, wenn sich am Spiel etwas ändert.
+- Was beim Ablauf der Zeit im Feld steht, zählt auch ohne Abschicken (ohne Schnelligkeitspunkte).
+- Zwischenstand zeigt, wer wie viele Plätze gestiegen oder gefallen ist.
 - Räume mit 4-Buchstaben-Code (`lieder.leifps.de/ABCD`), privat oder öffentlich (öffentliche stehen auf der Startseite).
 - Der Gastgeber wählt Playlist, Raten nach Titel, Künstler oder beidem, Anzahl Lieder und Ratezeit. Ein Versuch pro Lied; aufgelöst wird, wenn alle abgegeben haben. Punkte: 100 plus bis zu 100 für Schnelligkeit je richtigem Teil, Serienbonus ab dem zweiten Treffer in Folge.
 - Feste Playlists stehen in `tools/lieder_listen.txt` (Format im Kopf von `tools/lieder_listen.py`); nach einer Änderung `python3 tools/lieder_listen.py` ausführen, das schreibt `public/lieder/listen.json` und `public/lieder/listen/*.json`.

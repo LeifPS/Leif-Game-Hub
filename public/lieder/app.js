@@ -94,7 +94,7 @@ async function takt() {
       else if (++fehlerInFolge === 3) melde('Verbindung wackelt, ich versuche es weiter.');
     }
   }
-  setTimeout(takt, document.hidden ? 2000 : 650);
+  setTimeout(takt, document.hidden ? 2500 : 600 + Math.random() * 250);
 }
 
 /* ---------- Start ---------- */
@@ -165,6 +165,7 @@ function zeige(d) {
   const ich = d.spieler.find((s) => s.id === id);
   const binHost = d.host === id;
   $('leiste').hidden = false;
+  document.body.classList.toggle('viele', d.spieler.length > 8);
   $('codeChip').textContent = d.code;
   akzent(listeVon(d.einst.liste).farbe);
   zeigeNur({ warten: 'lobby', countdown: 'countdown' }[d.phase] || d.phase);
@@ -181,7 +182,9 @@ function zeige(d) {
   if (d.phase === 'lied') lied(d, ich, frisch);
   if (d.phase === 'loesung' && frisch) loesung(d);
   if (d.phase === 'rang' && frisch) {
-    $('rangKopf').textContent = `Nach Lied ${d.i + 1} von ${d.anzahl}`;
+    const ichR = d.spieler.find((s) => s.id === id);
+    const meinPlatz = ichR ? 1 + d.spieler.filter((x) => x.punkte > ichR.punkte).length : 0;
+    $('rangKopf').textContent = `Nach Lied ${d.i + 1} von ${d.anzahl}` + (meinPlatz ? `, du bist auf Platz ${meinPlatz} von ${d.spieler.length}` : '');
     rangliste($('rangliste'), d.spieler, true);
     $('rangBalken').animate([{ width: '0%' }, { width: '100%' }], { duration: d.rest, fill: 'forwards' });
   }
@@ -248,7 +251,7 @@ function lied(d, ich, frisch) {
   if (frisch) {
     $('fortschritt').replaceChildren(...Array.from({ length: d.anzahl }, (_, i) => el('i', i < d.i ? 'fertig' : i === d.i ? 'jetzt' : '')));
     $('liedKopf').textContent = `Lied ${d.i + 1} von ${d.anzahl}`;
-    $('tippT').value = ''; $('tippK').value = '';
+    $('tippT').value = ''; $('tippK').value = ''; entwurfAlt = '';
     $('tippT').hidden = m === 'kuenstler'; $('tippK').hidden = m === 'titel';
     $('tippT').enterKeyHint = m === 'beides' ? 'next' : 'send';
     if (matchMedia('(pointer:fine)').matches) setTimeout(() => (m === 'kuenstler' ? $('tippK') : $('tippT')).focus(), 300);
@@ -257,7 +260,7 @@ function lied(d, ich, frisch) {
   $('abgegeben').hidden = !ich.dran;
   $('meinTipp').textContent = [ich.tipp.t, ich.tipp.k].filter(Boolean).join(' von ');
   const fehlt = d.spieler.filter((s) => s.da && !s.dran);
-  $('wartetAuf').textContent = fehlt.length ? 'Warte auf ' + fehlt.map((s) => s.name).join(', ') : '';
+  $('wartetAuf').textContent = !fehlt.length ? '' : fehlt.length > 3 ? `Warte auf ${fehlt.length} Mitspieler` : 'Warte auf ' + fehlt.map((s) => s.name).join(', ');
   const km = JSON.stringify(d.spieler.map((s) => [s.id, s.dran, s.da]));
   if ($('koepfe').dataset.m !== km) {
     $('koepfe').dataset.m = km;
@@ -278,7 +281,7 @@ function loesung(d) {
   const sortiert = [...d.spieler].filter((s) => s.da || s.dran).sort((a, b) => b.treffer - a.treffer);
   $('tipps').replaceChildren(...sortiert.map((s, i) => {
     const z = el('div', 'zeile' + (s.id === id ? ' ich' : '') + (s.treffer ? ' richtig' : ''));
-    z.style.animationDelay = 0.5 + i * 0.18 + 's';
+    z.style.animationDelay = 0.5 + Math.min(i, 10) * 0.12 + 's';
     const mitte = el('div', 'mitte');
     const tipp = [m !== 'kuenstler' ? s.tipp.t : '', m !== 'titel' ? s.tipp.k : ''].filter(Boolean).join(' von ');
     mitte.append(el('small', '', wer(s)), el('strong', '', tipp || 'nichts abgegeben'));
@@ -295,26 +298,33 @@ function loesung(d) {
   }));
 }
 
-// Rangliste: startet in der Reihenfolge vor dem Lied und schiebt sich dann auf die neue
+// Rangliste: startet in der Reihenfolge vor dem Lied, zeigt die alten Plätze und schiebt sich dann auf die neuen
 function rangliste(box, spieler, schieben) {
-  const vorher = [...spieler].sort((a, b) => (b.punkte - b.treffer) - (a.punkte - a.treffer));
+  const alt = (s) => s.punkte - s.treffer;
+  const vorher = [...spieler].sort((a, b) => alt(b) - alt(a));
   const jetzt = [...spieler].sort((a, b) => b.punkte - a.punkte);
   const spitze = Math.max(1, jetzt[0]?.punkte || 0);
+  const platzAlt = (s) => 1 + spieler.filter((x) => alt(x) > alt(s)).length;
+  const platzNeu = (s) => 1 + spieler.filter((x) => x.punkte > s.punkte).length;
+  // Vor dem ersten Lied hatte niemand Punkte, da gibt es keinen alten Platz
+  const ersteWertung = spieler.every((s) => alt(s) === 0);
   const zeilen = new Map((schieben ? vorher : jetzt).map((s, i) => {
     const z = el('div', 'zeile' + (s.id === id ? ' ich' : ''));
-    z.style.animationDelay = i * 0.08 + 's';
+    z.style.animationDelay = Math.min(i, 12) * 0.05 + 's';
     const saeule = el('i', 'saeule'); saeule.style.background = FARBEN[s.farbe];
-    saeule.style.width = ((schieben ? s.punkte - s.treffer : s.punkte) / spitze) * 100 + '%';
-    const platz = el('span', 'platz', String(1 + jetzt.filter((x) => x.punkte > s.punkte).length));
+    saeule.style.width = ((schieben ? alt(s) : s.punkte) / spitze) * 100 + '%';
+    const platz = el('span', 'platz', String(schieben ? platzAlt(s) : platzNeu(s)));
     const mitte = el('div', 'mitte'); mitte.append(el('strong', '', wer(s)));
-    if (s.serie >= 2 && schieben) mitte.append(el('small', '', 'Serie ' + s.serie));
+    const info = el('small', 'bewegung');
+    if (s.serie >= 2 && schieben) info.textContent = 'Serie ' + s.serie;
+    mitte.append(info);
     const rechts = el('div', 'rechts');
-    const p = el('span', 'punkte', String(schieben ? s.punkte - s.treffer : s.punkte));
+    const p = el('span', 'punkte', String(schieben ? alt(s) : s.punkte));
     rechts.append(p);
     if (schieben && s.treffer) rechts.append(el('span', 'plus', '+' + s.treffer));
     z.append(saeule, platz, avatar(s), mitte, rechts);
-    if (schieben) hochzaehlen(p, s.punkte - s.treffer, s.punkte);
-    return [s.id, { z, saeule, s }];
+    if (schieben) hochzaehlen(p, alt(s), s.punkte);
+    return [s.id, { z, saeule, s, platz, info }];
   }));
   box.replaceChildren(...[...zeilen.values()].map((x) => x.z));
   if (!schieben) return;
@@ -325,7 +335,18 @@ function rangliste(box, spieler, schieben) {
       x.saeule.style.width = (x.s.punkte / spitze) * 100 + '%';
       const weg = oben.get(k) - x.z.getBoundingClientRect().top;
       if (weg) x.z.animate([{ transform: `translateY(${weg}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+      const vonPlatz = platzAlt(x.s), nachPlatz = platzNeu(x.s), diff = vonPlatz - nachPlatz;
+      x.platz.textContent = nachPlatz;
+      if (diff) x.platz.animate([{ transform: 'scale(1.7)', color: diff > 0 ? '#2ee6a6' : '#ff5c7a' }, { transform: 'none' }], { duration: 900, easing: 'ease-out' });
+      if (!ersteWertung) {
+        const pille = el('span', 'pille ' + (diff > 0 ? 'gut' : diff < 0 ? 'schlecht' : 'gleich'),
+          diff > 0 ? `${diff} ${diff === 1 ? 'Platz' : 'Plätze'} hoch` : diff < 0 ? `${-diff} ${diff === -1 ? 'Platz' : 'Plätze'} runter` : 'gleich geblieben');
+        pille.title = `vorher Platz ${vonPlatz}`;
+        x.info.replaceChildren(pille, diff ? ` vorher ${vonPlatz}.` : '');
+      }
     }
+    const ich = zeilen.get(id);
+    if (ich && box.children.length > 6) ich.z.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, 1300);
 }
 function hochzaehlen(e, von, bis) {
@@ -538,6 +559,25 @@ $('teilen').onclick = async () => {
 function tonKnopf() { $('tonKnopf').textContent = tonAus ? 'Ton aus' : 'Ton an'; audio.muted = tonAus; }
 $('tonKnopf').onclick = () => { tonAus = !tonAus; speicher.setz('tonAus', tonAus); tonKnopf(); tonFreischalten(); };
 $('tonFrei').onclick = () => audio.play().then(() => ($('tonFrei').hidden = true), () => {});
+// Was im Feld steht, geht nebenbei an den Server: läuft die Zeit ab, zählt es trotzdem
+let entwurfZeit, entwurfAlt = '';
+function entwurfSenden() {
+  clearTimeout(entwurfZeit);
+  if (!stand || stand.phase !== 'lied') return;
+  const d = { runde: stand.runde, i: stand.i, t: $('tippT').value.trim(), k: $('tippK').value.trim() };
+  const m = JSON.stringify(d);
+  if (m === entwurfAlt) return;
+  entwurfAlt = m;
+  sende('entwurf', d).catch(() => { entwurfAlt = ''; });
+}
+for (const f of [$('tippT'), $('tippK')]) {
+  f.addEventListener('input', () => {
+    clearTimeout(entwurfZeit);
+    const rest = endeBei - performance.now();
+    entwurfZeit = setTimeout(entwurfSenden, rest < 2500 ? 0 : 350);
+  });
+  f.addEventListener('blur', entwurfSenden);
+}
 $('tippT').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && stand?.einst.modus === 'beides' && !$('tippK').value) { e.preventDefault(); $('tippK').focus(); }
 });

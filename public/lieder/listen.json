@@ -7,6 +7,13 @@
   "anzahl": 827
  },
  {
+  "id": "beruehmt",
+  "name": "Berühmte Lieder",
+  "text": "Die größten Hits aller Zeiten, die wirklich jeder kennt",
+  "farbe": "#e8b04a",
+  "anzahl": 150
+ },
+ {
   "id": "weihnachten",
   "name": "Weihnachten",
   "text": "Die Klassiker unterm Baum",

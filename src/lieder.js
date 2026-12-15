@@ -7,7 +7,7 @@ export const LOESUNG_MS = 8000;
 export const RANG_MS = 6000;
 const WEG_MS = 15000;          // wer so lange nicht fragt, zählt beim Warten nicht mehr mit
 const RAUS_MS = 120000;        // danach fliegt man aus der Spielerliste
-const MAX_SPIELER = 12;
+const MAX_SPIELER = 30;
 const BUCHSTABEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MODI = ['titel', 'kuenstler', 'beides'];
 const ANZAHLEN = [5, 10, 15, 20];
@@ -81,7 +81,23 @@ function weiter(r, jetzt) {
 }
 
 // Am Ende eines Liedes: Serien fortschreiben
+// Ein Tipp wird gewertet: 100 Punkte je richtigem Teil plus bis zu 100 für Schnelligkeit
+function bewerte(r, s, t, k, ms) {
+  const l = r.lieder[r.i], m = r.einst.modus, dauer = r.einst.zeit * 1000;
+  const wert = 100 + Math.round(100 * Math.max(0, dauer - ms) / dauer);
+  s.dran = true; s.tipp = { t, k };
+  if (m !== 'kuenstler' && stimmt(t, l.nt)) { s.richtig.t = true; s.treffer += wert; }
+  if (m !== 'titel' && stimmt(k, l.nk)) { s.richtig.k = true; s.treffer += wert; }
+  s.punkte += s.treffer;
+  if (s.treffer && (s.schnellste === null || ms < s.schnellste)) s.schnellste = ms;
+}
+
 function werten(r) {
+  // Wer nicht abgeschickt hat: was beim Ablauf im Feld stand, zählt (ohne Schnelligkeitspunkte)
+  for (const s of Object.values(r.spieler)) {
+    const e = s.entwurf;
+    if (!s.dran && e && e.runde === r.runde && e.i === r.i && (r.einst.modus === 'kuenstler' ? e.k : e.t)) bewerte(r, s, e.t, e.k, r.einst.zeit * 1000);
+  }
   for (const s of Object.values(r.spieler)) {
     if (s.richtig.t || s.richtig.k) {
       s.serie = (s.serie || 0) + 1;
@@ -225,15 +241,9 @@ async function aktion(r, b, jetzt, env, url) {
     r.phase = 'countdown'; r.i = 0; r.start = jetzt; r.runde++;
   }
   if (b.was === 'tipp' && r.phase === 'lied' && b.i === r.i && !s.dran) {
-    const l = r.lieder[r.i], m = r.einst.modus;
     const t = String(b.t || '').trim().slice(0, 80), k = String(b.k || '').trim().slice(0, 80);
-    if (!(m === 'kuenstler' ? k : t)) return {};
-    s.dran = true; s.tipp = { t, k };
-    const ms = jetzt - r.start, wert = 100 + Math.round(100 * Math.max(0, r.einst.zeit * 1000 - ms) / (r.einst.zeit * 1000));
-    if (m !== 'kuenstler' && stimmt(t, l.nt)) { s.richtig.t = true; s.treffer += wert; }
-    if (m !== 'titel' && stimmt(k, l.nk)) { s.richtig.k = true; s.treffer += wert; }
-    s.punkte += s.treffer;
-    if (s.treffer && (s.schnellste === null || ms < s.schnellste)) s.schnellste = ms;
+    if (!(r.einst.modus === 'kuenstler' ? k : t)) return {};
+    bewerte(r, s, t, k, jetzt - r.start);
   }
   if (b.was === 'abbrechen' && istHost(r, b) && !ruhig) { r.phase = 'warten'; r.lieder = []; r.i = 0; }
   if (b.was === 'raum' && istHost(r, b) && r.phase === 'ende') { r.phase = 'warten'; r.lieder = []; r.i = 0; }
@@ -244,9 +254,19 @@ async function aktion(r, b, jetzt, env, url) {
 const infoVon = (r, jetzt) => JSON.stringify({
   host: r.spieler[r.host]?.name || '', liste: r.einst.liste, spieler: Object.values(r.spieler).filter((s) => aktiv(s, jetzt)).length, phase: r.phase,
 });
+// Spielstand ohne Anwesenheitszeiten: nur wenn sich der ändert, wird der Raum neu gespeichert
+const ohneZeit = (r) => JSON.stringify(r, (k, v) => (k === 'zuletzt' || k === 'entwurf' ? undefined : v));
+const speicherText = (r) => JSON.stringify(r, (k, v) => (k === 'entwurf' ? undefined : v));
+const warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const ANWESEND_SCHREIBEN_MS = 3000;
 
+const tabellenDa = new WeakSet();
 async function tabelle(db) {
+  if (tabellenDa.has(db)) return;
   await db.prepare('CREATE TABLE IF NOT EXISTS lieder_raeume (code TEXT PRIMARY KEY, stand TEXT NOT NULL, v INTEGER NOT NULL, offen INTEGER NOT NULL, aktiv INTEGER NOT NULL, info TEXT NOT NULL)').run();
+  // Anwesenheit getrennt vom Spielstand: viele Mitspieler fragen ständig nach, ohne sich beim Speichern des Raums in die Quere zu kommen
+  await db.prepare('CREATE TABLE IF NOT EXISTS lieder_da (code TEXT NOT NULL, id TEXT NOT NULL, zuletzt INTEGER NOT NULL, entwurf TEXT, PRIMARY KEY (code, id))').run();
+  tabellenDa.add(db);
 }
 
 export async function liederWeiche(request, env, jetzt = Date.now()) {
@@ -264,8 +284,9 @@ export async function liederWeiche(request, env, jetzt = Date.now()) {
   const db = env.DB;
   await tabelle(db);
   if (u.pathname === '/api/lieder/raeume' && request.method === 'GET') {
-    const { results } = await db.prepare('SELECT code, info FROM lieder_raeume WHERE offen = 1 AND aktiv > ? ORDER BY aktiv DESC LIMIT 20').bind(jetzt - 20000).all();
-    return json(results.map((z) => ({ code: z.code, ...JSON.parse(z.info) })).filter((z) => z.spieler > 0));
+    const { results } = await db.prepare(`SELECT r.code, r.info, (SELECT COUNT(*) FROM lieder_da d WHERE d.code = r.code AND d.zuletzt > ?1) AS n
+      FROM lieder_raeume r WHERE r.offen = 1 AND r.aktiv > ?2 ORDER BY r.aktiv DESC LIMIT 40`).bind(jetzt - WEG_MS, jetzt - 6 * 3600000).all();
+    return json(results.map((z) => ({ code: z.code, ...JSON.parse(z.info), spieler: z.n })).filter((z) => z.spieler > 0).slice(0, 20));
   }
   if (u.pathname !== '/api/lieder' || request.method !== 'POST') return json({ fehler: 'methode' }, 405);
   const origin = request.headers.get('origin');
@@ -273,36 +294,52 @@ export async function liederWeiche(request, env, jetzt = Date.now()) {
   let b;
   try { const t = await request.text(); if (t.length > 60000) throw 0; b = JSON.parse(t); } catch { return json({ fehler: 'eingabe' }, 400); }
   if (!b || !/^[a-z0-9]{8,24}$/.test(b.id || '')) return json({ fehler: 'eingabe' }, 400);
+  const anwesend = (code) => db.prepare('INSERT INTO lieder_da (code, id, zuletzt) VALUES (?, ?, ?) ON CONFLICT (code, id) DO UPDATE SET zuletzt = excluded.zuletzt').bind(code, b.id, jetzt).run();
 
   if (b.was === 'neu') {
-    await db.prepare('DELETE FROM lieder_raeume WHERE aktiv < ?').bind(jetzt - 2 * 86400000).run();
+    const alt = jetzt - 2 * 86400000;
+    await db.prepare('DELETE FROM lieder_raeume WHERE aktiv < ?').bind(alt).run();
+    await db.prepare('DELETE FROM lieder_da WHERE zuletzt < ?').bind(alt).run();
     for (let versuch = 0; versuch < 20; versuch++) {
       const code = Array.from({ length: 4 }, () => BUCHSTABEN[Math.floor(Math.random() * BUCHSTABEN.length)]).join('');
-      const r = { fassung: 1, code, host: b.id, offen: b.offen === true, einst: { liste: 'alle', modus: 'titel', anzahl: 10, zeit: 30 }, phase: 'warten', i: 0, start: 0, runde: 0, lieder: [], verlauf: [], vermeiden: [], spieler: {} };
+      const r = { fassung: 1, code, host: b.id, offen: b.offen === true, einst: { liste: 'beruehmt', modus: 'titel', anzahl: 10, zeit: 30 }, phase: 'warten', i: 0, start: 0, runde: 0, lieder: [], verlauf: [], vermeiden: [], spieler: {} };
       await aktion(r, b, jetzt, env, request.url);
       const w = await db.prepare('INSERT OR IGNORE INTO lieder_raeume VALUES (?, ?, 0, ?, ?, ?)').bind(code, JSON.stringify(r), r.offen ? 1 : 0, jetzt, infoVon(r, jetzt)).run();
-      if (w.meta.changes) return json(sicht(r, b.id, jetzt));
+      if (w.meta.changes) { await anwesend(code); return json(sicht(r, b.id, jetzt)); }
     }
     return json({ fehler: 'belegt' }, 503);
   }
   const code = String(b.code || '').toUpperCase();
   if (!/^[A-Z]{4}$/.test(code)) return json({ fehler: 'eingabe' }, 400);
-  // Zwei Handys schreiben gleichzeitig: nur speichern, wenn niemand dazwischenkam, sonst neu lesen
-  for (let versuch = 0; versuch < 8; versuch++) {
+  // Was gerade im Feld steht (wird nur gewertet, wenn die Zeit abläuft, bevor man abschickt)
+  if (b.was === 'entwurf') {
+    if (!Number.isInteger(b.runde) || !Number.isInteger(b.i)) return json({ fehler: 'eingabe' }, 400);
+    const e = JSON.stringify({ runde: b.runde, i: b.i, t: String(b.t || '').trim().slice(0, 80), k: String(b.k || '').trim().slice(0, 80) });
+    await db.prepare('INSERT INTO lieder_da (code, id, zuletzt, entwurf) VALUES (?, ?, ?, ?) ON CONFLICT (code, id) DO UPDATE SET zuletzt = excluded.zuletzt, entwurf = excluded.entwurf').bind(code, b.id, jetzt, e).run();
+    return json({ ok: true });
+  }
+  // Mehrere Handys schreiben gleichzeitig (z. B. alle tippen kurz vor Schluss):
+  // nur speichern, wenn niemand dazwischenkam, sonst kurz warten und neu lesen
+  for (let versuch = 0; versuch < 40; versuch++) {
     const z = await db.prepare('SELECT stand, v FROM lieder_raeume WHERE code = ?').bind(code).first();
     if (!z) return json({ fehler: 'kein_raum' }, 404);
     const r = JSON.parse(z.stand);
-    const vorher = r.spieler[b.id]?.zuletzt;
+    const { results: da } = await db.prepare('SELECT id, zuletzt, entwurf FROM lieder_da WHERE code = ?').bind(code).all();
+    const zeiten = new Map(da.map((x) => [x.id, x.zuletzt]));
+    const entwuerfe = new Map(da.map((x) => [x.id, x.entwurf]));
+    for (const [id, x] of Object.entries(r.spieler)) {
+      x.zuletzt = Math.max(x.zuletzt || 0, zeiten.get(id) || 0);
+      try { x.entwurf = entwuerfe.get(id) ? JSON.parse(entwuerfe.get(id)) : null; } catch { x.entwurf = null; }
+    }
+    const vorher = ohneZeit(r);
     const ergebnis = await aktion(r, b, jetzt, env, request.url);
     if (ergebnis.fehler) return json({ fehler: ergebnis.fehler }, 409);
-    // Reine Abfragen nur gelegentlich speichern (sonst bei jedem Abfragen ein Schreibvorgang)
-    const s = r.spieler[b.id];
-    let unveraendert = false;
-    if (s && vorher && jetzt - vorher < 4000) { s.zuletzt = vorher; unveraendert = JSON.stringify(r) === z.stand; s.zuletzt = jetzt; }
-    if (unveraendert) return json({ ...sicht(r, b.id, jetzt), ...ergebnis.extra });
+    if (r.spieler[b.id] && jetzt - (zeiten.get(b.id) || 0) > ANWESEND_SCHREIBEN_MS) await anwesend(code);
+    if (ohneZeit(r) === vorher) return json({ ...sicht(r, b.id, jetzt), ...ergebnis.extra });
     const w = await db.prepare('UPDATE lieder_raeume SET stand = ?, v = v + 1, offen = ?, aktiv = ?, info = ? WHERE code = ? AND v = ?')
-      .bind(JSON.stringify(r), r.offen ? 1 : 0, jetzt, infoVon(r, jetzt), code, z.v).run();
+      .bind(speicherText(r), r.offen ? 1 : 0, jetzt, infoVon(r, jetzt), code, z.v).run();
     if (w.meta.changes) return json({ ...sicht(r, b.id, jetzt), ...ergebnis.extra });
+    await warte(10 + Math.random() * 40 + versuch * 5);
   }
   return json({ fehler: 'belegt' }, 503);
 }

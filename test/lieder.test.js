@@ -77,3 +77,53 @@ test('Unbekannter Raum, fremde Herkunft', async () => {
   const r = await liederWeiche(new Request('https://lieder.leifps.de/api/lieder', { method: 'POST', headers: { origin: 'https://boese.de' }, body: '{}' }), env, t);
   assert.equal(r.status, 403);
 });
+
+test('20 Spieler gleichzeitig: alle Tipps kommen an, Anwesenheit ohne Raum-Schreiben', async () => {
+  const ids = Array.from({ length: 20 }, (_, i) => 'spieler' + String(i).padStart(3, '0'));
+  const [, a] = await ruf({ was: 'neu', id: ids[0], name: 'S0' });
+  const code = a.code;
+  await Promise.all(ids.slice(1).map((id, i) => ruf({ was: 'mit', code, id, name: 'S' + (i + 1) })));
+  let [, d] = await ruf({ was: 'stand', code, id: ids[0] });
+  assert.equal(d.spieler.length, 20);
+  await ruf({ was: 'einstellen', code, id: ids[0], einst: { liste: 'weihnachten', anzahl: 5 } });
+  [, d] = await ruf({ was: 'vorschlag', code, id: ids[0] });
+  const pool = d.kandidaten.map((k) => ({ h: k.h, ton: 'https://audio-ssl.itunes.apple.com/' + k.h + '.m4a' }));
+  await ruf({ was: 'start', code, id: ids[0], pool });
+  t += VORLAUF_MS;
+  const v0 = (await env.DB.prepare('SELECT v FROM lieder_raeume WHERE code = ?').bind(code).first()).v;
+  await ruf({ was: 'stand', code, id: ids[3] });
+  t += 500; await ruf({ was: 'stand', code, id: ids[3] }); await ruf({ was: 'stand', code, id: ids[3] });
+  const v1 = (await env.DB.prepare('SELECT v FROM lieder_raeume WHERE code = ?').bind(code).first()).v;
+  assert.ok(v1 - v0 <= 1, 'reines Abfragen speichert den Raum nicht jedes Mal');
+  const antworten = await Promise.all(ids.map((id) => ruf({ was: 'tipp', code, id, i: 0, t: 'Last Christmas', k: '' })));
+  assert.ok(antworten.every(([st]) => st === 200));
+  [, d] = await ruf({ was: 'stand', code, id: ids[0] });
+  assert.equal(d.phase, 'loesung');
+  assert.equal(d.spieler.filter((s) => s.dran).length, 20);
+  const raeume = await (await liederWeiche(new Request('https://x/api/lieder/raeume'), env, t)).json();
+  assert.ok(raeume.every((r) => r.code !== code), 'privater Raum steht nicht in der Liste');
+});
+
+test('Nicht abgeschickt: was beim Ablauf im Feld steht, zählt', async () => {
+  const [, a] = await ruf({ was: 'neu', id: 'eeeeeeee', name: 'E' });
+  const code = a.code;
+  await ruf({ was: 'mit', code, id: 'ffffffff', name: 'F' });
+  await ruf({ was: 'einstellen', code, id: 'eeeeeeee', einst: { liste: 'weihnachten', anzahl: 5, zeit: 20 } });
+  let [, d] = await ruf({ was: 'vorschlag', code, id: 'eeeeeeee' });
+  await ruf({ was: 'start', code, id: 'eeeeeeee', pool: d.kandidaten.map((k) => ({ h: k.h, ton: 'https://audio-ssl.itunes.apple.com/' + k.h + '.m4a' })) });
+  t += VORLAUF_MS;
+  [, d] = await ruf({ was: 'stand', code, id: 'eeeeeeee' });
+  const l = liste.find((x) => d.ton.includes(fingerabdruck(x.t, x.k)));
+  await ruf({ was: 'entwurf', code, id: 'eeeeeeee', runde: d.runde, i: 0, t: 'falsch', k: '' });
+  await ruf({ was: 'entwurf', code, id: 'eeeeeeee', runde: d.runde, i: 0, t: l.t, k: '' });
+  await ruf({ was: 'entwurf', code, id: 'ffffffff', runde: d.runde, i: 0, t: 'quatsch', k: '' });
+  [, d] = await ruf({ was: 'stand', code, id: 'ffffffff' });
+  assert.equal(d.phase, 'lied');
+  t += 20000; t += 10;
+  [, d] = await ruf({ was: 'stand', code, id: 'ffffffff' });
+  assert.equal(d.phase, 'loesung');
+  assert.equal(von(d, 'eeeeeeee').richtig.t, true); assert.equal(von(d, 'eeeeeeee').punkte, 100);
+  assert.equal(von(d, 'ffffffff').tipp.t, 'quatsch'); assert.equal(von(d, 'ffffffff').punkte, 0);
+  const z = await env.DB.prepare('SELECT stand FROM lieder_raeume WHERE code = ?').bind(code).first();
+  assert.ok(!z.stand.includes('entwurf'));
+});

@@ -1,3 +1,154 @@
+# beruehmt | Berühmte Lieder | Die größten Hits aller Zeiten, die wirklich jeder kennt | #e8b04a
+Bohemian Rhapsody|Queen
+We Will Rock You|Queen
+Don't Stop Me Now|Queen
+Another One Bites the Dust|Queen
+Billie Jean|Michael Jackson
+Thriller|Michael Jackson
+Beat It|Michael Jackson
+Smooth Criminal|Michael Jackson
+Hey Jude|The Beatles
+Let It Be|The Beatles
+Yesterday|The Beatles
+Here Comes the Sun|The Beatles
+Imagine|John Lennon
+Dancing Queen|ABBA
+Mamma Mia|ABBA
+Waterloo|ABBA
+(I Can't Get No) Satisfaction|The Rolling Stones|Satisfaction|Rolling Stones
+Hotel California|Eagles
+Stairway to Heaven|Led Zeppelin
+Smells Like Teen Spirit|Nirvana
+Sweet Child O' Mine|Guns N' Roses|Sweet Child of Mine
+Livin' on a Prayer|Bon Jovi|Living on a Prayer
+It's My Life|Bon Jovi
+Highway to Hell|AC/DC
+Thunderstruck|AC/DC
+Eye of the Tiger|Survivor
+The Final Countdown|Europe|Final Countdown
+Take on Me|a-ha
+Africa|Toto
+Don't Stop Believin'|Journey|Don't Stop Believing
+Never Gonna Give You Up|Rick Astley
+Sweet Dreams (Are Made of This)|Eurythmics|Sweet Dreams
+Every Breath You Take|The Police
+Girls Just Want to Have Fun|Cyndi Lauper
+Like a Prayer|Madonna
+I Wanna Dance with Somebody (Who Loves Me)|Whitney Houston|I Wanna Dance with Somebody
+I Will Always Love You|Whitney Houston
+My Heart Will Go On|Céline Dion||Celine Dion
+I Will Survive|Gloria Gaynor
+Stayin' Alive|Bee Gees|Staying Alive
+Y.M.C.A.|Village People|YMCA
+September|Earth, Wind & Fire|September|Earth Wind and Fire
+What a Wonderful World|Louis Armstrong
+Stand by Me|Ben E. King
+Respect|Aretha Franklin
+Jailhouse Rock|Elvis Presley
+Can't Help Falling in Love|Elvis Presley
+Johnny B. Goode|Chuck Berry|Johnny B Goode
+Three Little Birds|Bob Marley|Don't Worry About a Thing
+Wonderwall|Oasis
+Zombie|The Cranberries
+Losing My Religion|R.E.M.||REM
+Creep|Radiohead
+In the End|Linkin Park
+Numb|Linkin Park
+Seven Nation Army|The White Stripes
+Mr. Brightside|The Killers|Mr Brightside
+Viva la Vida|Coldplay
+Yellow|Coldplay
+...Baby One More Time|Britney Spears|Baby One More Time/Hit Me Baby One More Time
+Toxic|Britney Spears
+Wannabe|Spice Girls
+I Want It That Way|Backstreet Boys
+Barbie Girl|Aqua
+Blue (Da Ba Dee)|Eiffel 65|Blue/I'm Blue/Da Ba Dee
+What Is Love|Haddaway
+Macarena|Los Del Rio
+Mambo No. 5 (A Little Bit Of...)|Lou Bega|Mambo No 5/Mambo Number 5/Mambo Number Five
+Gangsta's Paradise|Coolio|Gangstas Paradise
+Lose Yourself|Eminem
+Without Me|Eminem
+In da Club|50 Cent|In the Club
+Hey Ya!|OutKast|Hey Ya
+Crazy in Love|Beyoncé|Crazy in Love|Beyonce
+Umbrella|Rihanna
+Poker Face|Lady Gaga
+Bad Romance|Lady Gaga
+I Gotta Feeling|Black Eyed Peas
+Hips Don't Lie|Shakira
+Waka Waka (This Time for Africa)|Shakira|Waka Waka
+Rolling in the Deep|Adele
+Someone Like You|Adele
+Hello|Adele
+Somebody That I Used to Know|Gotye
+Call Me Maybe|Carly Rae Jepsen
+Gangnam Style|PSY
+Happy|Pharrell Williams
+Get Lucky|Daft Punk
+Uptown Funk|Mark Ronson|Uptown Funk|Bruno Mars
+Shape of You|Ed Sheeran
+Perfect|Ed Sheeran
+Thinking Out Loud|Ed Sheeran
+Shake It Off|Taylor Swift
+Wake Me Up|Avicii
+Despacito|Luis Fonsi
+Radioactive|Imagine Dragons
+Believer|Imagine Dragons
+Counting Stars|OneRepublic
+See You Again|Wiz Khalifa
+Old Town Road|Lil Nas X
+bad guy|Billie Eilish|Bad Guy
+Dance Monkey|Tones and I
+Blinding Lights|The Weeknd
+Levitating|Dua Lipa
+As It Was|Harry Styles
+Flowers|Miley Cyrus
+Espresso|Sabrina Carpenter
+Last Christmas|Wham!
+All I Want for Christmas Is You|Mariah Carey|All I Want for Christmas
+Atemlos durch die Nacht|Helene Fischer|Atemlos
+99 Luftballons|Nena|Neunundneunzig Luftballons/99 Red Balloons
+Rock Me Amadeus|Falco
+Major Tom (Völlig losgelöst)|Peter Schilling|Major Tom/Völlig losgelöst
+Du hast|Rammstein
+Tage wie diese|Die Toten Hosen|An Tagen wie diesen|Toten Hosen
+Wind of Change|Scorpions
+Ein Kompliment|Sportfreunde Stiller
+Let It Go|Idina Menzel
+Hakuna Matata|Nathan Lane
+Ghostbusters|Ray Parker Jr.
+Smoke on the Water|Deep Purple
+Sweet Caroline|Neil Diamond
+Take Me Home, Country Roads|John Denver|Country Roads
+Rasputin|Boney M.||Boney M
+Daddy Cool|Boney M.||Boney M
+Livin' la Vida Loca|Ricky Martin|Living la Vida Loca
+Feliz Navidad|José Feliciano
+Careless Whisper|George Michael
+Wake Me Up Before You Go-Go|Wham!|Wake Me Up Before You Go Go
+Purple Rain|Prince
+Rocket Man|Elton John
+I'm Still Standing|Elton John
+Space Oddity|David Bowie
+Heroes|David Bowie
+Paint It Black|The Rolling Stones
+Another Brick in the Wall|Pink Floyd
+Enter Sandman|Metallica
+Nothing Else Matters|Metallica
+Californication|Red Hot Chili Peppers
+Boulevard of Broken Dreams|Green Day
+Chandelier|Sia
+Titanium|David Guetta|Titanium|Sia
+Party Rock Anthem|LMFAO
+TiK ToK|Kesha|Tik Tok
+Moves Like Jagger|Maroon 5
+Just the Way You Are|Bruno Mars
+Shallow|Lady Gaga
+Someone You Loved|Lewis Capaldi
+Señorita|Shawn Mendes|Senorita|Camila Cabello
+Havana|Camila Cabello
 # weihnachten | Weihnachten | Die Klassiker unterm Baum | #d6453d
 Last Christmas|Wham!
 All I Want for Christmas Is You|Mariah Carey|All I Want for Christmas

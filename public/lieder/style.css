@@ -183,6 +183,8 @@ h1 span{display:block;font-size:2.1rem;background:linear-gradient(90deg,var(--ak
 .pille.gut{background:#2ee6a633;color:var(--gut)}
 .pille.halb{background:#ffc94d2b;color:var(--gold)}
 .pille.schlecht{background:#ff5c7a2b;color:var(--schlecht)}
+.pille.gleich{background:#ffffff14;color:var(--blass)}
+.bewegung{display:flex!important;align-items:center;gap:6px;margin-top:3px;min-height:1.2em}
 .pille.serie{background:linear-gradient(90deg,#ff8a3d,#ff3d77);color:#fff;animation:plopp .5s .6s var(--feder) both}
 .zeile.richtig{background:linear-gradient(90deg,#2ee6a62a,var(--glas))}
 .saeule{position:absolute;left:0;top:0;bottom:0;opacity:.2;transition:width 1s cubic-bezier(.3,1,.4,1)}
@@ -215,5 +217,15 @@ h1 span{display:block;font-size:2.1rem;background:linear-gradient(90deg,var(--ak
 .verlauf span{color:var(--blass)}
 .konfetti{position:fixed;top:-16px;width:9px;height:15px;border-radius:2px;pointer-events:none;z-index:8;animation:fallen ease-in forwards}
 @keyframes fallen{to{transform:translate(var(--x),108dvh) rotate(var(--r))}}
+
+/* Viele Mitspieler: alles etwas kompakter */
+.viele .zeile{padding:7px 11px;gap:9px;border-radius:14px}
+.viele .zeile .avatar{width:30px;height:30px;font-size:.85rem}
+.viele .liste{gap:6px}
+.viele .koepfe{gap:8px}
+.viele .kopf .avatar{width:30px;height:30px;font-size:.85rem}
+.viele .kopf span{max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viele .spielergitter{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+.viele .plattenteller{width:190px;height:190px}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
