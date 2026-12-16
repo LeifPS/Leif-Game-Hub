@@ -255,9 +255,20 @@ function lobby(d, binHost, frisch) {
     const t = $('beitrittText');
     if (t.dataset.c !== d.code) {
       t.dataset.c = d.code;
-      t.replaceChildren('Geht auf ', el('b', '', location.host + '/' + d.code), ' oder auf ', el('b', '', location.host), ' und gebt den Code ein');
+      t.replaceChildren('QR-Code scannen oder auf ', el('b', '', location.host), ' den Code eingeben');
     }
-  } else if ($('beitrittText').dataset.c) { delete $('beitrittText').dataset.c; $('beitrittText').textContent = 'Code eintippen oder Link schicken'; }
+  }
+  // QR-Code mit dem Raumlink: Handy-Kamera drauf halten und man ist im Raum
+  const qrZeigen = d.beamer && binHost && typeof qrcode === 'function';
+  $('qr').hidden = !qrZeigen;
+  if (qrZeigen && $('qr').dataset.c !== d.code) {
+    $('qr').dataset.c = d.code;
+    const q = qrcode(0, 'M');
+    q.addData(raumLink());
+    q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  }
+  if (!(d.beamer && binHost) && $('beitrittText').dataset.c) { delete $('beitrittText').dataset.c; $('beitrittText').textContent = 'Code eintippen oder Link schicken'; }
   if (!laedt) $('startKnopf').textContent = d.beamer ? (da.length ? `Runde starten (${da.length} dabei)` : 'Warte auf Mitspieler') : da.length < 2 ? 'Runde starten (auch allein)' : 'Runde starten';
   if (!laedt) $('startKnopf').disabled = d.beamer && !da.length;
 }

@@ -54,7 +54,10 @@
 
 <!-- Raum -->
 <section id="lobby" hidden>
-  <div class="code-gross" id="codeGross"></div>
+  <div class="beitritt-kopf">
+    <div class="qr" id="qr" hidden></div>
+    <div><div class="code-gross" id="codeGross"></div></div>
+  </div>
   <p class="unter" id="beitrittText">Code eintippen oder Link schicken</p>
   <div class="zwei eng">
     <button class="zweit" id="teilen">Link schicken</button>
@@ -153,6 +156,7 @@
 
 <div id="meldung" class="meldung" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
+<script src="/lieder/qrcode.js"></script>
 <script src="/lieder/app.js"></script>
 </body>
 </html>

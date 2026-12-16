@@ -247,7 +247,7 @@ Spiele können Zusatzinhalte anbieten, die man mit Hexis (dem Guthaben des Hubs)
 
 Musik-Ratespiel für mehrere Handys unter `https://lieder.leifps.de` (auch `hub.leifps.de/lieder/`; `game.leifps.de`, `/raten` und `/all` leiten dorthin weiter). Oberfläche in `public/lieder/` (`index.html`, `style.css`, `app.js`), Server in `src/lieder.js` (`/api/lieder`, Tabelle `lieder_raeume` in D1), Tests in `test/lieder.test.js`.
 
-- Leinwand-Modus ("An der Tafel hosten"): das Gerät am Beamer ist Gastgeber, spielt als einziges den Ton, zeigt Code, Abgaben, Auflösung und Top 10, spielt aber nicht mit. Die Handys zeigen nur Eingabe und das eigene Ergebnis.
+- Leinwand-Modus ("An der Tafel hosten"): das Gerät am Beamer ist Gastgeber, spielt als einziges den Ton, zeigt Code mit QR-Code (`public/lieder/qrcode.js`, qrcode-generator 1.4.4 von Kazuhiko Arase, MIT), Abgaben, Auflösung und Top 10, spielt aber nicht mit. Die Handys zeigen nur Eingabe und das eigene Ergebnis.
 - Bis zu 40 Spieler pro Raum. Anwesenheit und angefangene Tipps liegen in einer eigenen Tabelle (`lieder_da`), damit ständiges Nachfragen den Raum nicht blockiert; gespeichert wird der Raum nur, wenn sich am Spiel etwas ändert.
 - Was beim Ablauf der Zeit im Feld steht, zählt auch ohne Abschicken (ohne Schnelligkeitspunkte).
 - Zwischenstand zeigt, wer wie viele Plätze gestiegen oder gefallen ist.
