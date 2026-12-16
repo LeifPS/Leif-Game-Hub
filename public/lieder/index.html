@@ -15,6 +15,7 @@
 <header id="leiste" hidden>
   <button class="chip" id="codeChip" title="Raumcode"></button>
   <span class="leer"></span>
+  <button class="chip" id="vollbild" hidden>Vollbild</button>
   <button class="chip" id="tonKnopf">Ton an</button>
   <button class="chip" id="gehen">Verlassen</button>
 </header>
@@ -45,6 +46,8 @@
     </form>
   </div>
 
+  <button class="zweit tafel-knopf" id="leinwandKnopf"><strong>An der Tafel hosten</strong><small>Für Klassen und Gruppen in einem Raum: Ton und Rangliste laufen auf dem Beamer, alle anderen tippen nur auf dem Handy.</small></button>
+
   <h3 class="abschnitt">Offene Räume</h3>
   <div id="raeume" class="raeume"></div>
 </section>
@@ -52,7 +55,7 @@
 <!-- Raum -->
 <section id="lobby" hidden>
   <div class="code-gross" id="codeGross"></div>
-  <p class="unter">Code eintippen oder Link schicken</p>
+  <p class="unter" id="beitrittText">Code eintippen oder Link schicken</p>
   <div class="zwei eng">
     <button class="zweit" id="teilen">Link schicken</button>
     <button class="zweit" id="kopieren">Code kopieren</button>
@@ -91,6 +94,7 @@
 <section id="lied" hidden>
   <div class="fortschritt" id="fortschritt"></div>
   <p class="unter" id="liedKopf"></p>
+  <p class="tafel-hinweis" id="tafelHinweis" hidden>Hör zur Tafel</p>
   <div class="plattenteller">
     <svg viewBox="0 0 200 200" class="ring"><circle cx="100" cy="100" r="94"/><circle id="ring" cx="100" cy="100" r="94" pathLength="1000"/></svg>
     <div class="platte" id="platte"><div class="etikett"></div></div>
@@ -108,15 +112,18 @@
     <strong id="meinTipp"></strong>
     <p class="unter" id="wartetAuf"></p>
   </div>
+  <p class="abgabe-zahl" id="abgabeZahl" hidden></p>
   <div class="koepfe" id="koepfe"></div>
   <button class="zweit klein" id="tonFrei" hidden>Ton einschalten</button>
 </section>
 
 <!-- Auflösung -->
 <section id="loesung" hidden>
+  <div id="meinErgebnis" class="mein-ergebnis" hidden></div>
   <div class="cover-rahmen"><img id="cover" alt=""></div>
   <h2 id="lTitel"></h2>
   <p class="kuenstler" id="lKuenstler"></p>
+  <p class="statistik" id="statistik"></p>
   <div id="tipps" class="liste"></div>
 </section>
 

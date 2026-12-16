@@ -229,4 +229,47 @@ h1 span{display:block;font-size:2.1rem;background:linear-gradient(90deg,var(--ak
 .viele .spielergitter{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
 .viele .plattenteller{width:190px;height:190px}
 
+/* Tafel-Knopf auf der Startseite */
+.tafel-knopf{width:100%;margin-top:10px;text-align:left;display:grid;gap:3px;padding:14px 16px}
+.tafel-knopf strong{font-size:1.05rem}
+.tafel-knopf small{font:500 .85rem/1.35 Inter,sans-serif;color:var(--blass)}
+.tafel-hinweis{text-align:center;font-family:Fredoka;font-size:1.2rem;color:var(--gold);margin-top:4px;animation:blinken 2s ease-in-out infinite}
+.abgabe-zahl{text-align:center;font-family:Fredoka;font-size:1.3rem;margin-top:14px}
+.statistik{text-align:center;color:var(--gold);font-weight:600;margin-top:6px}
+.mein-ergebnis{text-align:center;border-radius:var(--rund);padding:18px;margin-bottom:14px;animation:plopp .5s var(--feder) both;border:1px solid var(--rand)}
+.mein-ergebnis.gut{background:linear-gradient(135deg,#2ee6a64d,#2ee6a614)}
+.mein-ergebnis.schlecht{background:linear-gradient(135deg,#ff5c7a40,#ff5c7a10)}
+.mein-ergebnis strong{display:block;font-family:Fredoka;font-size:2rem}
+.mein-ergebnis span{color:var(--blass)}
+
+/* Leinwand (Beamer an der Tafel): breit und groß, aus der Ferne lesbar */
+.leinwand main,.leinwand header{max-width:1200px}
+.leinwand main{padding-left:40px;padding-right:40px}
+.leinwand .unten{max-width:1200px}
+.leinwand .code-gross span{width:120px;height:140px;font-size:5.5rem;border-radius:26px}
+.leinwand #beitrittText{font-size:1.6rem;color:var(--text);margin-top:8px}
+.leinwand #beitrittText b{color:var(--gold);font-family:Fredoka}
+.leinwand .listen{grid-template-columns:repeat(4,1fr)}
+.leinwand .spielergitter{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.leinwand .spieler{font-size:1.05rem}
+.leinwand .spieler .avatar{width:54px;height:54px;font-size:1.5rem}
+.leinwand .plattenteller{width:380px;height:380px}
+.leinwand .zeit{font-size:4rem}
+.leinwand #liedKopf,.leinwand .unter{font-size:1.25rem}
+.leinwand h2{font-size:3.2rem}
+.leinwand .kuenstler{font-size:1.8rem}
+.leinwand .statistik{font-size:1.6rem}
+.leinwand .cover-rahmen{width:300px;height:300px}
+.leinwand .abgabe-zahl{font-size:2.2rem}
+.leinwand .koepfe .avatar{width:52px;height:52px;font-size:1.4rem}
+.leinwand .kopf{font-size:1rem}
+.leinwand .liste{grid-template-columns:1fr 1fr;gap:10px 16px}
+.leinwand .zeile{font-size:1.15rem}
+.leinwand #rangliste,.leinwand #endstand{grid-template-columns:1fr}
+.leinwand #rangliste .zeile{font-size:1.4rem;padding:12px 18px}
+.leinwand #rangliste .avatar{width:46px;height:46px}
+.leinwand .cd{font-size:16rem}
+.leinwand .podest{height:330px}
+.leinwand .verlauf{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}

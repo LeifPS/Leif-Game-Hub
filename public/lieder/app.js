@@ -102,6 +102,7 @@ async function takt() {
 function zeigeStart() {
   code = ''; stand = null; marke = '';
   $('leiste').hidden = true;
+  document.body.classList.remove('leinwand', 'viele');
   zeigeNur('start');
   akzent('#7c6cf0');
   $('coverHg').classList.remove('an');
@@ -167,6 +168,10 @@ function zeige(d) {
   const binHost = d.host === id;
   $('leiste').hidden = false;
   document.body.classList.toggle('viele', d.spieler.length > 8);
+  const leinwand = d.beamer && d.host === id;
+  document.body.classList.toggle('leinwand', leinwand);
+  $('vollbild').hidden = !leinwand || !document.documentElement.requestFullscreen;
+  $('tonKnopf').hidden = d.beamer && !leinwand;
   $('codeChip').textContent = d.code;
   akzent(listeVon(d.einst.liste).farbe);
   zeigeNur({ warten: 'lobby', countdown: 'countdown' }[d.phase] || d.phase);
@@ -191,7 +196,7 @@ function zeige(d) {
     const ichR = d.spieler.find((s) => s.id === id);
     const meinPlatz = ichR ? 1 + d.spieler.filter((x) => x.punkte > ichR.punkte).length : 0;
     $('rangKopf').textContent = `Nach Lied ${d.i + 1} von ${d.anzahl}` + (meinPlatz ? `, du bist auf Platz ${meinPlatz} von ${d.spieler.length}` : '');
-    rangliste($('rangliste'), d.spieler, true);
+    rangliste($('rangliste'), d.spieler, true, d.beamer && d.host === id ? 10 : 0);
     $('rangBalken').animate([{ width: '0%' }, { width: '100%' }], { duration: d.rest, fill: 'forwards' });
   }
   if (d.phase === 'ende') ende(d, binHost, frisch);
@@ -245,8 +250,16 @@ function lobby(d, binHost, frisch) {
   }
   $('startKnopf').hidden = !binHost;
   $('wartetHost').hidden = binHost;
-  $('wartetHost').textContent = `Warte, bis ${d.spieler.find((s) => s.id === d.host)?.name || 'der Gastgeber'} die Runde startet.`;
-  if (!laedt) $('startKnopf').textContent = da.length < 2 ? 'Runde starten (auch allein)' : 'Runde starten';
+  $('wartetHost').textContent = d.beamer ? 'Gleich geht es an der Tafel los.' : `Warte, bis ${d.spieler.find((s) => s.id === d.host)?.name || 'der Gastgeber'} die Runde startet.`;
+  if (d.beamer && binHost) {
+    const t = $('beitrittText');
+    if (t.dataset.c !== d.code) {
+      t.dataset.c = d.code;
+      t.replaceChildren('Geht auf ', el('b', '', location.host + '/' + d.code), ' oder auf ', el('b', '', location.host), ' und gebt den Code ein');
+    }
+  } else if ($('beitrittText').dataset.c) { delete $('beitrittText').dataset.c; $('beitrittText').textContent = 'Code eintippen oder Link schicken'; }
+  if (!laedt) $('startKnopf').textContent = d.beamer ? (da.length ? `Runde starten (${da.length} dabei)` : 'Warte auf Mitspieler') : da.length < 2 ? 'Runde starten (auch allein)' : 'Runde starten';
+  if (!laedt) $('startKnopf').disabled = d.beamer && !da.length;
 }
 async function einstellen(e) {
   try { zeige(await sende('einstellen', { einst: e })); } catch { melde('Das hat nicht geklappt.'); }
@@ -262,9 +275,14 @@ function lied(d, ich, frisch) {
     $('tippT').enterKeyHint = m === 'beides' ? 'next' : 'send';
     if (matchMedia('(pointer:fine)').matches) setTimeout(() => (m === 'kuenstler' ? $('tippK') : $('tippT')).focus(), 300);
   }
-  $('tippForm').hidden = ich.dran;
-  $('abgegeben').hidden = !ich.dran;
-  $('meinTipp').textContent = tippText(ich.tipp.t, ich.tipp.k);
+  // Auf der Leinwand wird nicht getippt, sie zeigt nur, wie viele schon abgegeben haben
+  $('tippForm').hidden = !ich || ich.dran;
+  $('abgegeben').hidden = !ich || !ich.dran;
+  if (ich) $('meinTipp').textContent = tippText(ich.tipp.t, ich.tipp.k);
+  $('tafelHinweis').hidden = !(d.beamer && ich);
+  const da = d.spieler.filter((s) => s.da);
+  $('abgabeZahl').hidden = !!ich;
+  $('abgabeZahl').textContent = `${da.filter((s) => s.dran).length} von ${da.length} haben abgegeben`;
   const fehlt = d.spieler.filter((s) => s.da && !s.dran);
   $('wartetAuf').textContent = !fehlt.length ? '' : fehlt.length > 3 ? `Warte auf ${fehlt.length} Mitspieler` : 'Warte auf ' + fehlt.map((s) => s.name).join(', ');
   const km = JSON.stringify(d.spieler.map((s) => [s.id, s.dran, s.da]));
@@ -288,6 +306,18 @@ function loesung(d) {
   $('lTitel').textContent = d.loesung.t;
   $('lKuenstler').textContent = d.loesung.k;
   const m = d.einst.modus;
+  const mit = d.spieler.filter((s) => s.da || s.dran);
+  const richtig = mit.filter((s) => s.treffer - s.bonus > 0).length;
+  $('statistik').textContent = mit.length > 1 ? `${richtig} von ${mit.length} lagen richtig` : '';
+  // Im Leinwand-Raum sieht jeder auf dem Handy zuerst sein eigenes Ergebnis
+  const ich = d.spieler.find((s) => s.id === id);
+  $('meinErgebnis').hidden = !(d.beamer && ich);
+  if (d.beamer && ich) {
+    const gut = ich.treffer > 0;
+    $('meinErgebnis').className = 'mein-ergebnis ' + (gut ? 'gut' : 'schlecht');
+    const platz = 1 + d.spieler.filter((x) => x.punkte > ich.punkte).length;
+    $('meinErgebnis').replaceChildren(el('strong', '', gut ? 'Richtig, +' + ich.treffer : ich.dran ? 'Leider falsch' : 'Zu spät'), el('span', '', `Platz ${platz} von ${d.spieler.length}, ${ich.punkte} Punkte`));
+  }
   const sortiert = [...d.spieler].filter((s) => s.da || s.dran).sort((a, b) => b.treffer - a.treffer);
   $('tipps').replaceChildren(...sortiert.map((s, i) => {
     const z = el('div', 'zeile' + (s.id === id ? ' ich' : '') + (s.treffer ? ' richtig' : ''));
@@ -309,10 +339,14 @@ function loesung(d) {
 }
 
 // Rangliste: startet in der Reihenfolge vor dem Lied, zeigt die alten Plätze und schiebt sich dann auf die neuen
-function rangliste(box, spieler, schieben) {
+function rangliste(box, spieler, schieben, max = 0) {
   const alt = (s) => s.punkte - s.treffer;
-  const vorher = [...spieler].sort((a, b) => alt(b) - alt(a));
-  const jetzt = [...spieler].sort((a, b) => b.punkte - a.punkte);
+  let vorher = [...spieler].sort((a, b) => alt(b) - alt(a));
+  let jetzt = [...spieler].sort((a, b) => b.punkte - a.punkte);
+  if (max && jetzt.length > max) {
+    const oben = new Set(jetzt.slice(0, max).map((s) => s.id));
+    jetzt = jetzt.filter((s) => oben.has(s.id)); vorher = vorher.filter((s) => oben.has(s.id));
+  }
   const spitze = Math.max(1, jetzt[0]?.punkte || 0);
   const platzAlt = (s) => 1 + spieler.filter((x) => alt(x) > alt(s)).length;
   const platzNeu = (s) => 1 + spieler.filter((x) => x.punkte > s.punkte).length;
@@ -439,10 +473,10 @@ function tonFreischalten() {
   audio.play().catch(() => {});
 }
 function ton(d) {
-  const spielen = d.ton && (d.phase === 'lied' || d.phase === 'loesung');
+  const spielen = d.ton && (d.phase === 'lied' || d.phase === 'loesung') && (!d.beamer || d.host === id);
   $('platte').classList.toggle('laeuft', d.phase === 'lied');
   document.querySelector('.eq.breit').classList.toggle('still', d.phase !== 'lied');
-  if (d.naechster && vorladen.dataset.url !== d.naechster) { vorladen.dataset.url = d.naechster; vorladen.src = d.naechster; }
+  if (d.naechster && (!d.beamer || d.host === id) && vorladen.dataset.url !== d.naechster) { vorladen.dataset.url = d.naechster; vorladen.src = d.naechster; }
   if (!spielen) { audio.pause(); return; }
   audio.muted = tonAus;
   audio.loop = d.einst.zeit > 30;
@@ -532,6 +566,14 @@ async function rundeStarten() {
 /* ---------- Bedienung ---------- */
 $('name').value = profil.name;
 $('name').oninput = () => { profil.name = $('name').value.trim(); speicher.setz('name', profil.name); profilZeichnen(); };
+$('leinwandKnopf').onclick = async () => {
+  tonFreischalten();
+  $('leinwandKnopf').disabled = true;
+  try { code = ''; const d = await sende('neu', { beamer: true, offen: false, gehoert: gehoert.slice(-600) }); code = d.code; zeige(d); adresse(); }
+  catch { melde('Der Raum ließ sich nicht erstellen.'); }
+  $('leinwandKnopf').disabled = false;
+};
+$('vollbild').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 $('erstellen').onclick = async () => {
   if (!nameDa()) return;
   $('erstellen').disabled = true;

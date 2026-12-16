@@ -142,3 +142,28 @@ test('Beides-Modus: nur Künstler abgeben zählt', async () => {
   assert.deepEqual(von(d, 'gggggggg').richtig, { t: false, k: true });
   assert.ok(von(d, 'gggggggg').punkte >= 100);
 });
+
+test('Leinwand-Modus: Gastgeber spielt nicht mit, bleibt Gastgeber, steuert die Runde', async () => {
+  const [, a] = await ruf({ was: 'neu', id: 'tafel000', beamer: true, offen: true });
+  const code = a.code;
+  assert.equal(a.beamer, true); assert.equal(a.spieler.length, 0);
+  await ruf({ was: 'mit', code, id: 'kind0001', name: 'K1' });
+  await ruf({ was: 'mit', code, id: 'kind0002', name: 'K2' });
+  let [st, d] = await ruf({ was: 'stand', code, id: 'tafel000' });
+  assert.equal(st, 200); assert.equal(d.spieler.length, 2); assert.equal(d.host, 'tafel000');
+  [, d] = await ruf({ was: 'einstellen', code, id: 'kind0001', einst: { anzahl: 5 } });
+  assert.equal(d.einst.anzahl, 10);
+  await ruf({ was: 'einstellen', code, id: 'tafel000', einst: { liste: 'weihnachten', anzahl: 5 } });
+  [, d] = await ruf({ was: 'vorschlag', code, id: 'tafel000' });
+  [, d] = await ruf({ was: 'start', code, id: 'tafel000', pool: d.kandidaten.map((k) => ({ h: k.h, ton: 'https://audio-ssl.itunes.apple.com/' + k.h + '.m4a' })) });
+  assert.equal(d.phase, 'countdown');
+  t += VORLAUF_MS;
+  [st, d] = await ruf({ was: 'tipp', code, id: 'tafel000', i: 0, t: 'x' });
+  assert.equal(st, 200); assert.equal(d.spieler.length, 2);
+  await ruf({ was: 'tipp', code, id: 'kind0001', i: 0, t: 'x' });
+  [, d] = await ruf({ was: 'tipp', code, id: 'kind0002', i: 0, t: 'y' });
+  assert.equal(d.phase, 'loesung');
+  t += 60000;
+  [, d] = await ruf({ was: 'stand', code, id: 'kind0001' });
+  assert.equal(d.host, 'tafel000');
+});

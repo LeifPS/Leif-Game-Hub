@@ -7,7 +7,7 @@ export const LOESUNG_MS = 8000;
 export const RANG_MS = 6000;
 const WEG_MS = 15000;          // wer so lange nicht fragt, zählt beim Warten nicht mehr mit
 const RAUS_MS = 120000;        // danach fliegt man aus der Spielerliste
-const MAX_SPIELER = 30;
+const MAX_SPIELER = 40;
 const BUCHSTABEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MODI = ['titel', 'kuenstler', 'beides'];
 const ANZAHLEN = [5, 10, 15, 20];
@@ -118,7 +118,7 @@ function sicht(r, ich, jetzt) {
   const offen = ['loesung', 'rang', 'ende'].includes(r.phase);
   const d = DAUER(r)[r.phase] || 0;
   return {
-    code: r.code, offen: r.offen, host: r.host, einst: r.einst, ich,
+    code: r.code, offen: r.offen, host: r.host, beamer: !!r.beamer, einst: r.einst, ich,
     phase: r.phase, i: r.i, anzahl: r.lieder.length, runde: r.runde,
     rest: d ? Math.max(0, r.start + d - jetzt) : 0, dauer: d,
     ton: ['lied', 'loesung', 'rang'].includes(r.phase) ? l.ton : null,
@@ -181,24 +181,26 @@ const istHost = (r, b) => r.host === b.id;
 async function aktion(r, b, jetzt, env, url) {
   for (const [id, x] of Object.entries(r.spieler)) if (jetzt - x.zuletzt > RAUS_MS && id !== b.id) delete r.spieler[id];
   let s = r.spieler[b.id];
-  if (b.was === 'mit' || b.was === 'neu') {
+  // Leinwand-Modus (z. B. Klasse mit Beamer): der Gastgeber ist das Gerät an der Tafel, spielt Ton, spielt aber nicht mit
+  const leinwand = r.beamer && b.id === r.host;
+  if ((b.was === 'mit' || b.was === 'neu') && !leinwand) {
     if (!s) {
       if (Object.keys(r.spieler).length >= MAX_SPIELER) return { fehler: 'voll' };
       s = r.spieler[b.id] = neuerSpieler(r, b, jetzt);
     }
     farbeForm(s, b); gehoert(r, b);
   }
-  if (!s) return { fehler: 'unbekannt' };
-  s.zuletzt = jetzt;
-  // Gastgeber weg? Der nächste Anwesende übernimmt
-  if (!r.spieler[r.host] || !aktiv(r.spieler[r.host], jetzt)) {
+  if (!s && !leinwand) return { fehler: 'unbekannt' };
+  if (s) s.zuletzt = jetzt;
+  // Gastgeber weg? Der nächste Anwesende übernimmt (nicht im Leinwand-Modus: dort bleibt die Leinwand Gastgeber)
+  if (!r.beamer && (!r.spieler[r.host] || !aktiv(r.spieler[r.host], jetzt))) {
     const nf = Object.entries(r.spieler).find(([, x]) => aktiv(x, jetzt));
     if (nf) r.host = nf[0];
   }
   weiter(r, jetzt);
   const ruhig = r.phase === 'warten' || r.phase === 'ende';
 
-  if (b.was === 'gehen') { delete r.spieler[b.id]; if (r.host === b.id) r.host = Object.keys(r.spieler)[0] || ''; return {}; }
+  if (b.was === 'gehen') { delete r.spieler[b.id]; if (r.host === b.id) { r.beamer = false; r.host = Object.keys(r.spieler)[0] || ''; } return {}; }
   if (b.was === 'einstellen' && istHost(r, b) && ruhig) {
     const e = b.einst || {};
     if (typeof e.liste === 'string' && /^[a-z0-9-]{1,30}$/.test(e.liste)) r.einst.liste = e.liste;
@@ -242,7 +244,7 @@ async function aktion(r, b, jetzt, env, url) {
     neuesLied(r);
     r.phase = 'countdown'; r.i = 0; r.start = jetzt; r.runde++;
   }
-  if (b.was === 'tipp' && r.phase === 'lied' && b.i === r.i && !s.dran) {
+  if (b.was === 'tipp' && s && r.phase === 'lied' && b.i === r.i && !s.dran) {
     const t = String(b.t || '').trim().slice(0, 80), k = String(b.k || '').trim().slice(0, 80);
     if (!hatInhalt(r.einst.modus, t, k)) return {};
     bewerte(r, s, t, k, jetzt - r.start);
@@ -254,7 +256,7 @@ async function aktion(r, b, jetzt, env, url) {
 }
 
 const infoVon = (r, jetzt) => JSON.stringify({
-  host: r.spieler[r.host]?.name || '', liste: r.einst.liste, spieler: Object.values(r.spieler).filter((s) => aktiv(s, jetzt)).length, phase: r.phase,
+  host: r.beamer ? 'Leinwand' : r.spieler[r.host]?.name || '', beamer: !!r.beamer, liste: r.einst.liste, spieler: Object.values(r.spieler).filter((s) => aktiv(s, jetzt)).length, phase: r.phase,
 });
 // Spielstand ohne Anwesenheitszeiten: nur wenn sich der ändert, wird der Raum neu gespeichert
 const ohneZeit = (r) => JSON.stringify(r, (k, v) => (k === 'zuletzt' || k === 'entwurf' ? undefined : v));
@@ -304,7 +306,7 @@ export async function liederWeiche(request, env, jetzt = Date.now()) {
     await db.prepare('DELETE FROM lieder_da WHERE zuletzt < ?').bind(alt).run();
     for (let versuch = 0; versuch < 20; versuch++) {
       const code = Array.from({ length: 4 }, () => BUCHSTABEN[Math.floor(Math.random() * BUCHSTABEN.length)]).join('');
-      const r = { fassung: 1, code, host: b.id, offen: b.offen === true, einst: { liste: 'beruehmt', modus: 'titel', anzahl: 10, zeit: 30 }, phase: 'warten', i: 0, start: 0, runde: 0, lieder: [], verlauf: [], vermeiden: [], spieler: {} };
+      const r = { fassung: 1, code, host: b.id, beamer: b.beamer === true, offen: b.offen === true, einst: { liste: 'beruehmt', modus: 'titel', anzahl: 10, zeit: 30 }, phase: 'warten', i: 0, start: 0, runde: 0, lieder: [], verlauf: [], vermeiden: [], spieler: {} };
       await aktion(r, b, jetzt, env, request.url);
       const w = await db.prepare('INSERT OR IGNORE INTO lieder_raeume VALUES (?, ?, 0, ?, ?, ?)').bind(code, JSON.stringify(r), r.offen ? 1 : 0, jetzt, infoVon(r, jetzt)).run();
       if (w.meta.changes) { await anwesend(code); return json(sicht(r, b.id, jetzt)); }
@@ -336,7 +338,7 @@ export async function liederWeiche(request, env, jetzt = Date.now()) {
     const vorher = ohneZeit(r);
     const ergebnis = await aktion(r, b, jetzt, env, request.url);
     if (ergebnis.fehler) return json({ fehler: ergebnis.fehler }, 409);
-    if (r.spieler[b.id] && jetzt - (zeiten.get(b.id) || 0) > ANWESEND_SCHREIBEN_MS) await anwesend(code);
+    if ((r.spieler[b.id] || (r.beamer && r.host === b.id)) && jetzt - (zeiten.get(b.id) || 0) > ANWESEND_SCHREIBEN_MS) await anwesend(code);
     if (ohneZeit(r) === vorher) return json({ ...sicht(r, b.id, jetzt), ...ergebnis.extra });
     const w = await db.prepare('UPDATE lieder_raeume SET stand = ?, v = v + 1, offen = ?, aktiv = ?, info = ? WHERE code = ? AND v = ?')
       .bind(speicherText(r), r.offen ? 1 : 0, jetzt, infoVon(r, jetzt), code, z.v).run();
