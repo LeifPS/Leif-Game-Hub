@@ -108,11 +108,16 @@ function setup(kind,o){ // kind: 'demo' oder 'game'
   M=null;const nm=new Match({doubles:dbl,bestOf:o.sets,players:pl,assist:o.help,room:MAPS[P.map].room,on:ev});M=nm;M.kind=kind;
   me=kind=='game'?M.pl[0]:null;for(const p of M.pl){p.vis=p.pos.slice();p.roll=0;p.flip=0}trail=[];pts=[];rings=[];bolts=[]}
 
+// Unten links: Schläger als graue Skizze, wie er im Moment des Treffers steht, grüner Punkt = Treffpunkt
+function schlagbild(e,top){const o=$('#shot'),t=me.tp||[0,0],l=Math.hypot(...t),f=l>1?1/l:1,off=Math.min(1,l),m=racketM(me),w=Math.atan2(m[4],m[5])*180/Math.PI;
+  $('#skz g').setAttribute('transform','rotate('+w.toFixed(1)+')');const p=$('#skz .pt');p.setAttribute('cx',(t[0]*f*27).toFixed(1));p.setAttribute('cy',(-t[1]*f*27).toFixed(1));
+  o.querySelector('b').textContent=Math.round(e.speed)+' km/h';const s=o.querySelectorAll('span');s[0].textContent=e.rps<4?'Kaum Spin':(top>.35?'Topspin ':top<-.35?'Unterschnitt ':'Seitschnitt ')+Math.round(e.rps)+' U/s';s[1].textContent=off<.25?'Sweet Spot':off>.8?'Schlägerrand':'';
+  o.style.opacity=1;p.style.animation='none';void o.offsetWidth;p.style.animation=''}
 function ev(k,e){if(!M)return;if(M.net)netzEv(k,e);
   const x=M.b.p[0]*.6,far=M.b.p[2]<0,dm=M.kind=='demo'?0:1;
   if(k=='hit'){const h=e.pl;if(dm)snd.hit(e.imp,x,far);h.kick=.12;lastHit=T;trail.length=0;const top=topspin(h.team);
     burst(M.b.p,e.speed>62?14:4,.9+e.speed*.012,['#ffffff'],{s:.012,l:.16,add:1,g:0});
-    if(h==me){const o=$('#shot');o.children[0].textContent=Math.round(e.speed)+' km/h';o.children[1].textContent=(e.rps<4?'Kaum Spin':(top>.35?'Topspin ':top<-.35?'Unterschnitt ':'Seitschnitt ')+Math.round(e.rps)+' U/s')+(e.off<.25?' · Sweet Spot':e.off>.8?' · Schlägerrand':'');o.style.opacity=1;if(e.speed>70)shake=.6;if(touch)navigator.vibrate?.(8)}
+    if(h==me){schlagbild(e,top);if(e.speed>60)shake=.6;if(touch)navigator.vibrate?.(8)}
     turn()}
   if(k=='table'){if(dm)snd.table(e.sp,x,far);rings.push({p:[e.p[0],TY+.002,e.p[2]],t:0,l:.35,r:.07,c:[.8,.9,1],a:.5});}
   if(k=='floor'&&e.sp>.4&&dm)snd.floor(e.sp,x);if(k=='net'){if(dm)snd.net(x);R3.hit=[e.p[0],e.p[1],(M.b.v[2]>0?1:-1)*.05,0]}
@@ -165,7 +170,7 @@ function showTri(tri){if(show?.id!='w_loch'||show.t>3.4)return;const k=sm(show.t
 
 // ---- Anzeige ----
 let mt;function say(a,b){const m=$('#msg');m.textContent=a;const s=document.createElement('small');s.textContent=b||'';m.append(s);m.classList.add('on');clearTimeout(mt);mt=setTimeout(()=>m.classList.remove('on'),1500)}
-function hint(t){const h=$('#hint');if(t)h.textContent=t;h.classList.toggle('on',!!t)}
+function hint(t){if(t)$('#shot').style.opacity=0;const h=$('#hint');if(t)h.textContent=t;h.classList.toggle('on',!!t)}
 function hud(b=-1){if(!M||M.kind!='game')return;const el=$('#sb');el.textContent='';for(let t=0;t<2;t++){const n=document.createElement('div');n.className='n';const i=document.createElement('i');if(M.sv.team==t)i.className='on';n.append(i,M.pl.filter(p=>p.team==t).map(p=>p.name).join(' / '));const s=document.createElement('div');s.className='s';s.textContent=M.sets[t];const p=document.createElement('div');p.className='p'+(b==t?' bump':'');p.textContent=M.score[t];el.append(n,s,p)}turn()}
 function turn(){const t=$('#turn');if(!M?.doubles||M.kind!='game'){t.hidden=true;return}t.hidden=false;const on=M.hitter==me&&M.phase!='dead';t.style.opacity=on?1:0;t.textContent='Dein Ball'}
 function dlg(h,body,btns){const d=$('#dlg'),b=d.firstElementChild;b.textContent='';const t=document.createElement('h2');t.textContent=h;b.append(t);body&&b.append(...body);btns.forEach(([n,f,m])=>{const x=document.createElement('button');x.textContent=n;if(m)x.className='main';x.onclick=()=>{d.hidden=true;f()};b.append(x)});d.hidden=false;b.querySelector('button').focus()}

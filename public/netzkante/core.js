@@ -104,8 +104,8 @@ const NH=.002,NTS=.82; // Schrittweite und Spieltempo online
 let ERR=1; const setERR=v=>ERR=v;
 const EIN=.45,ANGRIFF=.75; // wie sehr schnelle, gedrehte Bälle die Kontrolle erschweren; wie gern Bots lasche Bälle angreifen
 const MISSX=.36,WHIFF=.5; // so weit bleibt ein zu später Bot neben dem Ball
-// Balltempo (m/s) nach Zeigertempo im Treffmoment: stillhalten ~14 km/h, ruhig ~20, Schwung ~40, voll durchziehen 70+
-const KRAFT=s=>(14+1.25*Math.pow(clamp(s,0,20),1.42))/3.6;
+// Balltempo (m/s) nach Zeigertempo im Treffmoment: stillhalten ~14 km/h, ruhig ~19, Schwung ~33, voll durchziehen 60+
+const KRAFT=s=>(14+1.0*Math.pow(clamp(s,0,20),1.42))/3.6;
 const STROKE={drive:{up:.30,nom:-.12},top:{up:1.05,nom:-.75},cut:{up:-.62,nom:.55}};
 
 // ===== Match-Logik =====
@@ -194,13 +194,15 @@ class Match{
     if(swing&&D<RC*(down?.8:1)){ // im nächsten Punkt der Schwungbahn treffen
       // Erst schlagen, wenn der Schläger wieder vom Ball weggeht (durchgeschwungen). Bleibt er dort, war es nur das Hinfahren:
       // dann wartet der Treffer, bis die Hand ruhig ist, und wird ein sanfter Schlag.
-      if(h.dm==null||D<h.dm-.004){h.dm=D;h.dt0=this.time}
+      if(h.dm==null||D<h.dm-.004){h.dm=D;h.dt0=this.time;h.tp=this.versatz(h,RC)}
       if(toss?D==h.dm&&D>.03:D-h.dm<.05&&this.time-h.dt0<.07)return;return this.playerHit(h,h.dm/RC,k)}
     if(h.dm!=null&&k)return this.playerHit(h,h.dm/RC,k);
-    if(!toss&&D<.10+.03*this.assist&&b.p[2]*-d>=Math.abs(h.pos[2])-.02)this.playerHit(h,D/RC,null); // ruhig hingehalten = Block
+    if(!toss&&D<.10+.03*this.assist&&b.p[2]*-d>=Math.abs(h.pos[2])-.02){h.tp=this.versatz(h,RC);this.playerHit(h,D/RC,null)} // ruhig hingehalten = Block
   }
   // Abstand zwischen Zeigerstrahl und Ball, umgerechnet auf Armlänge: entspricht dem, was man auf dem Bildschirm sieht
   gap(h){const r=[0,1,2].map(i=>this.b.p[i]-h.eye[i]),t=dot(r,h.ray);return t<.3?9:len(cross(r,h.ray))*2.1/t}
+  // Wo der Ball auf dem Blatt sitzt, vom Spieler aus gesehen: rechts/oben, 1 = Schlägerrand
+  versatz(h,RC){const r=[0,1,2].map(i=>this.b.p[i]-h.eye[i]),t=dot(r,h.ray),f=2.1/t/RC;return[(r[0]-h.ray[0]*t)*f,(r[1]-h.ray[1]*t)*f]}
   playerHit(h,off,k){
     h.dm=null;off=clamp(off,0,1);const b=this.b,d=this.dir(h.team),serve=this.phase=='toss',a=this.assist;
     // Es zählt das Tempo im Treffmoment (Mittel der letzten 45 ms). Schnell hinfahren und dann bremsen ist ein sanfter Schlag.
@@ -288,7 +290,7 @@ class Match{
     else if(R1()<.18+L*.62){mode='top';s=4+L*5.2}
     else if(R1()<.45){mode='cut';s=2.6+L*1.4}
     else s=2+L*2.6;
-    s*=.85+R1()*.3;if(late>0)s*=.55;
+    s*=(.85+R1()*.3)*.87;if(late>0)s*=.55;
     const wide=.12+L*.5;let x=(R1()*2-1)*wide;if(L>.45){const o=this.pl.filter(q=>q.team!=p.team),ox=o.reduce((a,q)=>a+q.pos[0],0)/o.length;if(R1()<L*.7)x=-Math.sign(ox||.1)*wide*(.6+R1()*.4)}
     const tg={x,z:d*(.72+L*.28+R1()*.16)},S=STROKE[mode];let r=null,u,bu;
     for(const q of[1.15,1,.85,.7,.55,.42,.3]){const v=s*q;u=[(x-c.p[0])*.35*v/3,v*S.up,d*v];const rr=wrist(c,u,d,tg,{nom:S.nom,fast:1});if(rr&&(!r||rr.c<r.c)){r=rr;bu=u}if(rr&&rr.ok)break}
@@ -299,7 +301,7 @@ class Match{
     if(this.phase=='toss'){
       if(b.p[1]>1.0||b.v[1]>0)return;
       if(!p.sv||p.svT!=this.t0+this.rally){p.svT=this.t0+this.rally;p.sv=1}
-      const m=this.rnd()<.4?'cut':this.rnd()<.5?'top':'drive',s=2.2+L*3.2*this.rnd();let r=null,u,bu;const x=this.doubles?(p.team?1:-1)*.38:(this.rnd()*2-1)*(.2+.4*L);
+      const m=this.rnd()<.4?'cut':this.rnd()<.5?'top':'drive',s=(2.2+L*3.2*this.rnd())*.92;let r=null,u,bu;const x=this.doubles?(p.team?1:-1)*.38:(this.rnd()*2-1)*(.2+.4*L);
       for(const q of[1,.85,.7,.55,1.3,1.7,2.2,.4]){const v=s*q;u=[(this.rnd()-.5)*L*(this.doubles?1.5:3),(m=='top'?.25:m=='cut'?-.75:-.25)*v,d*v];const rr=wrist(b,u,d,{x,z:d*(.6+.5*this.rnd())},{own:1,nom:m=='cut'?.35:-.25,lo:-1.1,hi:1.1});if(rr&&(!r||rr.c<r.c)){r=rr;bu=u}if(rr&&rr.ok)break}
       u=bu||u;if(!r)r={p:0,y:0};const e=ERR*(.002+(1-L)*.009);p.pos=b.p.slice();p.pos[2]-=d*.03;p.vel=u.slice();p.pitch=r.p;p.yaw=r.y;p.swingV=u;return this.strike(p,nrm(r.p+this.gauss()*e,r.y+this.gauss()*e,d),u,0)}
     const q=p.plan;if(!q||this.time<q.at-.012)return;if(q.done)return;q.done=1;
