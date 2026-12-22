@@ -153,11 +153,11 @@
   "version": "0.1.12.8"
  },
  "ropeuntangle": {
-  "anzahl": 7,
-  "datum": "2026-11-11T07:16:15+01:00",
+  "anzahl": 8,
+  "datum": "2026-12-22T14:18:31+01:00",
   "erste": "2026-11-10T20:50:41+01:00",
   "offiziell": false,
-  "version": "0.3.1.1"
+  "version": "0.4.0.0"
  },
  "schleimmerge": {
   "anzahl": 28,
