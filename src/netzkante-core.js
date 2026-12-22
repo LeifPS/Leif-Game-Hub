@@ -103,6 +103,7 @@ function path(ball,T=1.6,dt=.008,room){
 }
 const NH=.002,NTS=.82; // Schrittweite und Spieltempo online
 let ERR=1; const setERR=v=>ERR=v;
+const MISSX=.36,WHIFF=.5; // so weit bleibt ein zu später Bot neben dem Ball
 const STROKE={drive:{up:.30,nom:-.12},top:{up:1.05,nom:-.75},cut:{up:-.62,nom:.55}};
 
 // ===== Match-Logik =====
@@ -184,7 +185,7 @@ class Match{
   collide(p0,f,dt){
     if(this.cool||this.phase=='dead'||this.phase=='let'||this.phase=='fin')return;const h=this.hitter,b=this.b,d=this.dir(h.team);
     if(this.phase=='toss'){if(b.v[1]>(h.bot?.2:.9))return}
-    else if(this.phase!='rally'||this.bn!=1||b.v[2]*d>.5&&h.bot)return;
+    else if(this.phase!='rally'||this.bn!=1)return;
     if(h.bot)return this.botHit(h);
     if(!h.eye)return;const toss=this.phase=='toss',D=this.gap(h),RC=[.17,.25,.31][this.assist]*(toss?1.25:1),k=h.pk,down=k&&k.y<-.35*k.s;
     const swing=k&&k.s>(down?2.4:1.15)&&this.time-k.t<.11;
@@ -239,7 +240,10 @@ class Match{
       if(!p.plan){p.wait=(p.wait??(.30-.19*L))-dt;if(p.wait<=0){p.plan=this.read(p);p.wait=null}}
       if(p.plan){const q=p.plan,tl=q.at-this.time;goal=q.at?[q.x,q.y,q.z]:home;
         spd=2.2+L*4.2; // Ausholen und Durchschwingen
-        const s=clamp(tl/.30,-1,1);goal=[q.x-q.u[0]*.02*s,q.y-q.u[1]*.028*s-(s>0?.05*s:0),q.z-d*Math.abs(q.u[2])*.034*s]}
+        const s=clamp(tl/.30,-1,1);goal=[q.x-q.u[0]*.02*s,q.y-q.u[1]*.028*s-(s>0?.05*s:0),q.z-d*Math.abs(q.u[2])*.034*s];
+        // Kommt er nicht mehr hin, bleibt er ebenfalls neben der Flugbahn
+        if(!q.miss&&tl>0&&tl<.22&&Math.hypot(q.x-p.pos[0],(q.z-p.pos[2])*.6)-spd*(tl+.24)>.20+L*.16)this.lose(p,q);
+        if(q.miss){const s2=clamp((tl+.11)/.30,-1,1);goal=[q.x+q.miss*MISSX-q.u[0]*.02*s2,q.y-.03-q.u[1]*.028*s2,q.z-d*Math.abs(q.u[2])*.034*s2]}}
     }else if(!mine)p.wait=null;
     const dx=goal[0]-p.pos[0],dy=goal[1]-p.pos[1],dz=goal[2]-p.pos[2],D=Math.hypot(dx,dy,dz),m=spd*dt*(p.plan&&p.plan.at-this.time<.12?3:1),k=D>m?m/D:1;
     const o=p.pos.slice();p.pos=[p.pos[0]+dx*k,p.pos[1]+dy*k,p.pos[2]+dz*k];p.vel=[0,1,2].map(i=>lerp(p.vel[i],(p.pos[i]-o[i])/dt,.4));
@@ -250,13 +254,18 @@ class Match{
     const d=this.dir(p.team),pa=path(this.b,1.7,.008),L=p.level;let bi=-1;const side=-d;
     for(const e of pa.bn)if(e.s==side){bi=e.i;break}
     if(this.bn==1&&this.phase=='rally')bi=0;if(bi<0)return null;
-    let best=null;const end=(pa.bn.find(e=>e.i>bi)?.i)??pa.pts.length;
+    let best=null;const end=((pa.bn.find(e=>e.i>bi)?.i)??pa.pts.length)-6;
     for(let i=bi+2;i<end;i++){const q=pa.pts[i],z=q[2]*side;if(z<.95||z>3.1||q[1]<.5)continue;
       const reach=Math.hypot(q[0]-p.pos[0],q[2]-p.pos[2])/(2.2+L*4.2),t=i*.008;let c=Math.abs(q[1]-1.02)*1.2+Math.abs(z-1.75)*.35+Math.max(0,reach-t)*9;if(z<TZ+.05&&q[1]<TY+.1)c+=1;
       if(!best||c<best.c)best={c,i,q,late:reach-t}}
     if(!best){const i=Math.min(end-1,bi+12),q=pa.pts[i];if(!q||q[1]<.4)return null;best={c:9,i,q,late:.05}}
     const c=cl(this.b);for(let i=0;i<=best.i;i++)step(c,.008,null,null);
-    return this.choose(p,c,this.time+(best.i+1)*.008,best.late)}
+    const q=this.choose(p,c,this.time+(best.i+1)*.008,best.late);
+    // Zu schnell für das eigene Können? Das steht schon beim Anlauf fest, damit der Schläger den Ball sichtbar verfehlt
+    // (zu kurz, Schwung zu spät) und nicht am Ball steht und ihn durchlässt. Weite Bälle und viel Spin machen es schwerer.
+    const v=len(c.v)+len(c.w)*.003+WHIFF+Math.max(0,best.late)*6;if(this.rnd()<clamp((v-5.2-L*9)/(2.6+L*1.6),0,.97))this.lose(p,q);
+    return q}
+  lose(p,q){const dx=p.pos[0]-q.x;q.miss=Math.abs(dx)>.06?Math.sign(dx):this.rnd()<.5?-1:1}
   choose(p,c,at,late){ // Schlagwahl
     const L=p.level,d=this.dir(p.team),R1=this.rnd,h=c.p[1],inc=c.w[0]*-d; // inc>0: ankommender Topspin (aus Sicht des Bots)
     let mode='drive',s;const back=c.w[0]*d>60;
@@ -279,9 +288,8 @@ class Match{
       for(const q of[1,.85,.7,.55,1.3,1.7,2.2,.4]){const v=s*q;u=[(this.rnd()-.5)*L*(this.doubles?1.5:3),(m=='top'?.25:m=='cut'?-.75:-.25)*v,d*v];const rr=wrist(b,u,d,{x,z:d*(.6+.5*this.rnd())},{own:1,nom:m=='cut'?.35:-.25,lo:-1.1,hi:1.1});if(rr&&(!r||rr.c<r.c)){r=rr;bu=u}if(rr&&rr.ok)break}
       u=bu||u;if(!r)r={p:0,y:0};const e=ERR*(.002+(1-L)*.009);p.pos=b.p.slice();p.pos[2]-=d*.03;p.vel=u.slice();p.pitch=r.p;p.yaw=r.y;p.swingV=u;return this.strike(p,nrm(r.p+this.gauss()*e,r.y+this.gauss()*e,d),u,0)}
     const q=p.plan;if(!q||this.time<q.at-.012)return;if(q.done)return;q.done=1;
-    const gap=Math.hypot(p.pos[0]-b.p[0],(p.pos[2]-b.p[2])*.6);if(gap>.20+L*.16)return; // nicht rechtzeitig dort
-    // Zu schnell für das eigene Können: Schwung kommt zu spät und geht am Ball vorbei. Weite Bälle und viel Spin machen es schwerer.
-    const v=len(b.v)+len(b.w)*.003+gap*6,cap=5.2+L*9,miss=clamp((v-cap)/(2.6+L*1.6),0,.97);if(this.rnd()<miss){this.on('whiff',{pl:p,speed:v});return}
+    if(q.miss){this.on('whiff',{pl:p,speed:len(b.v)});return}
+    const gap=Math.hypot(p.pos[0]-b.p[0],(p.pos[2]-b.p[2])*.6);if(gap>.20+L*.16&&Math.hypot(p.pos[0]-b.p[0],p.pos[1]-b.p[1])>.16)return; // nicht rechtzeitig dort
     if(!q.r)return;
     // Streuung: mehr bei hohem Tempo, viel Spin, Zeitnot
     const inS=len(b.v),inW=len(b.w),err=ERR*(.007+(1-L)*.017)*(1+inS*.045+inW*.0012+(q.late>0?1.2:0)+len(q.u)*.05);

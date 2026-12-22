@@ -872,7 +872,7 @@
       "beschreibung": "Dein Schläger ist immer genau an der Maus oder am Finger: Schwing durch den Ball, um zu schlagen. Tempo, Richtung und Trefferpunkt bestimmen Härte, Ziel und Spin, und der Ball fliegt nach echter Physik mit Luftwiderstand, Topspin, Unterschnitt und Netzrollern. Spiel 1 gegen 1 oder 2 gegen 2 gegen Bots in fünf Stärken oder steig in Ranked auf, mit eigener MMR für Einzel und Doppel: Bis 1150 MMR triffst du auf immer stärkere Bots, ab Platin nur noch auf echte Spieler. Vier Maps warten: Turnierhalle, Garage, Partykeller und Esports-Arena. Mit Münzen schaltest du Schläger in zehn Formen, Bälle, Tische, Netze, Punkt-Effekte und Sieg-Animationen frei, alles reine Optik. Online spielst du Einzel und Doppel gegen echte Spieler, per Gegnersuche oder mit einem Raum-Code für Freunde.",
       "url": "https://lgh.leifps.workers.dev/netzkante/",
       "phase": "alpha",
-      "version": "0.2",
+      "version": "0.2.1",
       "aktualisiert": "2026-12-22",
       "release": "2026-12-22T15:00:00+01:00",
       "farbe": "#0d3b7c",
