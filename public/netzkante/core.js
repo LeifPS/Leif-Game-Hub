@@ -102,7 +102,10 @@ function path(ball,T=1.6,dt=.008,room){
 }
 const NH=.002,NTS=.82; // Schrittweite und Spieltempo online
 let ERR=1; const setERR=v=>ERR=v;
+const EIN=.45,ANGRIFF=.75; // wie sehr schnelle, gedrehte Bälle die Kontrolle erschweren; wie gern Bots lasche Bälle angreifen
 const MISSX=.36,WHIFF=.5; // so weit bleibt ein zu später Bot neben dem Ball
+// Balltempo (m/s) nach Zeigertempo im Treffmoment: stillhalten ~14 km/h, ruhig ~20, Schwung ~40, voll durchziehen 70+
+const KRAFT=s=>(14+1.25*Math.pow(clamp(s,0,20),1.42))/3.6;
 const STROKE={drive:{up:.30,nom:-.12},top:{up:1.05,nom:-.75},cut:{up:-.62,nom:.55}};
 
 // ===== Match-Logik =====
@@ -189,7 +192,10 @@ class Match{
     if(!h.eye)return;const toss=this.phase=='toss',D=this.gap(h),RC=[.17,.25,.31][this.assist]*(toss?1.25:1),k=h.pk,down=k&&k.y<-.35*k.s;
     const swing=k&&k.s>(down?2.4:1.15)&&this.time-k.t<.11;
     if(swing&&D<RC*(down?.8:1)){ // im nächsten Punkt der Schwungbahn treffen
-      if(h.dm==null||D<h.dm){h.dm=D;if(D>.03)return}return this.playerHit(h,h.dm/RC,k)}
+      // Erst schlagen, wenn der Schläger wieder vom Ball weggeht (durchgeschwungen). Bleibt er dort, war es nur das Hinfahren:
+      // dann wartet der Treffer, bis die Hand ruhig ist, und wird ein sanfter Schlag.
+      if(h.dm==null||D<h.dm-.004){h.dm=D;h.dt0=this.time}
+      if(toss?D==h.dm&&D>.03:D-h.dm<.05&&this.time-h.dt0<.07)return;return this.playerHit(h,h.dm/RC,k)}
     if(h.dm!=null&&k)return this.playerHit(h,h.dm/RC,k);
     if(!toss&&D<.10+.03*this.assist&&b.p[2]*-d>=Math.abs(h.pos[2])-.02)this.playerHit(h,D/RC,null); // ruhig hingehalten = Block
   }
@@ -197,29 +203,37 @@ class Match{
   gap(h){const r=[0,1,2].map(i=>this.b.p[i]-h.eye[i]),t=dot(r,h.ray);return t<.3?9:len(cross(r,h.ray))*2.1/t}
   playerHit(h,off,k){
     h.dm=null;off=clamp(off,0,1);const b=this.b,d=this.dir(h.team),serve=this.phase=='toss',a=this.assist;
-    const s=k?Math.min(k.s,16):0,rx=k?k.x/s:0,ry=k?k.y/s:0;
-    let mode=h.force||(ry<-.35?'cut':ry>.45&&s>3?'top':'drive');h.mode=mode;const S=STROKE[mode];
-    const f=k?(.5+s*.92)*(.62+.38*Math.abs(ry)):.35,sx=clamp(rx*s,-9,9);let u=[sx*.55,f*S.up,d*f];
-    let tg={x:clamp(b.p[0]*.25,-.4,.4)+rx*.95,z:d*clamp(.74+s*.045,.74,1.12)};tg.x=clamp(tg.x,-[.8,.66,.62][a],[.8,.66,.62][a]);
-    let r=null,bu=null;const spin=[.86,.95,1][a],own=serve?1:0;
+    // Es zählt das Tempo im Treffmoment (Mittel der letzten 45 ms). Schnell hinfahren und dann bremsen ist ein sanfter Schlag.
+    const hi=h.hi||[],l=hi[hi.length-1],o=hi[0],T=l&&o?l.t-o.t:0,mx=T>.004?(l.x-o.x)/T:0,my=T>.004?(l.y-o.y)/T:0,ms=Math.hypot(mx,my);
+    const s=Math.min(20,k?ms*.88+Math.min(k.s,ms*2)*.12:ms),wx=ms>.4?mx/ms:0,ry=ms>.4?my/ms:0,rx=wx*clamp(s/2.5,0,1);
+    let mode=h.force||(ry<-.35&&s>1.2?'cut':ry>.45&&s>3?'top':'drive');h.mode=mode;const S=STROKE[mode],inc=Math.abs(b.v[2]);
+    const V=KRAFT(s)+(serve?0:(clamp(inc-7,-3,8)*.08+(s<3?clamp(inc-4,0,8)*.16*(1-s/3):0))),f=serve?Math.max(2.7,V/1.7):.3+s*.9*(.62+.38*Math.abs(ry)),sx=clamp(wx*s,-9,9);let u=[sx*(serve?.55:.3),f*S.up,d*f];
+    let tg={x:clamp(b.p[0]*.25,-.4,.4)+rx*.95,z:d*(serve?clamp(.74+s*.045,.74,1.12):clamp(.42+(V-3.9)*.085,.5,1.12))};tg.x=clamp(tg.x,-[.8,.66,.62][a],[.8,.66,.62][a]);
+    let r=null,bu=null;const spin=[.8,.9,1][a],own=serve?1:0;
     if(serve){tg.x=this.doubles?-d*-1*.38:tg.x*.8;if(this.doubles)tg.x=(h.team?1:-1)*.38+rx*.15}
-    for(const q of serve?[1,.8,.62,.48,.36,1.35,1.8,2.4,.26]:a==2?[1,.88,.76,.64,.5,.38,1.5]:a==1?[1,.9,.8,.7,.6,1.5]:[1,.93]){
-      const uu=serve?[u[0],(mode=='top'?.25:mode=='cut'?-.75:-.25)*f*q,u[2]*q]:[u[0],u[1]*q,u[2]*q];
-      const rr=wrist(b,uu,d,tg,serve?{own,nom:mode=='cut'?.35:-.25,lo:-1.1,hi:1.1}:{nom:S.nom,spin});if(rr&&(!r||rr.c<r.c)){r=rr;bu=uu}if(rr&&rr.ok)break}
+    if(serve){for(const q of[1,.9,.8,1.15,.62,1.35,.48,1.8,.36,2.4,.26]){
+      const uu=[u[0],(mode=='top'?.25:mode=='cut'?-.75:-.25)*f*q,u[2]*q],rr=wrist(b,uu,d,tg,{own,nom:mode=='cut'?.35:-.25,lo:-1.1,hi:1.1});if(rr&&(!r||rr.c<r.c)){r=rr;bu=uu}if(rr&&rr.ok)break}}
+    else{ // Vorschub des Schlägers so wählen, dass der Ball das gewünschte Tempo bekommt; bei sanften Schlägen gibt er nach (negativ)
+      let ziel=V,fz=(V-.75*inc)/1.75,bc=1e9;const up=S.up*Math.min(f,8),N=[4,13,15][a],sanft=V<6.4;
+      for(let n=0;n<N;n++){fz=clamp(fz,-.72*inc,16);const uu=[u[0],up*Math.min(1,ziel/V),d*fz],rr=wrist(b,uu,d,tg,{nom:S.nom,spin});
+        if(!rr){fz+=.9;continue}
+        const v=len(rr.b.v),e=v-ziel,c=Math.abs(v-V)+(rr.ok?0:20+rr.c*4);if(c<bc){bc=c;r=rr;bu=uu}
+        if(Math.abs(e)<.45){if(rr.ok)break;ziel*=sanft?1.09:.86} // so schnell landet er nicht auf dem Tisch
+        fz-=(v-ziel)/1.6}}
     if(serve&&!(r&&r.ok))for(const g of[-.45,0,-1])for(const v of[2.2,3,4]){const uu=[u[0]*.5,g*v,d*v],rr=wrist(b,uu,d,tg,{own,nom:-.1,lo:-1.1,hi:1.1});if(rr&&(!r||rr.c<r.c)){r=rr;bu=uu}if(r.ok)break}
     let p=S.nom,y=rx*.4;if(r){p=r.p;y=r.y;u=bu}
     // Treffer am Rand verreißen den Schlag
-    if(!serve){const e=off*off*[.16,.09,.03][a],q=b.p[0]-h.pos[0];y+=e*(q>0?1:-1);p+=e*(b.p[1]>h.pos[1]?.8:-.8)}
+    if(!serve){const ein=Math.pow(len(b.v)/9,2)+len(b.w)/330,e=off*[.8,.5,.15][a]*(off*.5*clamp(Math.pow(Math.max(0,V-3)/8,1.5),.12,3.5)+(off*.7+.08)*EIN*ein),q=b.p[0]-h.pos[0];y+=e*(q>0?1:-1);p+=e*(b.p[1]>h.pos[1]?.8:-.8)}
     p+=(h.trim||0);h.pitch=p;h.yaw=y;h.show=.13;h.snap=[0,1,2].map(i=>b.p[i]-h.pos[i]);h.fol=1;h.pk=null;
-    this.strike(h,nrm(p,y,d),u,off);
+    this.strike(h,nrm(p,y,d),u,serve?off:off*clamp(V/9,.3,1));
   }
   // Schläger des Menschen: liegt immer genau unter dem Zeiger. eye = Kamera, ray = Richtung durch den Zeiger.
   // Unten am Bildschirm ist nah am Körper, oben ist über der Platte bis ans Netz. Nur die Tiefe passt sich dem Ball an.
   aim(h,eye,ray,dt){
     ray=[ray[0],ray[1],ray[2]];const l=len(ray);ray=ray.map(v=>v/l);h.eye=eye;h.ray=ray;
     const at=z=>{const t=(z-eye[2])/ray[2];return[eye[0]+ray[0]*t,eye[1]+ray[1]*t,z]},q=-2.1/ray[2],X=ray[0]*q,Y=ray[1]*q;
-    if(h.qx==null){h.qx=X;h.qy=Y;h.sv=[0,0]}
-    const k=1-Math.exp(-dt/.02);h.sv=[lerp(h.sv[0],(X-h.qx)/dt,k),lerp(h.sv[1],(Y-h.qy)/dt,k)];h.qx=X;h.qy=Y;
+    if(h.qx==null){h.qx=X;h.qy=Y;h.sv=[0,0];h.hi=[]}
+    const k=1-Math.exp(-dt/.02);h.sv=[lerp(h.sv[0],(X-h.qx)/dt,k),lerp(h.sv[1],(Y-h.qy)/dt,k)];h.qx=X;h.qy=Y;(h.hi||=[]).push({t:this.time,x:X,y:Y});while(h.hi.length>2&&this.time-h.hi[1].t>=.045)h.hi.shift();
     const s=Math.hypot(...h.sv);if(!h.pk||this.time-h.pk.t>.11||s>h.pk.s)h.pk={s,x:h.sv[0],y:h.sv[1],t:this.time};
     const den=ray[1]+.167*ray[2],t=(.80+.167*(2.6-eye[2])-eye[1])/den;let z=den<0&&t>0?eye[2]+ray[2]*t:.12;z=clamp(z,.12,2.75);
     const b=this.b,mine=this.hitter==h,hot=mine&&(this.phase=='toss'||this.phase=='rally'&&this.bn==1);
@@ -268,7 +282,9 @@ class Match{
   choose(p,c,at,late){ // Schlagwahl
     const L=p.level,d=this.dir(p.team),R1=this.rnd,h=c.p[1],inc=c.w[0]*-d; // inc>0: ankommender Topspin (aus Sicht des Bots)
     let mode='drive',s;const back=c.w[0]*d>60;
-    if(h>1.12&&R1()<.35+L*.6){mode='drive';s=6.5+L*6.5}
+    const lasch=clamp((6.2-len(c.v))/2,0,1)*clamp((L-.25)*1.6,0,1);
+    if(R1()<lasch*ANGRIFF){mode=R1()<.5&&h<1.15?'top':'drive';s=6+L*6.5}
+    else if(h>1.12&&R1()<.35+L*.6){mode='drive';s=6.5+L*6.5}
     else if(R1()<.18+L*.62){mode='top';s=4+L*5.2}
     else if(R1()<.45){mode='cut';s=2.6+L*1.4}
     else s=2+L*2.6;
