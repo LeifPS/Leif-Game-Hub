@@ -7,6 +7,8 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/", "/index.html", "/manifest.webmanifest", "/handschrift", "/handschrift/*"]
   },
+  "durable_objects": { "bindings": [{ "name": "NETZKANTE", "class_name": "NetzkanteRaum" }] },
+  "migrations": [{ "tag": "netzkante-1", "new_sqlite_classes": ["NetzkanteRaum"] }],
   "ai": { "binding": "AI" },
   "d1_databases": [
     { "binding": "DB", "database_name": "lgh", "database_id": "9582193f-3ae1-48ad-b591-2e9ee2607f4d" }

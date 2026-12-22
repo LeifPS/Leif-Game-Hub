@@ -267,3 +267,13 @@ Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/n
 - `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `netzkante`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
 - Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`), einen Update-Log gibt es ohne eigenes Repo nicht.
 - Banner und Icon sind in Blender aus den Modellen des Spiels gerendert, Screenshots und Trailer stammen aus dem laufenden Spiel.
+
+### Netzkante online
+
+`src/netzkante.js` (Gegnersuche, Räume, Schiedsrichter) läuft als Durable Object `NetzkanteRaum` (Bindung `NETZKANTE` in `wrangler.jsonc`, im Dashboard ist nichts einzurichten). Adressen: `/api/netzkante/suche`, `/neu`, `/raum?c=CODE` (alle WebSocket) und `/status`.
+
+- **Ablauf:** Wer schlägt, schickt den Ballzustand direkt nach dem Treffer. Alle Geräte und der Server rechnen die Flugbahn mit derselben festen Schrittweite. Der Server prüft Reihenfolge, Ort, Zeit und Tempo des Treffers und vergibt allein die Punkte.
+- **Verzögerung:** Der wegfliegende Ball läuft beim Schlagenden etwas langsamer, damit er drüben ankommt, wenn auch die Antwort da ist. Der ankommende Ball läuft immer in normalem Tempo.
+- **Abbruch:** Nach einem Verbindungsabbruch bleiben 15 Sekunden zum Zurückkommen, danach gewinnt das andere Team. Ein neuer Deploy beendet laufende Matches ohne Wertung.
+- **Ranked:** Gesucht wird erst ein echter Gegner. Kommt in 10 Sekunden keiner, springt unter 1150 MMR ein Bot ein. Die MMR liegt im Spielstand des Spielers, der Server übernimmt sie ungeprüft.
+- `src/netzkante-core.js` ist eine Kopie von `public/netzkante/core.js`; `npm test` schlägt an, wenn beide auseinanderlaufen.

@@ -100,6 +100,7 @@ function path(ball,T=1.6,dt=.008,room){
   for(let t=0;t<T;t+=dt){let hit=0;step(c,dt,room,(k,s)=>{if(k=='table')hit=s;if(k=='floor')hit=9});if(hit)bn.push({i:out.length,s:hit});out.push([c.p[0],c.p[1],c.p[2],c.v[2]]);if(hit==9)break}
   return{pts:out,bn,dt};
 }
+const NH=.002,NTS=.82; // Schrittweite und Spieltempo online
 let ERR=1; const setERR=v=>ERR=v;
 const STROKE={drive:{up:.30,nom:-.12},top:{up:1.05,nom:-.75},cut:{up:-.62,nom:.55}};
 
@@ -124,7 +125,9 @@ class Match{
   hold(){const s=this.server,d=s.team?-1:1;const b=this.b;if(!s.bot&&s.ray){const z=d*1.6,t=(z-s.eye[2])/s.ray[2];b.p=[clamp(s.eye[0]+s.ray[0]*t,this.doubles?.06:-.95,this.doubles?.8:.95),clamp(s.eye[1]+s.ray[1]*t,.86,1.12),z]}else b.p=[clamp(s.pos[0]-.02,-1,1),1.0,d*1.52];b.v=V();b.w=V()}
   get hitter(){const q=this.seq[this.k%this.seq.length];return this.P(q[0],q[1])}
   toss(){if(this.phase!='ready')return;this.phase='toss';this.b.v=[0,this.server.bot?2.35:2.85,0];this.b.w=V();this.on('toss',this.server)}
-  point(team,why){if(this.phase=='dead')return;this.phase='dead';this.t0=this.time;this.score[team]++;this.stats.longest=Math.max(this.stats.longest,this.rally);
+  // Online (net=1): Punkte vergibt nur der Server. Lokal bleibt es bei der Vorahnung 'fin', der Ball fliegt weiter.
+  point(team,why,force){if(this.net&&!force){if(this.phase!='fin'){this.phase='fin';this.fin={team,why}}return}
+    if(this.phase=='dead')return;this.phase='dead';this.t0=this.time;this.score[team]++;this.stats.longest=Math.max(this.stats.longest,this.rally);
     const[a,b]=this.score,T=this.target;let setWon=-1;if(Math.max(a,b)>=T&&Math.abs(a-b)>=2){setWon=a>b?0:1;this.sets[setWon]++}
     this.lastSet=setWon>=0?this.score.slice():null;const done=setWon>=0&&this.sets[setWon]>this.bestOf/2;
     this.pending={setWon,done};this.on('point',{team,why,setWon,done,rally:this.rally})}
@@ -132,13 +135,16 @@ class Match{
     if(p.setWon>=0){this.score=[0,0];this.setNo++}this.newPoint()}
   // Treffer ausführen
   strike(pl,n,u,off){const serve=this.phase=='toss',b=this.b,imp=racketHit(b,n,u,off);if(!imp)return;
-    const sp=len(b.v),om=len(b.w)/(2*Math.PI);this.last=pl;this.bn=0;this.netTouch=false;this.cool=.12;this.rally++;this.k++;this.phase=serve?'serve':'rally';
-    if(!pl.bot){this.stats.fast=Math.max(this.stats.fast,sp*3.6);this.stats.spin=Math.max(this.stats.spin,om)}
-    for(const q of this.pl)q.plan=null;this.lastU=u;
+    this.struck(pl,imp,off,serve)}
+  struck(pl,imp,off,serve){const b=this.b,sp=len(b.v),om=len(b.w)/(2*Math.PI);this.last=pl;this.bn=0;this.netTouch=false;this.cool=.12;this.rally++;this.k++;this.phase=serve?'serve':'rally';
+    if(pl.eye){this.stats.fast=Math.max(this.stats.fast,sp*3.6);this.stats.spin=Math.max(this.stats.spin,om)}
+    for(const q of this.pl)q.plan=null;
     this.on('hit',{pl,imp,speed:sp*3.6,rps:om,off,serve})}
+  // Schlag eines anderen Spielers aus dem Netz: Ballzustand direkt nach dem Treffer übernehmen
+  remoteHit(pl,h){this.b.p=h.p.slice();this.b.v=h.v.slice();this.b.w=h.w.slice();this.fx=0;if(h.k!=null)this.k=h.k;this.struck(pl,h.im||5,h.off||0,!!h.sv)}
   event(kind,s,sp){
     const b=this.b;this.on(kind,{side:s,sp,p:b.p.slice()});
-    if(this.phase=='dead'||this.phase=='ready')return;
+    if(this.phase=='dead'||this.phase=='ready'||this.phase=='fin')return;
     if(this.phase=='toss'){if(kind=='table'||kind=='floor'){this.phase='ready';this.t0=this.time;this.hold();this.on('retoss',this.server)}return}
     const T=this.last.team,own=T?-1:1; // Seite des Schlagenden
     if(kind=='net')this.netTouch=true;
@@ -163,6 +169,10 @@ class Match{
     for(const p of this.pl){if(p.bot)this.think(p,dt)}
     if(this.phase=='ready'){if(this.server.bot){if(this.time-this.t0>1.1)this.toss()}}
     if(this.phase=='ready'){this.hold();return}
+    if(this.net){ // feste Schrittweite: alle Geräte und der Server rechnen dieselbe Bahn
+      this.fx=(this.fx||0)+dt*(this.slow??1);
+      while(this.fx>=NH&&this.phase!='ready'){this.fx-=NH;step(this.b,NH,this.room,(k,s,sp)=>this.event(k,s,sp));this.collide(null,1,dt)}
+      return}
     for(let i=0;i<n;i++){
       const z0=this.b.p.slice();step(this.b,h,this.room,(k,s,sp)=>this.event(k,s,sp));
       this.collide(z0,(i+1)/n,dt)}
@@ -171,7 +181,7 @@ class Match{
   }
   // Kontakt: Bots treffen über ihren Plan, der Mensch, wenn sein Schwung auf dem Bildschirm durch den Ball geht
   collide(p0,f,dt){
-    if(this.cool||this.phase=='dead'||this.phase=='let')return;const h=this.hitter,b=this.b,d=this.dir(h.team);
+    if(this.cool||this.phase=='dead'||this.phase=='let'||this.phase=='fin')return;const h=this.hitter,b=this.b,d=this.dir(h.team);
     if(this.phase=='toss'){if(b.v[1]>(h.bot?.2:.9))return}
     else if(this.phase!='rally'||this.bn!=1||b.v[2]*d>.5&&h.bot)return;
     if(h.bot)return this.botHit(h);
@@ -280,4 +290,4 @@ class Match{
     this.strike(p,nrm(r.p+this.gauss()*err,r.y+this.gauss()*err*1.2,d),q.u,Math.min(.8,Math.abs(this.gauss())*(1-L)*.6));
   }
 }
-if(typeof module!='undefined')module.exports={norm3:a=>{const l=len(a);return a.map(x=>x/l)},setERR,Match,wrist,racketHit,nrm,land,path,step,fly,impact,cl,STROKE,R,TY,TZ,TX,len};
+if(typeof module!='undefined')module.exports={NH,NTS,clamp,norm3:a=>{const l=len(a);return a.map(x=>x/l)},setERR,Match,wrist,racketHit,nrm,land,path,step,fly,impact,cl,STROKE,R,TY,TZ,TX,len};

@@ -8,7 +8,7 @@ P.R??={1:{mmr:P.elo1,n:0,w:0,streak:0,peak:0,log:[]},2:{mmr:P.elo2,n:0,w:0,strea
 const BOTMAX=1150,TH=[0,130,260,380,510,640,770,900,1020,...Array.from({length:12},(_,i)=>1150+i*50)],botLvl=m=>.03+.97*clamp(m/BOTMAX,0,1);
 if(altStand){const f=m=>{if(m>=BOTMAX)return m;const x=Math.max(0,m-700)/50,i=Math.floor(x);return Math.round(TH[i]+(TH[i+1]-TH[i])*(x-i))};
   for(const q of[1,2]){const r=P.R[q];for(const l of r.log){const v=f(l.m-l.d);l.m=f(l.m);l.d=l.m-v}r.mmr=r.n?f(r.mmr):250;if(r.peak)r.peak=f(r.peak)}if(P.live)P.live.opp=f(P.live.opp)}
-P.v=3;const zu=q=>P.R[q].mmr>=BOTMAX;
+P.v=3;P.name||='Spieler '+(100+Math.floor(Math.random()*900));const zu=q=>P.R[q].mmr>=BOTMAX;
 const save=()=>ls.set(P);if(!MAPS[P.map])P.map='halle';
 const touch=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LV=[['Einsteiger',0],['Hobby',290],['Verein',575],['Profi',860],['Weltklasse',1150]];
@@ -108,7 +108,7 @@ function setup(kind,o){ // kind: 'demo' oder 'game'
   M=null;const nm=new Match({doubles:dbl,bestOf:o.sets,players:pl,assist:o.help,room:MAPS[P.map].room,on:ev});M=nm;M.kind=kind;
   me=kind=='game'?M.pl[0]:null;for(const p of M.pl){p.vis=p.pos.slice();p.roll=0;p.flip=0}trail=[];pts=[];rings=[];bolts=[]}
 
-function ev(k,e){if(!M)return;
+function ev(k,e){if(!M)return;if(M.net)netzEv(k,e);
   const x=M.b.p[0]*.6,far=M.b.p[2]<0,dm=M.kind=='demo'?0:1;
   if(k=='hit'){const h=e.pl;if(dm)snd.hit(e.imp,x,far);h.kick=.12;lastHit=T;trail.length=0;const top=topspin(h.team);
     burst(M.b.p,e.speed>62?14:4,.9+e.speed*.012,['#ffffff'],{s:.012,l:.16,add:1,g:0});
@@ -121,7 +121,7 @@ function ev(k,e){if(!M)return;
   if(k=='toss'&&e==me)hint('');if(k=='let')say('Netz','Aufschlag wird wiederholt');
   if(k=='point'&&dm){if(M.tot)M.tot[e.team]++;const w=e.team==0;hud(e.team);snd.score(w);if(w){R3.pulse=1;effect(P.fx,winP())}
     if(e.setWon>=0&&!e.done)say(w?'Satz für dich':'Satz verloren',M.lastSet.join(' : '));else if(!e.done)say(w?'Punkt':'Punkt Gegner',e.why+(e.rally>7?' · '+e.rally+' Ballwechsel':''))}
-  if(k=='match'){if(dm)finish(e.team==0);else setup('demo',{dbl:P.mode.startsWith('2'),lvl:.85,sets:1,help:2})}
+  if(k=='match'){if(dm){if(M.net&&!NZ.fr)nstop();finish(e.team==0)}else setup('demo',{dbl:P.mode.startsWith('2'),lvl:.85,sets:1,help:2})}
 }
 // Anteil Vorwärtsdrall aus Sicht des Schlagenden
 function topspin(team){const d=team?1:-1,w=M.b.w;return w[0]*d/(len(w)||1)}
@@ -183,18 +183,21 @@ function finish(won){mode='end';endT=T;snd.win(won);hint('');if(won)win(P.win);
     if(pl&&in_)head='Eingestuft: '+now.n;else if(was&&now.t>was.t){head='Aufstieg: '+now.n;c+=100}else if(was&&now.t<was.t)head='Abstieg: '+now.n;else if(was&&now.n!=was.n&&won)head='Neue Division: '+now.n;
     const p2=peakTier();for(const k in RK)if(RK[k].rk<=p2&&!P.own.includes(k)){P.own.push(k);top.push(el('p','Freigeschaltet: Schläger „'+RK[k].n+'“'))}
     if(a<BOTMAX&&b>=BOTMAX)top.push(el('p','Du hast alle Bots hinter dir. Ab '+BOTMAX+' MMR geht es nur noch gegen echte Spieler weiter.'));if(r.streak>=3)add('Siegesserie',r.streak+' in Folge')}
-  add('Sätze',M.sets.join(' : '));add('Schnellster Schlag',Math.round(s.fast)+' km/h');add('Stärkster Spin',Math.round(s.spin)+' U/s');add('Längster Ballwechsel',s.longest+' Schläge');add('Münzen','+'+c);P.coins+=c;save();
-  const m0=M;setTimeout(()=>{if(mode=='end'&&M==m0){dlg(head,[...top,dl],ranked&&zu(ranked)?[['Zum Menü',menu,1]]:[[ranked?'Nächstes Match':'Nochmal',start,1],['Zum Menü',menu]]);anim?.()}},wait)}
-function start(){if(page=='rank'&&zu(P.q))return menu();snd.init();show=null;const q=page=='rank'?P.q:+P.mode[0],dbl=q==2;ranked=page=='rank'?q:0;let lvl=botLvl(LV[P.lvl][1]),opp=0;if(ranked){opp=clamp(Math.round(P.R[q].mmr+rnd(-55,60)),0,BOTMAX-1);lvl=botLvl(opp)}
+  if(M.vorzeitig)top.push(el('p',M.vorzeitig));add('Sätze',M.sets.join(' : '));add('Schnellster Schlag',Math.round(s.fast)+' km/h');add('Stärkster Spin',Math.round(s.spin)+' U/s');add('Längster Ballwechsel',s.longest+' Schläge');add('Münzen','+'+c);P.coins+=c;save();
+  const m0=M;setTimeout(()=>{if(mode=='end'&&M==m0){dlg(head,[...top,dl],M.net&&M.fr?[['Revanche',nochmal,1],['Zum Menü',menu]]:[[ranked?'Nächstes Match':M.net?'Nächster Gegner':'Nochmal',start,1],['Zum Menü',menu]]);anim?.()}},wait)}
+function start(){snd.init();if(page=='rank')return suche(P.q,1);if(P.art=='online')return suche(+P.mode[0],0);if(P.art=='freunde')return raumNeu();startBot()}
+function startBot(){if(page=='rank'&&zu(P.q))return menu();nstop();show=null;const q=page=='rank'?P.q:+P.mode[0],dbl=q==2;ranked=page=='rank'?q:0;let lvl=botLvl(LV[P.lvl][1]),opp=0;if(ranked){opp=clamp(Math.round(P.R[q].mmr+rnd(-55,60)),0,BOTMAX-1);lvl=botLvl(opp)}
   setup('game',{dbl,lvl,sets:ranked?3:P.sets,help:ranked?1:P.help});M.oppElo=opp;M.tot=[0,0];const op=M.pl.filter(p=>p.team);M.oppName=op.map(p=>p.name).join(' / ');dress();
   mode='game';paused=false;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
   const go=()=>{paused=false;if(!P.seen){P.seen=1;save();help(()=>{})}else if(M.server==me)ev('ready',me);else hint('')};
   if(ranked){P.live={q,opp};save();paused=true;versus(op,go)}else go()}
 // Gegnervorstellung vor Ranked-Matches
-function versus(op,go){const v=$('#vs'),m0=M;v.textContent='';const side=(b,n,r,m)=>{const d=el('div');d.append(b,el('b',n),el('span',r),el('span',m,'num'));return d},k=rankOf(M.oppElo);
-  v.append(side(myBadge(ranked,190),M.doubles?'Du / '+M.pl[1].name:'Du',rankName(ranked),P.R[ranked].mmr+' MMR'),el('i','gegen'),side(badge(k.t,k.i+1,190),M.oppName,k.n,M.oppElo+' MMR'));v.hidden=false;let ok=0;const done=()=>{if(ok)return;ok=1;v.hidden=true;if(M==m0)go()};v.onclick=done;setTimeout(done,2600)}
-function menu(){mode='menu';ranked=0;show=null;paused=false;dress();document.body.classList.remove('play');shopView=page=='shop'?1:0;$('#hud').hidden=true;$('#menu').hidden=false;setup('demo',{dbl:P.mode[0]=='2',lvl:.85,sets:1,help:2});draw()}
-function pauseDlg(){if(mode!='game'||paused)return;paused=true;dlg('Pause',ranked?[el('p','Aufgeben zählt als Niederlage und kostet MMR.')]:[],[['Weiterspielen',()=>paused=false,1],['Steuerung ansehen',()=>help(()=>{})],[ranked?'Aufgeben':'Zum Menü',()=>{paused=false;if(ranked){mmrChange(false);save()}menu()}]])}
+function versus(op,go){const v=$('#vs'),m0=M;v.textContent='';const side=(b,n,r,m)=>{const d=el('div');d.append(b,el('b',n),el('span',r),el('span',m,'num'));return d},k=rankOf(M.oppElo),vq=ranked||M.q;
+  v.append(side(myBadge(vq,190),M.pl.filter(p=>!p.team).sort((a,b)=>(b==me)-(a==me)).map(p=>p.name).join(' / '),rankName(vq),P.R[vq].mmr+' MMR'),el('i','gegen'),side(badge(k.t,k.i+1,190),M.oppName,k.n,M.oppElo+' MMR'));v.hidden=false;let ok=0;const done=()=>{if(ok)return;ok=1;v.hidden=true;if(M==m0)go()};v.onclick=m0.net?null:done;if(!m0.net)setTimeout(done,2600)}
+function menu(){nstop();if(curMap&&curMap!=P.map)toMap(P.map);mode='menu';ranked=0;show=null;paused=false;dress();document.body.classList.remove('play');shopView=page=='shop'?1:0;$('#hud').hidden=true;$('#menu').hidden=false;setup('demo',{dbl:P.mode[0]=='2',lvl:.85,sets:1,help:2});draw()}
+function pauseDlg(){if(mode!='game'||paused)return;
+  if(M.net){if(!$('#dlg').hidden)return;return dlg('Match läuft weiter',[el('p',ranked?'Aufgeben zählt als Niederlage und kostet MMR.':'Online gibt es keine Pause.')],[['Weiterspielen',()=>{},1],['Aufgeben',()=>{nsend({t:'aufgeben'});if(ranked){mmrChange(false,M.tot);save()}menu()}]])}
+  paused=true;dlg('Pause',ranked?[el('p','Aufgeben zählt als Niederlage und kostet MMR.')]:[],[['Weiterspielen',()=>paused=false,1],['Steuerung ansehen',()=>help(()=>{})],[ranked?'Aufgeben':'Zum Menü',()=>{paused=false;if(ranked){mmrChange(false);save()}menu()}]])}
 function help(f){paused=true;const u=el('ul');(touch?['Der Schläger ist immer an deinem Finger, über den ganzen Bildschirm.','Wische durch den Ball, sobald der Ring um ihn erscheint. Um die Tiefe musst du dich nicht kümmern.','Schneller wischen = härter schlagen.','Nach oben wischen gibt Topspin, nach unten Schnitt. Zur Seite wischen lenkt den Ball dorthin.','Je genauer du durch die Mitte des Balls wischst, desto sauberer der Schlag.','Aufschlag: tippen wirft den Ball hoch, dann hindurchwischen.']:['Der Schläger ist immer genau an deiner Maus, über den ganzen Bildschirm.','Schwinge durch den Ball, sobald der Ring um ihn erscheint. Um die Tiefe musst du dich nicht kümmern.','Schneller schwingen = härter schlagen.','Nach oben schwingen gibt Topspin, nach unten Schnitt. Zur Seite schwingen lenkt den Ball dorthin.','Je genauer du durch die Mitte des Balls schwingst, desto sauberer der Schlag.','Aufschlag: klicken oder Leertaste wirft den Ball hoch, dann hindurchschwingen.']).forEach(t=>u.append(el('li',t)));u.style.cssText='margin:0;padding-left:18px;display:grid;gap:8px';dlg('So schlägst du',[u],[['Los geht’s',()=>{paused=false;if(M?.server==me&&M.phase=='ready')ev('ready',me);f()},1]])}
 
 // ---- Menüseiten ----
@@ -202,22 +205,27 @@ let page='play';
 const opt=(n,sm,on,f)=>{const b=el('button',n,'opt');if(sm)b.append(el('small',sm));b.setAttribute('aria-pressed',!!on);b.onclick=()=>{snd.init();f();draw()};return b};
 function draw(){
   $('#coins').textContent=P.coins;document.querySelectorAll('#menu nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==page));const pg=$('#page'),sc=pg.dataset.p==page?pg.scrollTop:0;pg.dataset.p=page;pg.textContent='';const h=t=>pg.append(el('h2',t)),grid=(c='grid')=>{const g=el('div',null,c);pg.append(g);return g},maps=()=>{h('Map');const g=grid();for(const k in MAPS)g.append(opt(MAPS[k].name,null,P.map==k,()=>toMap(k)))};
-  const gb=$('#go');gb.hidden=page=='shop'||page=='set';const lk=page=='rank'&&zu(P.q);gb.disabled=lk;gb.textContent=lk?'Wartet auf den Online-Modus':page=='rank'?'Ranked-Match starten':'Spiel starten';
+  const gb=$('#go');gb.hidden=page=='shop'||page=='set';gb.textContent=page=='rank'?'Ranked-Match suchen':P.art=='online'?'Gegner suchen':P.art=='freunde'?'Raum erstellen':'Spiel starten';
   if(page=='play'){
     h('Modus');let g=grid();for(const[k,n,s]of[['1','1 gegen 1','Einzel'],['2','2 gegen 2','Doppel mit Partner']])g.append(opt(n,s,P.mode==k,()=>{const d=P.mode!=k;P.mode=k;save();if(d)setup('demo',{dbl:k=='2',lvl:.85,sets:1,help:2})}));
-    maps();h('Gegner');g=grid('row');LV.forEach(([n,m],i)=>g.append(opt(n,m+' MMR',P.lvl==i,()=>{P.lvl=i;save()})));
+    h('Gegner');g=grid('row');[['bot','Bots'],['online','Online'],['freunde','Freunde']].forEach(([k,n])=>g.append(opt(n,null,(P.art||'bot')==k,()=>{P.art=k;save()})));
+    if(P.art=='online'||P.art=='freunde'){const f=el('label','Dein Name','fld'),i=el('input');i.id='name';i.maxLength=14;i.value=P.name;i.autocomplete='off';i.oninput=()=>{P.name=i.value.trim()||P.name;save()};f.append(i);pg.append(f)}
+    if(P.art=='online'){pg.append(Object.assign(el('p','Du spielst Best of 3 gegen echte Spieler, ohne MMR. Map und Gegner werden zugelost.'),{style:'margin:10px 0 0'}));pg.scrollTop=sc;return}
+    if(P.art=='freunde'){const f=el('form',null,'join'),l=el('label','Code eines Freundes','fld'),i=el('input'),b=el('button','Beitreten','opt');i.id='code';i.maxLength=4;i.autocomplete='off';i.autocapitalize='characters';i.spellcheck=false;i.placeholder='ABCD';l.append(i);f.append(l,b);f.onsubmit=e=>{e.preventDefault();snd.init();raumRein(i.value)};pg.append(f);
+      h('Dein Raum');maps();h('Länge');g=grid('row');[[1,'1 Satz'],[3,'Best of 3'],[5,'Best of 5']].forEach(([i,n])=>g.append(opt(n,null,P.sets==i,()=>{P.sets=i;save()})));pg.scrollTop=sc;return}
+    h('Stärke');g=grid('row');LV.forEach(([n,m],i)=>g.append(opt(n,m+' MMR',P.lvl==i,()=>{P.lvl=i;save()})));maps();
     h('Schlaghilfe');g=grid('row');[['Viel',2],['Mittel',1],['Wenig',0]].forEach(([n,i])=>g.append(opt(n,null,P.help==i,()=>{P.help=i;save()})));pg.append(Object.assign(el('p',['Kleine Trefferfläche, und fremden Spin musst du mit dem Mausrad mit ausgleichen.','Saubere Schwünge landen meist auf dem Tisch, unsaubere oft nicht. So wird auch Ranked gespielt.','Große Trefferfläche, zu harte Schwünge werden abgefedert.'][P.help]),{style:'margin:8px 0 0'}));
     h('Länge');g=grid('row');[[1,'1 Satz'],[3,'Best of 3'],[5,'Best of 5']].forEach(([i,n])=>g.append(opt(n,null,P.sets==i,()=>{P.sets=i;save()})));
     h('Spieltempo');g=grid('row');[[65,'Langsam'],[82,'Normal'],[100,'Echt']].forEach(([i,n])=>g.append(opt(n,null,P.speed==i,()=>{P.speed=i;save()})))
   }else if(page=='rank'){
     const r=P.R[P.q],k=rankOf(r.mmr),in_=r.n>=PLACE;let g=grid();for(const q of[1,2])g.append(opt(q+' gegen '+q,rankName(q)+' · '+P.R[q].mmr+' MMR',P.q==q,()=>{P.q=q;save();setup('demo',{dbl:q==2,lvl:.85,sets:1,help:2})}));
-    const b=el('div',null,'rk big');b.append(myBadge(P.q,168));const i=el('div');i.append(el('b',in_?k.n:'Noch ohne Rang'),el('span',r.mmr+' MMR','mm'));const br=el('div',null,'bar'),f=el('i');f.style.width=(in_?k.p:r.n/PLACE)*100+'%';br.append(f);i.append(br,el('small',in_?(k.next?'Noch '+(k.next-r.mmr)+' MMR bis '+rankOf(k.next).n:'Höchster Rang erreicht'):'Noch '+(PLACE-r.n)+' Platzierungsspiele bis zum Abzeichen'));b.append(i);pg.append(b);if(zu(P.q))pg.append(Object.assign(el('p','Ab '+BOTMAX+' MMR spielst du Ranked nur noch gegen echte Spieler. Der Online-Modus ist noch nicht da, dein Rang bleibt so lange stehen. Freie Spiele gegen Bots gehen weiter.'),{className:'lkd'}));
+    const b=el('div',null,'rk big');b.append(myBadge(P.q,168));const i=el('div');i.append(el('b',in_?k.n:'Noch ohne Rang'),el('span',r.mmr+' MMR','mm'));const br=el('div',null,'bar'),f=el('i');f.style.width=(in_?k.p:r.n/PLACE)*100+'%';br.append(f);i.append(br,el('small',in_?(k.next?'Noch '+(k.next-r.mmr)+' MMR bis '+rankOf(k.next).n:'Höchster Rang erreicht'):'Noch '+(PLACE-r.n)+' Platzierungsspiele bis zum Abzeichen'));b.append(i);pg.append(b);if(zu(P.q))pg.append(Object.assign(el('p','Ab '+BOTMAX+' MMR spielst du Ranked nur noch gegen echte Spieler. Freie Spiele gegen Bots gehen weiter.'),{className:'lkd'}));
     if(r.n){const st=el('div',null,'st');for(const[a,c]of[['Siege',r.w+' von '+r.n],['Siegquote',Math.round(r.w/r.n*100)+' %'],[r.streak<0?'Niederlagen in Folge':'Siege in Folge',Math.abs(r.streak)],['Bestwert',in_?r.peak:'–']]){const d=el('div');d.append(el('b',c),el('small',a));st.append(d)}pg.append(st)}
     if(r.log.length>1){h('MMR-Verlauf');const v=[...r.log].reverse(),y=[v[0].m-v[0].d,...v.map(x=>x.m)],lo=Math.min(...y)-8,hi=Math.max(...y)+8,X=i=>i/(y.length-1)*350+6,Y=m=>94-(m-lo)/(hi-lo)*88,s=el('div',null,'crv');let l='';const sw=hi-lo>700?200:hi-lo>300?100:50;for(let m=Math.ceil(lo/sw)*sw;m<hi;m+=sw)l+=`<path d="M0 ${Y(m)}H362" stroke="#fff" stroke-opacity=".22"/><text x="400" y="${Y(m)+4}" text-anchor="end" font-size="13" fill="#b5c6de">${m}</text>`;s.innerHTML=`<svg viewBox="0 0 400 98" width="100%" role="img" aria-label="MMR-Verlauf">${l}<path d="${y.map((m,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(m).toFixed(1)).join('')}" fill="none" stroke="#ff8a2b" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(y.length-1)}" cy="${Y(y.at(-1))}" r="5" fill="#ff8a2b"/></svg>`;pg.append(s)}
     maps();h('Abzeichen');const L=el('div',null,'ldr');TI.forEach((t,j)=>{const w=el('div',null,'lr');w.append(el('b',t[0]));for(let i=0;i<3;i++){const d=el('div',null,in_&&k.t==j&&k.i==i?'on':'');d.append(badge(j,i+1,84),el('span',['III','II','I'][i]),el('small',j+i?'ab '+TH[j*3+i]:'Start'));w.append(d)}L.append(w)});pg.append(L);
     pg.append(Object.assign(el('p','Jeder Rang ab Silber schaltet einen eigenen Schläger frei. Ab drei Siegen in Folge gibt es 20 % mehr MMR.'),{style:'margin:10px 0 0'}));
     if(r.log.length){h('Letzte Matches');const u=el('div',null,'log');r.log.slice(0,8).forEach(x=>{const d=el('div');d.append(el('b',x.w?'Sieg':'Niederlage'),el('span',x.o||'Bot'),el('span',x.s||'','num'),el('span',(x.d>=0?'+':'−')+Math.abs(x.d),(x.d>=0?'up':'dn')+' num'));u.append(d)});pg.append(u)}
-    pg.append(Object.assign(el('p','Gespielt wird Best of 3. Bis 1150 MMR triffst du auf Bots nahe deiner MMR, darüber nur noch auf echte Spieler, sobald der Online-Modus da ist. Wer ein Match verlässt, verliert es.'),{style:'margin:16px 0 0'}));
+    pg.append(Object.assign(el('p','Gespielt wird Best of 3. Zuerst wird ein echter Gegner gesucht. Ist nach 10 Sekunden keiner da, springt bis 1150 MMR ein Bot nahe deiner MMR ein. Wer ein Match verlässt, verliert es.'),{style:'margin:16px 0 0'}));
   }else if(page=='shop'){
     const CT={racket:['Schläger',RK],ball:['Bälle',BL],tab:['Tische',TB],net:['Netze',NT],fx:['Punkt-Effekte',FX],win:['Siege',WN]};const tb=grid('row');for(const k in CT)tb.append(opt(CT[k][0],null,cat==k,()=>{cat=k;view=null;buy=null;show=null;dress()}));
     const L=CT[cat][1],st=a=>'linear-gradient(90deg,'+a.map((c,i)=>c+' '+i/a.length*100+'% '+(i+1)/a.length*100+'%').join(',')+')',sw={racket:o=>st([o.rubF,o.rubF,o.p2||o.rubF,o.edge||'#15161a',o.hA,o.hB]),ball:o=>st(o.t=='rb'?['#ff4d5a','#ffb03f','#4bd66a','#3aa0ff','#a86bff']:o.b?[o.a,o.b]:[o.a,o.a,o.m]),tab:o=>o.d?st(o.d):o.k==2?'linear-gradient(90deg,'+o.A+','+o.B+')':st([o.A,o.A,o.B||o.A,o.L||'#ffffff']),net:o=>st([o.T,o.N,o.N]),fx:o=>st(o.k),win:o=>st(o.k)}[cat];
@@ -251,9 +259,101 @@ const up=e=>{if(e.pointerType=='touch'){if(e.pointerId==tid)tid=null}else ctrl.b
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(me&&mode=='game'&&M.assist==0){me.trim=clamp((me.trim||0)-Math.sign(e.deltaY)*.035,-.6,.6);hint('Blattwinkel '+(me.trim>0?'+':'')+Math.round(me.trim*57)+'°');clearTimeout(ctrl.ht);ctrl.ht=setTimeout(()=>hint(''),900)}},{passive:true});
 const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(mode=='game'&&!paused){if(e.code=='Space'){e.preventDefault();snd.init();if(M.server==me)M.toss()}if(e.code=='Escape'||e.code=='KeyP')pauseDlg()}});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;ctrl.btn=null});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='game')pauseDlg()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='game'&&!M?.net)pauseDlg()});
 const tbs=()=>document.querySelectorAll('#tb button').forEach(b=>b.classList.toggle('on',ctrl.tog==b.dataset.m));
 document.querySelectorAll('#tb button').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();ctrl.tog=ctrl.tog==b.dataset.m?null:b.dataset.m;tbs()}));
+
+// ---- Online: Verbindung zum Hub-Server, Gegnersuche, Räume ----
+// Jeder sieht sich selbst vorn. Der Server zählt Team 0 vorn, für Team 1 wird alles um 180 Grad gedreht (dreh).
+const NZ={ws:null,phase:'',fl:0,ich:0,rtt:80,rs:[],tok:'',code:'',fr:0,zuletzt:0,off:[0,0,0]};
+const gier=y=>NZ.fl?-y:y,dreh=v=>NZ.fl?[-v[0],v[1],-v[2]]:v,rund=v=>v.map(x=>Math.round(x*1e5)/1e5);
+// Spieler-Nummer auf dem Server <-> Platz im eigenen Match
+const platz=i=>{const q=M.doubles?2:1;return M.pl[(Math.floor(i/q)^NZ.fl)*q+i%q]};
+const nsend=d=>{if(NZ.ws?.readyState==1)NZ.ws.send(JSON.stringify(d))};
+function nstop(){const w=NZ.ws;NZ.ws=null;NZ.phase='';clearTimeout(NZ.uhr);clearInterval(NZ.ping);clearTimeout(NZ.neu);clearInterval(NZ.zaehl);if(w){w.onclose=w.onmessage=w.onerror=null;try{w.close(1000)}catch{}}}
+function verbinde(pfad,q,wieder){
+  const alt=NZ.ws;if(alt){alt.onclose=alt.onmessage=alt.onerror=null;try{alt.close(1000)}catch{}}clearInterval(NZ.ping);
+  const u=new URL('/api/netzkante/'+pfad,location.href);u.protocol=u.protocol=='https:'?'wss:':'ws:';u.hash='';for(const k in q)u.searchParams.set(k,q[k]);
+  let w;try{w=new WebSocket(u)}catch{return ohneNetz()}NZ.ws=w;let da=0;
+  w.onopen=()=>{da=1;nsend({t:'hi',n:P.name,s:P.racket,m:P.R[q.q==2?2:1].mmr,k:NZ.tok});const p=()=>nsend({t:'p',c:Math.round(performance.now()),r:Math.round(NZ.rtt)});p();NZ.ping=setInterval(p,2000)};
+  w.onmessage=e=>{if(NZ.ws==w)empfang(JSON.parse(e.data))};
+  w.onclose=()=>{if(NZ.ws!=w)return;clearInterval(NZ.ping);NZ.ws=null;if(NZ.phase=='match')wiederholen();else if(!wieder)ohneNetz(da)}}
+function ohneNetz(){nstop();dlg('Keine Verbindung',[el('p','Der Online-Server ist gerade nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.')],[['Zum Menü',menu,1]])}
+// Mitten im Match abgerissen: 15 Sekunden lang neu verbinden, danach zählt es als verlassen
+function wiederholen(){if(!NZ.ab){NZ.ab=performance.now();hint('Verbindung verloren, verbinde neu …')}
+  if(performance.now()-NZ.ab>15500){NZ.ab=0;return netzEnde(1,'selbst')}
+  NZ.neu=setTimeout(()=>{if(NZ.phase=='match'){verbinde('raum',{c:NZ.code},1)}},NZ.ab&&performance.now()-NZ.ab<300?200:1500)}
+
+function suche(q,rk){nstop();ranked=0;NZ.phase='suche';NZ.tok='';const t0=performance.now(),z=el('p','Suche Gegner … 0 s'),n=el('p',''),bot=rk&&!zu(q);
+  const b=[];if(bot)b.push(['Sofort gegen Bot',()=>{nstop();startBot()},1]);b.push(['Abbrechen',()=>{nstop();menu()},!bot]);
+  dlg(rk?'Ranked '+q+' gegen '+q:q+' gegen '+q+' online',[z,n],b);NZ.info=n;
+  NZ.zaehl=setInterval(()=>{const s=Math.floor((performance.now()-t0)/1000);z.textContent='Suche Gegner … '+s+' s';if(bot&&s>=10&&NZ.phase=='suche'){$('#dlg').hidden=true;nstop();startBot()}},500);
+  verbinde('suche',{q,r:rk?1:0})}
+const neuTok=()=>NZ.tok=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(36).padStart(2,'0')).join('');
+function raumNeu(){nstop();ranked=0;NZ.phase='raum';neuTok();dlg('Raum',[el('p','Raum wird erstellt …')],[['Abbrechen',()=>{nstop();menu()},1]]);verbinde('neu',{q:P.mode[0],z:P.sets,k:P.map})}
+function raumRein(c){c=String(c).toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4){hinweis('Der Code hat vier Buchstaben.');return}nstop();ranked=0;NZ.phase='raum';neuTok();dlg('Raum '+c,[el('p','Verbinde …')],[['Abbrechen',()=>{nstop();menu()},1]]);verbinde('raum',{c})}
+const hinweis=t=>dlg('Raum',[el('p',t)],[['Okay',()=>{},1]]);
+
+const GRUND={weg:'Diesen Raum gibt es nicht (mehr).',voll:'Der Raum ist voll oder das Spiel läuft schon.',code:'Der Code stimmt nicht.',fremd:'Dieses Match gehört anderen Spielern.'};
+function empfang(m){
+  if(m.t=='po'){const r=performance.now()-m.c;NZ.rtt=NZ.rtt*.7+clamp(r,5,500)*.3;if(m.r)NZ.rs=m.r;return}
+  if(m.t=='fehler'){const im=NZ.phase=='match';nstop();if(im)return abbruch();return dlg('Das hat nicht geklappt',[el('p',GRUND[m.g]||'Gerade ist kein Platz frei. Versuch es gleich noch einmal.')],[['Zum Menü',menu,1]])}
+  if(m.t=='q'){if(NZ.info)NZ.info.textContent=m.n>1?m.n+' Spieler suchen gerade.':'Sonst sucht gerade niemand.';return}
+  if(m.t=='raum'){clearInterval(NZ.zaehl);NZ.phase='raum';NZ.tok=m.k;NZ.code=m.c;return verbinde('raum',{c:m.c})}
+  if(m.t=='liste')return raumListe(m);
+  if(m.t=='start')return netzStart(m);
+  if(!M?.net)return;
+  if(m.t=='nx')return naechster(m);
+  if(m.t=='w'){const p=platz(m.i);if(p==me||M.phase=='rally')return;M.phase='toss';M.fx=0;M.b.p=dreh(m.p).slice();M.b.v=[0,2.85,0];M.b.w=[0,0,0];return}
+  if(m.t=='r'){const p=platz(m.i);if(p!=me)p.tp=[dreh(m.p),[m.a[0],gier(m.a[1])]];return}
+  if(m.t=='h'){const p=platz(m.i);if(p==me||mode!='game')return;const a=ballPos(),q=dreh(m.p);NZ.off=len(sub(a,q))<1.2&&M.phase!='ready'?sub(a,q):[0,0,0];
+    p.pos=dreh(m.q).slice();p.tp=[p.pos.slice(),[m.a[0],gier(m.a[1])]];p.pitch=m.a[0];p.yaw=gier(m.a[1]);p.mode=m.m;p.show=.13;
+    M.remoteHit(p,{p:q,v:dreh(m.v),w:dreh(m.w),k:m.k,im:m.im,sv:m.sv});return bremse()}
+  if(m.t=='pt'){if(M.phase=='dead')return;M.slow=1;M.rally=m.ra;M.score=NZ.fl?[m.s[1],m.s[0]]:m.s.slice();const w=m.w^NZ.fl;M.score[w]--;return M.point(w,m.g,true)}
+  if(m.t=='let'){if(M.phase!='let'){M.phase='let';ev('let',{})}return}
+  if(m.t=='weg'){const p=platz(m.i);return say(p.name+' ist weg','Wartet bis zu 15 Sekunden')}
+  if(m.t=='da')return say(platz(m.i).name+' ist zurück','');
+  if(m.t=='end')return netzEnde(m.w<0?-1:m.w^NZ.fl,m.g);
+  if(m.t=='noch'){if(NZ.noch)NZ.noch.textContent=m.n+' von '+M.pl.length+' wollen noch einmal.';return}
+  if(m.t=='solo'){if(NZ.noch)NZ.noch.textContent='Ein Spieler ist gegangen.';NZ.solo=1}}
+
+function raumListe(m){NZ.code=m.c;NZ.solo=0;const n=m.q*2,c=el('div',m.c,'code'),u=el('div',null,'rl');
+  for(let i=0;i<n;i++){const d=el('div',null,m.sp[i]?'':'frei');d.append(el('small',m.q==2?'Team '+(i<2?1:2):'Spieler '+(i+1)),el('b',m.sp[i]?m.sp[i]+(i==m.i?' (du)':''):'Noch frei'));u.append(d)}
+  const voll=m.sp.length==n,b=[];if(m.i==0&&m.q==2&&voll)b.push(['Spiel starten',()=>nsend({t:'start'}),1],['Teams mischen',()=>nsend({t:'mischen'})]);b.push(['Raum verlassen',()=>{nstop();menu()},!b.length]);
+  dlg('Raum',[el('p','Diesen Code an deine Mitspieler geben:'),c,u,el('p',(MAPS[m.map]?.name||'')+' · '+(m.z==1?'1 Satz':'Best of '+m.z)+(voll&&m.i&&m.q==2?' · Der Gastgeber startet das Spiel.':''))],b)}
+
+async function netzStart(m){
+  NZ.phase='match';NZ.ab=0;NZ.solo=0;NZ.noch=null;NZ.code=m.c;NZ.tok=m.k;NZ.fr=m.fr;NZ.off=[0,0,0];const q=m.q;NZ.fl=Math.floor(m.i/q);NZ.ich=m.i;$('#dlg').hidden=true;$('#vs').hidden=true;clearInterval(NZ.zaehl);
+  M=null;show=null;pts=[];rings=[];bolts=[];trail=[];const pl=[];for(let t=0;t<2;t++)for(let i=0;i<q;i++){const j=(t^NZ.fl)*q+i,s=m.sp[j];pl.push({bot:false,level:.5,name:j==m.i?'Du':s.n,skin:j==m.i?P.racket:RK[s.s]?s.s:'r_klassik',mm:s.m,mode:'drive'})}
+  const R=MAPS[m.map].room,z=Math.min(R.z0,R.z1),nm=new Match({net:1,doubles:q==2,bestOf:m.z,players:pl,assist:1,room:{x:R.x,z0:z,z1:z},on:ev});nm.firstServer=m.f^NZ.fl;nm.newPoint();
+  M=nm;M.kind='game';M.fr=m.fr;M.q=q;M.tot=[0,0];M.slow=1;me=M.P(0,m.i%q);for(const p of M.pl){p.vis=p.pos.slice();p.roll=0;p.flip=0}
+  const op=M.pl.filter(p=>p.team);M.oppElo=Math.round(op.reduce((a,p)=>a+p.mm,0)/op.length);M.oppName=op.map(p=>p.name).join(' / ');ranked=m.r?q:0;
+  dress();mode='game';paused=true;NZ.warte=1;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
+  if(ranked){P.live={q,opp:M.oppElo};save()}
+  versus(op,()=>{});const eig=P.map;await toMap(m.map);P.map=eig;save();if(M==nm)M.room={x:R.x,z0:z,z1:z};nsend({t:'bereit'})}
+
+// Neuer Punkt laut Server, gleicht nebenbei den ganzen Stand ab
+function naechster(m){if(NZ.warte){NZ.warte=0;$('#vs').hidden=true;paused=false;if(!P.seen){P.seen=1;save()}}NZ.ab=0;M.slow=1;NZ.off=[0,0,0];hint('');
+  if(!m.s){if(M.phase!='dead')M.pending={done:true,setWon:M.sets[0]>M.sets[1]?0:1};M.next();return}
+  const f=a=>NZ.fl?[a[1],a[0]]:a.slice();M.score=f(m.s);M.sets=f(m.z);M.setNo=m.n;M.firstServer=m.f^NZ.fl;M.newPoint();hud()}
+
+// Der wegfliegende Ball läuft etwas langsamer, damit er drüben ankommt, wenn auch der Schlag des Gegners hier ankommt
+function bremse(){const h=M.hitter;M.slow=1;if(h==me)return;const nr=p=>{const q=M.doubles?2:1;return(p.team^NZ.fl)*q+p.i},r=p=>NZ.rs[nr(p)]??80,D=(r(h)+(M.last==me?NZ.rtt:0))/1000*NTS;
+  const pa=path(M.b,1.8,.008,M.room),s=h.team?-1:1,e=pa.bn.find(e=>e.s==s);if(!e)return;const T=e.i*pa.dt+.2;M.slow=clamp(T/(T+D),.5,1)}
+const ballPos=()=>{const b=M.b;if(!M.net)return b.p;const f=M.phase=='ready'?0:(M.fx||0);return[0,1,2].map(i=>b.p[i]+b.v[i]*f+NZ.off[i])};
+function netzTick(dt){ // Schläger der anderen nachführen, eigenen melden
+  const k=1-Math.exp(-dt*18),o=Math.exp(-dt/.06);NZ.off=NZ.off.map(v=>v*o);
+  for(const p of M.pl)if(p!=me){p.show=Math.max(0,(p.show||0)-dt);if(p.tp&&!p.show){p.pos=p.pos.map((v,i)=>lerp(v,p.tp[0][i],k));p.pitch=lerp(p.pitch,p.tp[1][0],k);p.yaw=lerp(p.yaw,p.tp[1][1],k)}}
+  if(T-NZ.zuletzt>.066&&mode=='game'&&!paused){NZ.zuletzt=T;nsend({t:'r',p:dreh(me.pos).map(x=>+x.toFixed(3)),a:[+me.pitch.toFixed(2),+gier(me.yaw).toFixed(2)]})}}
+function netzEv(k,e){ // eigene Aktionen melden
+  if(k=='toss'&&e==me)nsend({t:'w',p:rund(dreh(M.b.p))});
+  if(k=='hit'&&e.pl==me){const b=M.b,h=me.pos.map((v,i)=>v+(me.snap?.[i]||0));b.p=rund(b.p);b.v=rund(b.v);b.w=rund(b.w);M.fx=0;nsend({t:'h',p:dreh(b.p),v:dreh(b.v),w:dreh(b.w),q:rund(dreh(h)),a:[+me.pitch.toFixed(3),+gier(me.yaw).toFixed(3)],m:me.mode,im:+e.imp.toFixed(1)});bremse()}}
+
+// Ende ohne letzten Punkt: jemand ist gegangen, oder es kam nie zustande (-1)
+function abbruch(){const im=M?.net;delete P.live;save();nstop();ranked=0;$('#vs').hidden=true;paused=false;if(im)menu();dlg('Match abgebrochen',[el('p','Das Match kam nicht zustande oder der Server wurde neu gestartet. Es zählt nicht.')],[['Zum Menü',menu,1]])}
+function netzEnde(w,g){if(!M?.net||mode=='end')return;if(w<0)return abbruch();$('#dlg').hidden=true;$('#vs').hidden=true;paused=false;NZ.warte=0;M.over=true;M.vorzeitig=g=='selbst'?'Deine Verbindung war zu lange weg.':w==0?'Der Gegner hat das Match verlassen.':'Dein Partner hat das Match verlassen.';if(g=='selbst'||!NZ.fr)nstop();finish(w==0)}
+function nochmal(){if(NZ.solo||NZ.ws?.readyState!=1){nstop();menu();return hinweis('Der Raum ist nicht mehr vollständig. Erstelle einen neuen.')}
+  NZ.noch=el('p','Warte auf die anderen …');dlg('Revanche',[NZ.noch],[['Raum verlassen',menu,1]]);nsend({t:'nochmal'})}
 
 // ---- Schleife ----
 function spinBall(w,dt){const a=len(w)*dt;if(a<1e-5)return;const k=norm(w),c=Math.cos(a),s=Math.sin(a),t=1-c,[x,y,z]=k,r=[t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c],o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=r[i*3]*bm[j]+r[i*3+1]*bm[3+j]+r[i*3+2]*bm[6+j];bm=o}
@@ -261,14 +361,14 @@ const rayOf=(x,y)=>{const f=norm(sub(cam.at,cam.eye)),r=norm(cross(f,[0,1,0])),u
 function tick(dt){
   T+=dt;R3.T=T;R3.pulse=Math.max(0,R3.pulse-dt*.9);R3.hit[3]+=dt;shake=Math.max(0,shake-dt*3);
   if(M&&!paused&&mode!='end'||M&&mode=='end'){
-    const ts=ranked||M.kind!='game'?.82:P.speed/100,d=dt*ts,n=Math.max(1,Math.ceil(d/.009)),h=d/n;
+    const ts=ranked||M.net||M.kind!='game'?.82:P.speed/100,d=dt*ts,n=Math.max(1,Math.ceil(d/.009)),h=d/n;
     if(me&&mode=='game'){me.force=keys.KeyW||keys.ArrowUp?'top':keys.KeyS||keys.ArrowDown?'cut':ctrl.btn||ctrl.tog||null;}
     const x0=ctrl.px??ctrl.tx,y0=ctrl.py??ctrl.ty,ce=cam.eye.slice();
     for(let i=1;i<=n&&mode!='end';i++){if(me){const f=i/n;M.aim(me,ce,rayOf(lerp(x0,ctrl.tx,f),lerp(y0,ctrl.ty,f)),h);if(M.server==me&&M.phase=='ready')M.hold()}M.tick(h);if(!M||mode=='menu'&&M.over)break}
     if(me){ctrl.px=ctrl.tx;ctrl.py=ctrl.ty;const v=Math.hypot(...(me.sv||[0,0]));if(v>4.5&&!ctrl.wh&&mode=='game'){ctrl.wh=1;snd.whoosh(v)}if(v<1.5)ctrl.wh=0}
-    if(mode=='end'){step(M.b,dt,M.room,null)}
+    if(M.net)netzTick(dt);if(mode=='end'){step(M.b,dt,M.room,null)}
     spinBall(M.b.w,Math.min(dt,.02));
-    if(M.phase!='ready'&&len(M.b.v)>1){trail.push([...M.b.p]);if(trail.length>16)trail.shift()}else trail.length=0;
+    if(M.phase!='ready'&&len(M.b.v)>1){trail.push([...ballPos()]);if(trail.length>16)trail.shift()}else trail.length=0;
     for(const p of M.pl){const bot=p.bot,k=bot?1-Math.exp(-dt*(M.hitter==p?26:10)):1;if(p==me)p.vis=p.pos.map((v,i)=>v+(p.snap?.[i]||0));else p.vis=p.vis.map((v,i)=>lerp(v,p.pos[i]+(bot&&i==1?Math.sin(T*1.7+p.i+p.team*2)*.012:0),k));
       const d=p.team?-1:1,hs=p==me&&P.hand=='l'?-1:1,side=clamp((p.pos[0]-(p==me?cam.eye[0]:(M.doubles?(p.i?-.45:.45)*d:0)))*d*hs*2.4+.25,-1,1);
       p.bh=p.bh?side<.12:side<-.16;p.roll=lerp(p.roll,-(p.bh?-1:1)*d*hs*1.05,1-Math.exp(-dt*11));p.flip=lerp(p.flip,p.bh?Math.PI:0,1-Math.exp(-dt*12));p.kick=Math.max(0,(p.kick||0)-dt)}
@@ -287,20 +387,20 @@ function frame(){
   showDyn(dyn);if(!shop&&!bare)for(const p of M.pl){if(hideM.has(p))continue;const o=rk(p.skin),s=p.bot?1.12:1.08;dyn.push({...o,M:racketM(p,s)})}
   const b=M.b;
   if(shop){const f=norm(sub(cam.at,cam.eye)),r=norm(cross(f,[0,1,0])),u=cross(r,f),wide=innerWidth>900,c=addS(addS(cam.eye,f,.62),u,.012),id=RK[view]?view:P.racket;const a=T*.7,x=[0,1,2].map(i=>r[i]*Math.cos(a)+f[i]*Math.sin(a)),z=cross(x,u);dyn.push({...rk(id),M:mat4.basis(x,u,z,c),noShadow:1});const bo=ballObj(BL[view]?view:P.ball),bp=addS(addS(c,r,.115),u,-.075+Math.abs(Math.sin(T*2.4))*.03);dyn.push({...bo,M:mat4.basis([Math.cos(T),0,Math.sin(T)],[0,1,0],[-Math.sin(T),0,Math.cos(T)],bp),noShadow:1})}
-  else if(!bare&&mode!='end'){dyn.push({...bobj,M:new Float32Array([bm[0],bm[3],bm[6],0,bm[1],bm[4],bm[7],0,bm[2],bm[5],bm[8],0,b.p[0],b.p[1],b.p[2],1])});
+  else if(!bare&&mode!='end'){dyn.push({...bobj,M:new Float32Array([bm[0],bm[3],bm[6],0,bm[1],bm[4],bm[7],0,bm[2],bm[5],bm[8],0,...ballPos(),1])});
     const t=trail.length>2?topspin(M.last?.team||0):0,c=BL[P.ball].t=='rb'?[0,1,2].map(i=>.7+.7*Math.cos(6.283*(T*.9+i/3))):BL[P.ball].t,q=Math.min(1,len(b.v)/14);strip(triA,trail,.017,c.map((x,i)=>x*q*(BL[P.ball].e?1.6:.8)));
     // Zielhilfe: wo springt der Ball auf deiner Seite auf
     if(me&&mode=='game'&&M.assist==2&&M.hitter==me&&M.bn==0&&(M.phase=='rally'||M.phase=='serve')&&me.path){const e=me.path.bn.find(e=>e.s==1);if(e){const q=me.path.pts[e.i];ring(triA,{p:[q[0],TY+.004,q[2]],t:.5,l:1,r:.075,c:[1.4,.75,.25],a:1.3})}}}
   // Ring um den Ball, sobald du ihn schlagen kannst
-  if(me&&mode=='game'&&M.assist&&M.hitter==me&&(M.phase=='rally'&&M.bn==1||M.phase=='toss'&&b.v[1]<.9))ptA.push(b.p[0],b.p[1],b.p[2],1.6,.85,.3,.9,.17,4);
+  if(me&&mode=='game'&&M.assist&&M.hitter==me&&(M.phase=='rally'&&M.bn==1||M.phase=='toss'&&b.v[1]<.9))ptA.push(...ballPos(),1.6,.85,.3,.9,.17,4);
   showTri(triA);for(const r of rings)ring(triA,r);
   for(const l of bolts){if(l.t<0)continue;const k=1-l.t/l.l,c=l.c.map(x=>x*k);for(let i=1;i<l.a.length;i++){const s=[];strip(s,[l.a[i-1],l.a[i],l.a[i]],.02,c);const d=norm(cross(sub(l.a[i],l.a[i-1]),sub(cam.eye,l.a[i])));for(const w of[.014]){const v=(p,j)=>{const o=addS(p,d,j*w);triA.push(...o,...c,1,0,0)};v(l.a[i-1],-1);v(l.a[i-1],1);v(l.a[i],-1);v(l.a[i],-1);v(l.a[i-1],1);v(l.a[i],1)}}}
   for(const p of pts){if(p.d>0)continue;const f=1-p.t/p.l,g=p.add?p.gain:1;(p.add?ptA:pt).push(p.p[0],p.p[1],p.p[2],p.c[0]*g,p.c[1]*g,p.c[2]*g,p.add?f:Math.min(1,f*3),p.s*2,p.k)}
   R3.render({map:curMap,eye:cam.eye,at:cam.at,fov:cam.fov,ox:cam.ox,oy:cam.oy,dyn,triA,pt,ptA})}
-let last=0,ft=16,fc=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+let last=0,lastR=0,ft=16,fc=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;
   if(!document.hidden&&(P.gfx||'auto')=='auto'){ft=lerp(ft,dt*1000,.04);if(++fc>90){fc=0;if(ft>21&&R3.scale>.5)R3.scale=Math.max(.5,R3.scale-.12);else if(ft<15&&R3.scale<1)R3.scale=Math.min(1,R3.scale+.06)}}
-  tick(dt);frame()}
-window.NK={P,get M(){return M},get mode(){return mode},ctrl,tick,frame,start,menu,toMap,R3,effect,setPage(p,c,v){page=p;if(c)cat=c;view=v||null;shopView=p=='shop'?1:0;draw()},cam,win,dress,rayOf,get touch(){return touch},setup,pts};
+  tick(M?.net?Math.min(.25,(t-lastR)/1000||dt):dt);lastR=t;frame()}
+window.NK={P,get M(){return M},get mode(){return mode},ctrl,tick,frame,start,menu,toMap,R3,effect,setPage(p,c,v){page=p;if(c)cat=c;view=v||null;shopView=p=='shop'?1:0;draw()},NZ,ev,empfang,cam,win,dress,rayOf,get touch(){return touch},setup,pts};
 if(P.gfx=='lo')R3.scale=.6;
 // Während eines Ranked-Matches geschlossen: zählt als Niederlage
 if(P.live){const l=P.live;ranked=l.q;M={oppElo:l.opp,oppName:'Abgebrochen',sets:[0,0]};mmrChange(false);M=null;ranked=0;save()}
