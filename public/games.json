@@ -866,6 +866,24 @@
       }
     },
     {
+      "id": "netzkante",
+      "name": "Netzkante",
+      "text": "Realistisches 3D-Tischtennis: Schwing den Schläger mit der Maus oder per Wischen, spiel Einzel, Doppel und Ranked mit Abzeichen.",
+      "beschreibung": "Dein Schläger ist immer genau an der Maus oder am Finger: Schwing durch den Ball, um zu schlagen. Tempo, Richtung und Trefferpunkt bestimmen Härte, Ziel und Spin, und der Ball fliegt nach echter Physik mit Luftwiderstand, Topspin, Unterschnitt und Netzrollern. Spiel 1 gegen 1 oder 2 gegen 2 gegen Bots in fünf Stärken oder kämpf dich in Ranked von Bronze III bis Großmeister I, mit eigener MMR für Einzel und Doppel. Vier Maps warten: Turnierhalle, Garage, Partykeller und Esports-Arena. Mit Münzen schaltest du Schläger in zehn Formen, Bälle, Tische, Netze, Punkt-Effekte und Sieg-Animationen frei, alles reine Optik. Gegner sind vorerst Bots, der Online-Modus soll folgen.",
+      "url": "https://lgh.leifps.workers.dev/netzkante/",
+      "phase": "alpha",
+      "version": "0.1",
+      "aktualisiert": "2026-12-22",
+      "release": "2026-12-22T15:00:00+01:00",
+      "farbe": "#0d3b7c",
+      "kategorien": ["Sport", "Action"],
+      "icon": "screens/netzkante-icon.webp",
+      "wallpaper": "screens/netzkante-wallpaper.webp",
+      "schrift": {"familie": "anton", "versalien": false, "abstand": 0.012, "fuell": "linear-gradient(180deg,#ffffff 35%,#ffcfa6 100%)", "rand": "#0a1531", "randbreite": 0.16},
+      "screenshots": ["screens/shots/netzkante/1.webp", "screens/shots/netzkante/2.webp", "screens/shots/netzkante/3.webp", "screens/shots/netzkante/4.webp", "screens/shots/netzkante/5.webp", "screens/shots/netzkante/6.webp", "screens/shots/netzkante/7.webp", "screens/shots/netzkante/8.webp"],
+      "trailer": {"video": "screens/shots/netzkante/trailer.mp4", "poster": "screens/shots/netzkante/trailer-poster.webp"}
+    },
+    {
       "id": "billiard",
       "name": "Billiard",
       "text": "8-Ball und 9-Ball in 3D von oben: mit Online-Warteschlange, Räumen für Freunde, Computergegnern, Erfolgen und freischaltbarem Tuch, Queues und Kugeln.",

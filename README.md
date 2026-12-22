@@ -258,3 +258,12 @@ Musik-Ratespiel für mehrere Handys unter `https://lieder.leifps.de` (auch `hub.
 - Damit sich nichts wiederholt, merkt sich jedes Gerät die gehörten Lieder (Browser-Speicher) und meldet sie beim Beitreten; der Raum wählt zuerst Lieder, die noch niemand gehört hat.
 
 **Einmalig einzurichten (Cloudflare-Dashboard):** Workers & Pages → `lgh` → Domains und Routen → Benutzerdefinierte Domain → `lieder.leifps.de`.
+
+## Netzkante (liegt direkt im Hub-Repo)
+
+Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/netzkante/` und wird mit dem Hub ausgeliefert. Der Hub öffnet es über `https://lgh.leifps.workers.dev/netzkante/`: Damit läuft es unter einer anderen Adresse als `hub.leifps.de`, hat also einen eigenen Browser-Speicher und kommt nicht an die Hub-Daten. Wird die Adresse `lgh.leifps.workers.dev` einmal ganz abgeschaltet, braucht das Spiel vorher eine andere (z. B. ein eigenes Repo mit eigenem Worker).
+
+- `core.js`: Physik, Regeln und Bots (ohne Grafik), `render.js`: WebGL-Darstellung und Maps, `game.js`: Steuerung, Menü, Ranked, Kosmetik und Ton. Die `*.json` neben den Bildern sind die 3D-Modelle aus Blender (Base64), `halle.jpg`, `garage.jpg`, `keller.jpg` und `arena.jpg` das gebackene Licht, `rang_<Rang>_<Stufe>.webp` die Abzeichen.
+- `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `netzkante`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
+- Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`), einen Update-Log gibt es ohne eigenes Repo nicht.
+- Banner und Icon sind in Blender aus den Modellen des Spiels gerendert, Screenshots und Trailer stammen aus dem laufenden Spiel.
