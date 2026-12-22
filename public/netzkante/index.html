@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ball);outline-o
 #menu h1{margin:0;font-size:52px;line-height:.9;font-weight:700}
 #menu .coins{font-size:22px;white-space:nowrap}
 .coins::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--ball);margin-right:7px}
-#menu nav{display:grid;grid-template-columns:repeat(4,auto);border-block:3px solid var(--line)}
+#menu nav{display:grid;grid-template-columns:repeat(5,auto);border-block:3px solid var(--line)}
 #menu nav button{text-align:center;padding:8px 4px;transition:background .18s}
 #menu nav button+button{border-left:3px solid var(--line)}
 #menu nav button[aria-selected=true]{background:var(--line);color:var(--deep)}
@@ -87,15 +87,21 @@ body.play canvas#c{cursor:none}
 @media(max-width:640px){#vs{gap:8px;padding:12px}#vs .bdg img{width:130px;height:130px}#vs i{font-size:18px;padding:7px 8px}#vs span{font-size:16px}}
 .fld{display:grid;gap:5px;margin-top:12px;font-weight:600}.fld input{font:600 20px/1.2 Inter,sans-serif;color:var(--line);background:var(--deep);border:0;padding:11px 12px;width:100%;min-width:0;border-radius:0}.join{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.join input{text-transform:uppercase;letter-spacing:.2em}.join button{height:46px}
 .code{font:700 58px/1 Inter,sans-serif;letter-spacing:.16em;text-align:center;padding:14px 0 14px .16em;background:var(--deep);margin:8px 0;user-select:all}.rl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.rl>div{background:var(--deep);padding:8px 10px}.rl small{display:block;color:var(--dim)}.rl b{overflow-wrap:anywhere}.rl .frei{opacity:.6}.lkd{margin:0 0 14px;padding:10px 12px;background:var(--deep)}
+#gratis{display:inline-block;min-width:20px;margin-left:5px;padding:0 5px;background:var(--ball);color:#1d0d00;font:700 14px/20px Inter,sans-serif;text-align:center;border-radius:10px}
+.bx{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;background:var(--deep);padding:11px 13px;margin-bottom:8px;cursor:pointer;transition:outline-color .18s;outline:3px solid transparent;outline-offset:-3px}.bx.on{outline-color:var(--line)}.bx b{font:600 22px/1.15 Inter,sans-serif;display:block}.bx small{font:500 14px/1.3 Inter,sans-serif;color:var(--dim)}.bx .qu{grid-column:1/-1;margin:3px 0 0;display:flex;flex-wrap:wrap;gap:0 12px;font-size:14px}.bx .ga{grid-column:1/-1}
+.oe{background:var(--ball);color:#1d0d00;padding:7px 15px;text-align:center;min-width:128px;transition:background .18s}.bx .oe small{display:block;color:#1d0d00}.oe:disabled{background:#1c4377;color:var(--dim);cursor:default}@media(hover:hover){.oe:not(:disabled):hover{background:#ffa04f}}
+.opt .sel{font-weight:600}.opt s{opacity:.7}.fehlt .sw{opacity:.45}.fehlt{color:var(--dim)}.smk{margin-bottom:14px}.smk b{font:600 22px/1.1 Inter,sans-serif}.bel{color:#ffd98a!important;font-weight:600}
+#auf{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;padding:20px 16px calc(28px + var(--sb));background:linear-gradient(#05070b00 55%,#05070bd9);cursor:pointer}#auf>div{text-align:center;opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s;width:min(560px,100%)}#auf.da>div{opacity:1;transform:none}#auf b{display:block;font:700 48px/1.05 Inter,sans-serif;text-shadow:0 2px 16px #000a}#auf span{font-size:19px;font-weight:600;text-shadow:0 1px 8px #000}#auf p{margin:4px 0 0}#auf .kn{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}#auf button{background:var(--table);padding:10px 20px;text-align:center}#auf button.main{background:var(--ball);color:#1d0d00}
+@media(max-width:640px){#menu nav button{padding-inline:2px}#auf b{font-size:36px}}
 #menu h1,#load h1{font-family:Anton,Inter,sans-serif;font-weight:400;letter-spacing:.01em}
-button{font-size:17px}#go{font-size:25px}#menu nav button{font-size:15px}.row .opt{font-size:16px}
+button{font-size:17px}#go{font-size:25px}#menu nav button{font-size:14.5px}@media(max-width:640px){#menu nav button{font-size:13px}}.row .opt{font-size:16px}
 /* Im Hub schwebt oben links das LGH-Symbol: dort bleibt Platz frei */
 .hub #sb{left:calc(72px + var(--sl))}.hub #menu header{padding-left:62px}@media(max-width:640px){.hub #sb{left:calc(62px + var(--sl))}.hub #menu header{padding-left:16px}.hub #sb .n{max-width:104px}}
 </style></head><body><script>if(parent!==window)document.documentElement.classList.add("hub")</script>
 <canvas id="c" aria-label="3D-Ansicht der Tischtennisplatte"></canvas>
 <section id="menu" hidden>
  <header><h1>Netzkante</h1><span class="coins num" id="coins">0</span></header>
- <nav role="tablist"><button role="tab" data-p="play">Spielen</button><button role="tab" data-p="rank">Ranked</button><button role="tab" data-p="shop">Ausrüstung</button><button role="tab" data-p="set">Optionen</button></nav>
+ <nav role="tablist"><button role="tab" data-p="play">Spielen</button><button role="tab" data-p="rank">Ranked</button><button role="tab" data-p="shop">Shop<i id="gratis" hidden></i></button><button role="tab" data-p="coll">Sammlung</button><button role="tab" data-p="set">Optionen</button></nav>
  <div class="page" id="page"></div>
  <button id="go">Spiel starten</button>
 </section>
@@ -105,6 +111,7 @@ button{font-size:17px}#go{font-size:25px}#menu nav button{font-size:15px}.row .o
  <button id="pause" aria-label="Pause"><svg width="18" height="20" fill="currentColor"><path d="M2 0h5v20H2zM11 0h5v20h-5z"/></svg></button>
  <div id="tb"><button data-m="top">Topspin</button><button data-m="cut">Schnitt</button></div>
 </div>
+<div id="auf" hidden><div></div></div>
 <div id="vs" hidden></div>
 <div id="dlg" class="dlg" hidden><div></div></div>
 <div id="load"><div style="all:unset"><h1>Netzkante</h1><div><i></i></div><span id="lt">Halle wird aufgebaut</span></div></div>
