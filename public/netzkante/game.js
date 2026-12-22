@@ -1,16 +1,21 @@
 // ===== Spiel: Steuerung, Menü, Ranked, Kosmetik, Ton =====
 {
 const $=s=>document.querySelector(s),ls={get(){try{return JSON.parse(localStorage.getItem('netzkante')||'{}')}catch{return{}}},set(v){try{localStorage.setItem('netzkante',JSON.stringify(v))}catch{}}};
-const P=Object.assign({elo1:800,elo2:800,games1:0,games2:0,coins:0,own:['r_klassik','r_blau','b_weiss','b_orange','e_funken'],racket:'r_klassik',ball:'b_weiss',fx:'e_funken',tab:'t_map',net:'n_std',win:'w_regen',map:'halle',mode:'1',q:1,lvl:1,sets:3,help:1,speed:82,vol:70,hand:'r',seen:0,best:0},ls.get());
-if(P.v!=2){P.v=2;P.speed=82;P.help=1;P.seen=0;P.mode=P.mode[0]}for(const k of['t_map','n_std','w_regen','t_blau','t_gruen','n_weiss'])if(!P.own.includes(k))P.own.push(k);
+const P=Object.assign({elo1:250,elo2:250,games1:0,games2:0,coins:0,own:['r_klassik','r_blau','b_weiss','b_orange','e_funken'],racket:'r_klassik',ball:'b_weiss',fx:'e_funken',tab:'t_map',net:'n_std',win:'w_regen',map:'halle',mode:'1',q:1,lvl:1,sets:3,help:1,speed:82,vol:70,hand:'r',seen:0,best:0},ls.get());
+const altStand=P.R&&P.v!=3;if(!(P.v>=2)){P.v=2;P.speed=82;P.help=1;P.seen=0;P.mode=P.mode[0]}for(const k of['t_map','n_std','w_regen','t_blau','t_gruen','n_weiss'])if(!P.own.includes(k))P.own.push(k);
 P.R??={1:{mmr:P.elo1,n:0,w:0,streak:0,peak:0,log:[]},2:{mmr:P.elo2,n:0,w:0,streak:0,peak:0,log:[]}};
+// Ranggrenzen: Bronze bis Gold verteilen sich auf 0 bis BOTMAX (gegen Bots), ab Platin zählt nur noch online
+const BOTMAX=1150,TH=[0,130,260,380,510,640,770,900,1020,...Array.from({length:12},(_,i)=>1150+i*50)],botLvl=m=>.03+.97*clamp(m/BOTMAX,0,1);
+if(altStand){const f=m=>{if(m>=BOTMAX)return m;const x=Math.max(0,m-700)/50,i=Math.floor(x);return Math.round(TH[i]+(TH[i+1]-TH[i])*(x-i))};
+  for(const q of[1,2]){const r=P.R[q];for(const l of r.log){const v=f(l.m-l.d);l.m=f(l.m);l.d=l.m-v}r.mmr=r.n?f(r.mmr):250;if(r.peak)r.peak=f(r.peak)}if(P.live)P.live.opp=f(P.live.opp)}
+P.v=3;const zu=q=>P.R[q].mmr>=BOTMAX;
 const save=()=>ls.set(P);if(!MAPS[P.map])P.map='halle';
 const touch=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const LV=[['Einsteiger',.05],['Hobby',.28],['Verein',.52],['Profi',.76],['Weltklasse',.97]];
+const LV=[['Einsteiger',0],['Hobby',290],['Verein',575],['Profi',860],['Weltklasse',1150]];
 const NAMES=['Noppen-Nico','Rückhand-Rudi','Topsi','Schupf-Suse','Kantenkalle','Konter-Kim','Block-Bea','Flip-Finn','Netzroller','Schmetter-Mia','Spin-Doktor','Ballonabwehr'];
 // Ränge: je 150 MMR, drei Divisionen zu 50
 const PLACE=5,TI=[['Bronze','#eab083','#b06a38','#6e3d1c'],['Silber','#f4f7fa','#aab6c4','#66727f'],['Gold','#ffe28a','#e9ae2c','#94650e'],['Platin','#b9fff2','#45bfb0','#1b6e6a'],['Diamant','#cfe6ff','#5b9dff','#2450a8'],['Meister','#ffc1d3','#df3f74','#7d1740'],['Großmeister','#ffe0a8','#ff6a2b','#a51e1e']];
-const rankOf=m=>{const x=Math.max(0,m-700),t=Math.min(6,Math.floor(x/150)),i=Math.min(2,Math.floor((x-t*150)/50)),top=t==6&&i==2;return{t,i,n:TI[t][0]+' '+['III','II','I'][i],p:top?1:((x-t*150)%50)/50,next:top?null:700+(t*3+i+1)*50}};
+const rankOf=m=>{let j=TH.length-1;while(j&&m<TH[j])j--;const t=Math.floor(j/3),i=j%3,next=TH[j+1]??null;return{t,i,n:TI[t][0]+' '+['III','II','I'][i],p:next?clamp((m-TH[j])/(next-TH[j]),0,1):1,next}};
 const peakTier=()=>Math.max(-1,...[1,2].map(q=>P.R[q].n>=PLACE?rankOf(P.R[q].peak).t:-1));
 // Abzeichen: in Blender gerenderte Medaillen, je Rang eigene Form, je Stufe eigene Ziffer und Flügel. n = 1 (III) bis 3 (I)
 function badge(t,n,s=96){const e=document.createElement('span'),i=new Image;e.className='bdg';i.src='./'+(t<0?'rang_ohne':'rang_'+t+'_'+(n||1))+'.webp';i.width=i.height=s;i.alt=t<0?'Noch ohne Rang':TI[t][0]+' '+['III','II','I'][(n||1)-1];e.append(i);return e}
@@ -167,7 +172,7 @@ function dlg(h,body,btns){const d=$('#dlg'),b=d.firstElementChild;b.textContent=
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 
 function mmrChange(won,pt=[0,0]){const r=P.R[ranked],o=r.mmr,exp=1/(1+10**((M.oppElo-o)/400)),pl=r.n<PLACE;r.streak=won?Math.max(1,r.streak+1):Math.min(-1,r.streak-1);
-  let d=(pl?90:32)*((won?1:0)-exp)*clamp(1+Math.abs(pt[0]-pt[1])/60,1,1.25);if(won&&r.streak>=3)d*=1.2;d=Math.round(d)||(won?1:-1);r.mmr=Math.max(100,o+d);r.n++;if(won)r.w++;if(r.n>=PLACE)r.peak=Math.max(r.peak,r.mmr);
+  let d=(pl?160:o<BOTMAX?64:32)*((won?1:0)-exp)*clamp(1+Math.abs(pt[0]-pt[1])/60,1,1.25);if(won&&r.streak>=3)d*=1.2;d=Math.round(d)||(won?1:-1);r.mmr=Math.max(0,o+d);r.n++;if(won)r.w++;if(r.n>=PLACE)r.peak=Math.max(r.peak,r.mmr);
   r.log.unshift({w:won?1:0,d:r.mmr-o,m:r.mmr,o:M.oppName,s:M.sets.join(':')});r.log.length=Math.min(30,r.log.length);delete P.live;return[o,r.mmr,pl]}
 let endT=0;
 function finish(won){mode='end';endT=T;snd.win(won);hint('');if(won)win(P.win);
@@ -177,10 +182,10 @@ function finish(won){mode='end';endT=T;snd.win(won);hint('');if(won)win(P.win);
     anim=()=>{const t0=performance.now()+350;f.style.transitionDelay='.35s';f.style.width=(in_?now.p:r.n/PLACE)*100+'%';const cnt=()=>{const q=clamp((performance.now()-t0)/900,0,1);m.textContent=Math.round(lerp(a,b,q))+' MMR';if(q<1)requestAnimationFrame(cnt)};cnt()};
     if(pl&&in_)head='Eingestuft: '+now.n;else if(was&&now.t>was.t){head='Aufstieg: '+now.n;c+=100}else if(was&&now.t<was.t)head='Abstieg: '+now.n;else if(was&&now.n!=was.n&&won)head='Neue Division: '+now.n;
     const p2=peakTier();for(const k in RK)if(RK[k].rk<=p2&&!P.own.includes(k)){P.own.push(k);top.push(el('p','Freigeschaltet: Schläger „'+RK[k].n+'“'))}
-    if(r.streak>=3)add('Siegesserie',r.streak+' in Folge')}
+    if(a<BOTMAX&&b>=BOTMAX)top.push(el('p','Du hast alle Bots hinter dir. Ab '+BOTMAX+' MMR geht es nur noch gegen echte Spieler weiter.'));if(r.streak>=3)add('Siegesserie',r.streak+' in Folge')}
   add('Sätze',M.sets.join(' : '));add('Schnellster Schlag',Math.round(s.fast)+' km/h');add('Stärkster Spin',Math.round(s.spin)+' U/s');add('Längster Ballwechsel',s.longest+' Schläge');add('Münzen','+'+c);P.coins+=c;save();
-  const m0=M;setTimeout(()=>{if(mode=='end'&&M==m0){dlg(head,[...top,dl],[[ranked?'Nächstes Match':'Nochmal',start,1],['Zum Menü',menu]]);anim?.()}},wait)}
-function start(){snd.init();show=null;const q=page=='rank'?P.q:+P.mode[0],dbl=q==2;ranked=page=='rank'?q:0;let lvl=LV[P.lvl][1],opp=0;if(ranked){opp=Math.round(P.R[q].mmr+rnd(-55,60));lvl=clamp((opp-560)/1080,.03,1)}
+  const m0=M;setTimeout(()=>{if(mode=='end'&&M==m0){dlg(head,[...top,dl],ranked&&zu(ranked)?[['Zum Menü',menu,1]]:[[ranked?'Nächstes Match':'Nochmal',start,1],['Zum Menü',menu]]);anim?.()}},wait)}
+function start(){if(page=='rank'&&zu(P.q))return menu();snd.init();show=null;const q=page=='rank'?P.q:+P.mode[0],dbl=q==2;ranked=page=='rank'?q:0;let lvl=botLvl(LV[P.lvl][1]),opp=0;if(ranked){opp=clamp(Math.round(P.R[q].mmr+rnd(-55,60)),0,BOTMAX-1);lvl=botLvl(opp)}
   setup('game',{dbl,lvl,sets:ranked?3:P.sets,help:ranked?1:P.help});M.oppElo=opp;M.tot=[0,0];const op=M.pl.filter(p=>p.team);M.oppName=op.map(p=>p.name).join(' / ');dress();
   mode='game';paused=false;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
   const go=()=>{paused=false;if(!P.seen){P.seen=1;save();help(()=>{})}else if(M.server==me)ev('ready',me);else hint('')};
@@ -197,22 +202,22 @@ let page='play';
 const opt=(n,sm,on,f)=>{const b=el('button',n,'opt');if(sm)b.append(el('small',sm));b.setAttribute('aria-pressed',!!on);b.onclick=()=>{snd.init();f();draw()};return b};
 function draw(){
   $('#coins').textContent=P.coins;document.querySelectorAll('#menu nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==page));const pg=$('#page'),sc=pg.dataset.p==page?pg.scrollTop:0;pg.dataset.p=page;pg.textContent='';const h=t=>pg.append(el('h2',t)),grid=(c='grid')=>{const g=el('div',null,c);pg.append(g);return g},maps=()=>{h('Map');const g=grid();for(const k in MAPS)g.append(opt(MAPS[k].name,null,P.map==k,()=>toMap(k)))};
-  const gb=$('#go');gb.hidden=page=='shop'||page=='set';gb.textContent=page=='rank'?'Ranked-Match starten':'Spiel starten';
+  const gb=$('#go');gb.hidden=page=='shop'||page=='set';const lk=page=='rank'&&zu(P.q);gb.disabled=lk;gb.textContent=lk?'Wartet auf den Online-Modus':page=='rank'?'Ranked-Match starten':'Spiel starten';
   if(page=='play'){
     h('Modus');let g=grid();for(const[k,n,s]of[['1','1 gegen 1','Einzel'],['2','2 gegen 2','Doppel mit Partner']])g.append(opt(n,s,P.mode==k,()=>{const d=P.mode!=k;P.mode=k;save();if(d)setup('demo',{dbl:k=='2',lvl:.85,sets:1,help:2})}));
-    maps();h('Gegner');g=grid('row');LV.forEach(([n],i)=>g.append(opt(n,null,P.lvl==i,()=>{P.lvl=i;save()})));
+    maps();h('Gegner');g=grid('row');LV.forEach(([n,m],i)=>g.append(opt(n,m+' MMR',P.lvl==i,()=>{P.lvl=i;save()})));
     h('Schlaghilfe');g=grid('row');[['Viel',2],['Mittel',1],['Wenig',0]].forEach(([n,i])=>g.append(opt(n,null,P.help==i,()=>{P.help=i;save()})));pg.append(Object.assign(el('p',['Kleine Trefferfläche, und fremden Spin musst du mit dem Mausrad mit ausgleichen.','Saubere Schwünge landen meist auf dem Tisch, unsaubere oft nicht. So wird auch Ranked gespielt.','Große Trefferfläche, zu harte Schwünge werden abgefedert.'][P.help]),{style:'margin:8px 0 0'}));
     h('Länge');g=grid('row');[[1,'1 Satz'],[3,'Best of 3'],[5,'Best of 5']].forEach(([i,n])=>g.append(opt(n,null,P.sets==i,()=>{P.sets=i;save()})));
     h('Spieltempo');g=grid('row');[[65,'Langsam'],[82,'Normal'],[100,'Echt']].forEach(([i,n])=>g.append(opt(n,null,P.speed==i,()=>{P.speed=i;save()})))
   }else if(page=='rank'){
     const r=P.R[P.q],k=rankOf(r.mmr),in_=r.n>=PLACE;let g=grid();for(const q of[1,2])g.append(opt(q+' gegen '+q,rankName(q)+' · '+P.R[q].mmr+' MMR',P.q==q,()=>{P.q=q;save();setup('demo',{dbl:q==2,lvl:.85,sets:1,help:2})}));
-    const b=el('div',null,'rk big');b.append(myBadge(P.q,168));const i=el('div');i.append(el('b',in_?k.n:'Noch ohne Rang'),el('span',r.mmr+' MMR','mm'));const br=el('div',null,'bar'),f=el('i');f.style.width=(in_?k.p:r.n/PLACE)*100+'%';br.append(f);i.append(br,el('small',in_?(k.next?'Noch '+(k.next-r.mmr)+' MMR bis '+rankOf(k.next).n:'Höchster Rang erreicht'):'Noch '+(PLACE-r.n)+' Platzierungsspiele bis zum Abzeichen'));b.append(i);pg.append(b);
+    const b=el('div',null,'rk big');b.append(myBadge(P.q,168));const i=el('div');i.append(el('b',in_?k.n:'Noch ohne Rang'),el('span',r.mmr+' MMR','mm'));const br=el('div',null,'bar'),f=el('i');f.style.width=(in_?k.p:r.n/PLACE)*100+'%';br.append(f);i.append(br,el('small',in_?(k.next?'Noch '+(k.next-r.mmr)+' MMR bis '+rankOf(k.next).n:'Höchster Rang erreicht'):'Noch '+(PLACE-r.n)+' Platzierungsspiele bis zum Abzeichen'));b.append(i);pg.append(b);if(zu(P.q))pg.append(Object.assign(el('p','Ab '+BOTMAX+' MMR spielst du Ranked nur noch gegen echte Spieler. Der Online-Modus ist noch nicht da, dein Rang bleibt so lange stehen. Freie Spiele gegen Bots gehen weiter.'),{className:'lkd'}));
     if(r.n){const st=el('div',null,'st');for(const[a,c]of[['Siege',r.w+' von '+r.n],['Siegquote',Math.round(r.w/r.n*100)+' %'],[r.streak<0?'Niederlagen in Folge':'Siege in Folge',Math.abs(r.streak)],['Bestwert',in_?r.peak:'–']]){const d=el('div');d.append(el('b',c),el('small',a));st.append(d)}pg.append(st)}
-    if(r.log.length>1){h('MMR-Verlauf');const v=[...r.log].reverse(),y=[v[0].m-v[0].d,...v.map(x=>x.m)],lo=Math.min(...y)-8,hi=Math.max(...y)+8,X=i=>i/(y.length-1)*350+6,Y=m=>94-(m-lo)/(hi-lo)*88,s=el('div',null,'crv');let l='';for(let m=Math.ceil(lo/50)*50;m<hi;m+=50)l+=`<path d="M0 ${Y(m)}H362" stroke="#fff" stroke-opacity=".22"/><text x="400" y="${Y(m)+4}" text-anchor="end" font-size="13" fill="#b5c6de">${m}</text>`;s.innerHTML=`<svg viewBox="0 0 400 98" width="100%" role="img" aria-label="MMR-Verlauf">${l}<path d="${y.map((m,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(m).toFixed(1)).join('')}" fill="none" stroke="#ff8a2b" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(y.length-1)}" cy="${Y(y.at(-1))}" r="5" fill="#ff8a2b"/></svg>`;pg.append(s)}
-    maps();h('Abzeichen');const L=el('div',null,'ldr');TI.forEach((t,j)=>{const w=el('div',null,'lr');w.append(el('b',t[0]));for(let i=0;i<3;i++){const d=el('div',null,in_&&k.t==j&&k.i==i?'on':'');d.append(badge(j,i+1,84),el('span',['III','II','I'][i]),el('small',j+i?'ab '+(700+j*150+i*50):'Start'));w.append(d)}L.append(w)});pg.append(L);
+    if(r.log.length>1){h('MMR-Verlauf');const v=[...r.log].reverse(),y=[v[0].m-v[0].d,...v.map(x=>x.m)],lo=Math.min(...y)-8,hi=Math.max(...y)+8,X=i=>i/(y.length-1)*350+6,Y=m=>94-(m-lo)/(hi-lo)*88,s=el('div',null,'crv');let l='';const sw=hi-lo>700?200:hi-lo>300?100:50;for(let m=Math.ceil(lo/sw)*sw;m<hi;m+=sw)l+=`<path d="M0 ${Y(m)}H362" stroke="#fff" stroke-opacity=".22"/><text x="400" y="${Y(m)+4}" text-anchor="end" font-size="13" fill="#b5c6de">${m}</text>`;s.innerHTML=`<svg viewBox="0 0 400 98" width="100%" role="img" aria-label="MMR-Verlauf">${l}<path d="${y.map((m,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(m).toFixed(1)).join('')}" fill="none" stroke="#ff8a2b" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(y.length-1)}" cy="${Y(y.at(-1))}" r="5" fill="#ff8a2b"/></svg>`;pg.append(s)}
+    maps();h('Abzeichen');const L=el('div',null,'ldr');TI.forEach((t,j)=>{const w=el('div',null,'lr');w.append(el('b',t[0]));for(let i=0;i<3;i++){const d=el('div',null,in_&&k.t==j&&k.i==i?'on':'');d.append(badge(j,i+1,84),el('span',['III','II','I'][i]),el('small',j+i?'ab '+TH[j*3+i]:'Start'));w.append(d)}L.append(w)});pg.append(L);
     pg.append(Object.assign(el('p','Jeder Rang ab Silber schaltet einen eigenen Schläger frei. Ab drei Siegen in Folge gibt es 20 % mehr MMR.'),{style:'margin:10px 0 0'}));
     if(r.log.length){h('Letzte Matches');const u=el('div',null,'log');r.log.slice(0,8).forEach(x=>{const d=el('div');d.append(el('b',x.w?'Sieg':'Niederlage'),el('span',x.o||'Bot'),el('span',x.s||'','num'),el('span',(x.d>=0?'+':'−')+Math.abs(x.d),(x.d>=0?'up':'dn')+' num'));u.append(d)});pg.append(u)}
-    pg.append(Object.assign(el('p','Gespielt wird Best of 3 gegen Bots nahe deiner MMR. Echte Gegner kommen mit dem Online-Modus. Wer ein Match verlässt, verliert es.'),{style:'margin:16px 0 0'}));
+    pg.append(Object.assign(el('p','Gespielt wird Best of 3. Bis 1150 MMR triffst du auf Bots nahe deiner MMR, darüber nur noch auf echte Spieler, sobald der Online-Modus da ist. Wer ein Match verlässt, verliert es.'),{style:'margin:16px 0 0'}));
   }else if(page=='shop'){
     const CT={racket:['Schläger',RK],ball:['Bälle',BL],tab:['Tische',TB],net:['Netze',NT],fx:['Punkt-Effekte',FX],win:['Siege',WN]};const tb=grid('row');for(const k in CT)tb.append(opt(CT[k][0],null,cat==k,()=>{cat=k;view=null;buy=null;show=null;dress()}));
     const L=CT[cat][1],st=a=>'linear-gradient(90deg,'+a.map((c,i)=>c+' '+i/a.length*100+'% '+(i+1)/a.length*100+'%').join(',')+')',sw={racket:o=>st([o.rubF,o.rubF,o.p2||o.rubF,o.edge||'#15161a',o.hA,o.hB]),ball:o=>st(o.t=='rb'?['#ff4d5a','#ffb03f','#4bd66a','#3aa0ff','#a86bff']:o.b?[o.a,o.b]:[o.a,o.a,o.m]),tab:o=>o.d?st(o.d):o.k==2?'linear-gradient(90deg,'+o.A+','+o.B+')':st([o.A,o.A,o.B||o.A,o.L||'#ffffff']),net:o=>st([o.T,o.N,o.N]),fx:o=>st(o.k),win:o=>st(o.k)}[cat];
