@@ -813,7 +813,7 @@
   function ausKonto(f) { try { if (window.LghKonto) f(window.LghKonto); } catch (x) { } }
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || (d.lgh !== 'stand' && d.lgh !== 'status' && d.lgh !== 'hallo' && d.lgh !== 'fertig' && d.lgh !== 'dlc' && d.lgh !== 'ton-bereit' && d.lgh !== 'ausweis' && d.lgh !== 'freunde')) return;
+    if (!d || (d.lgh !== 'stand' && d.lgh !== 'status' && d.lgh !== 'hallo' && d.lgh !== 'fertig' && d.lgh !== 'dlc' && d.lgh !== 'ton-bereit' && d.lgh !== 'ausweis' && d.lgh !== 'freunde' && d.lgh !== 'geraet')) return;
     var q = absender(e);
     if (!q) return;
     try { if (e.origin !== new URL(q.url).origin) return; } catch (x) { return; }
@@ -821,6 +821,16 @@
     if (d.lgh === 'hallo') { var u = q.el && q.el._uebergabe; if (u && u.art === 'msg') { try { e.source.postMessage({ lgh: 'daten', json: u.json }, e.origin); } catch (x) { } } return; }
     // Das Spiel kann die Lautstärke aus dem Spielmenü übernehmen (siehe spielmenue.js und tools/lgh-vorlade.js)
     if (d.lgh === 'ton-bereit') { if (q.el && !q.abgang) { q.el._ton = true; if (window.LghSpielMenue) window.LghSpielMenue.ton(e.source, e.origin); } return; }
+    // Kleiner Merkzettel eines Spiels nur für dieses Gerät (z. B. Freigabe in Heißer Asphalt): kommt nie in Spielstand oder Konto
+    if (d.lgh === 'geraet') {
+      if (d.spiel !== q.id) return;
+      var GK = 'lgh.geraet.' + q.id;
+      try {
+        if (d.aktion === 'merke') { if (typeof d.wert === 'string' && d.wert && d.wert.length <= 200) localStorage.setItem(GK, d.wert); else localStorage.removeItem(GK); }
+        else if (d.aktion === 'lies' && !q.abgang) e.source.postMessage({ lgh: 'geraet', wert: localStorage.getItem(GK) || null }, e.origin);
+      } catch (x) { }
+      return;
+    }
     // Spiel fragt nach dem Hub-Konto (z. B. Casino mit Online-Chips): Einmal-Ausweis nur an genau dieses Spiel-Fenster
     if (d.lgh === 'ausweis') {
       if (d.spiel !== q.id || q.abgang) return;
