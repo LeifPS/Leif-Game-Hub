@@ -202,10 +202,10 @@ void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);vec3 al;float r,m,em;vec3 
  o=vec4(c+ec,uFade);}`;
 const VS_NET=`#version 300 es
 layout(location=0)in vec2 a;uniform mat4 uVP;uniform vec4 uHit;uniform vec3 uDell;out vec2 u;out vec3 p;
-void main(){u=a;p=vec3((a.x-.5)*1.83,.762+a.y*.1525,0);float hx=abs(p.x-uHit.x),ht=uHit.w,fest=1.-pow(abs(a.x*2.-1.),6.),an=smoothstep(0.,.035,ht);
+void main(){u=a;p=vec3((a.x-.5)*1.83,.762+a.y*.1525,0);float hx=abs(p.x-uHit.x),ht=uHit.w,fest=1.-pow(abs(a.x*2.-1.),6.),an=smoothstep(0.,.018,ht);
 // Welle läuft vom Treffer nach außen, die Oberkante gibt nach unten nach und schwingt aus
-p.z+=uHit.z*an*fest*exp(-hx*2.6)*exp(-ht*3.4)*cos(ht*24.-hx*9.)*sin(3.14*min(.62,.15+a.y*.5));
-p.y-=abs(uHit.z)*.62*an*fest*a.y*a.y*exp(-hx*hx*9.)*exp(-ht*3.8)*cos(ht*21.-hx*7.);float e=p.x-uDell.x,g=exp(-e*e*240.);p.y-=uDell.y*g*a.y*a.y;p.z+=uDell.z*g*a.y;gl_Position=uVP*vec4(p,1);}`;
+p.z+=uHit.z*.45*an*fest*exp(-hx*4.5)*exp(-ht*9.)*cos(ht*46.-hx*10.)*sin(3.14*min(.62,a.y*.62));
+p.y-=abs(uHit.z)*.24*an*fest*a.y*a.y*exp(-hx*hx*26.)*exp(-ht*10.)*cos(ht*46.-hx*8.);float e=p.x-uDell.x,g=exp(-e*e*240.);p.y-=uDell.y*g*a.y*a.y;p.z+=uDell.z*g*a.y;gl_Position=uVP*vec4(p,1);}`;
 const FS_NET=`#version 300 es
 precision highp float;in vec2 u;in vec3 p;out vec4 o;uniform vec3 uSky;uniform float uK,uT;uniform vec4 uNca[4],uNta[4];
 ${NOISE}
