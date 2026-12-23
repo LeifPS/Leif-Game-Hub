@@ -18,6 +18,7 @@ const zahl = (x, a, b, s) => { x = Number(x); return Number.isFinite(x) ? Math.m
 const vek = (a, max) => Array.isArray(a) && a.length === 3 && a.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= max);
 const nameVon = (s) => String(s ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Spieler';
 const skinVon = (s) => (/^r_[a-z0-9]{1,24}$/.test(s) ? s : 'r_klassik');
+const teil = (s, a, ersatz) => (new RegExp('^' + a + '_[a-z0-9]{1,24}$').test(s) ? s : ersatz), fxVon = (s) => teil(s, 'e', 'e_funken'), siegVon = (s) => teil(s, 'w', 'w_regen'); // Punkteffekt und Sieganimation
 export const mmrVon = (x) => Math.round(zahl(x, 0, 4000, 250));
 
 const HOSTS = /^(lgh\.leifps\.workers\.dev|([a-z]+\.)?leifps\.de|localhost|127\.0\.0\.1)$/;
@@ -87,7 +88,7 @@ export class NetzkanteRaum {
   // ---- Gegnersuche ----
   suchen(ws, q, m) {
     if (this.wartend.length >= MAX_WARTENDE) { senden(ws, { t: 'fehler', g: 'voll' }); schliessen(ws); return null; }
-    const e = { ws, q: q.get('q') === '2' ? 2 : 1, r: q.get('r') === '1', name: nameVon(m.n), skin: skinVon(m.s), mmr: mmrVon(m.m), seit: Date.now() };
+    const e = { ws, q: q.get('q') === '2' ? 2 : 1, r: q.get('r') === '1', name: nameVon(m.n), skin: skinVon(m.s), fx: fxVon(m.x), sieg: siegVon(m.g), mmr: mmrVon(m.m), seit: Date.now() };
     this.wartend.push(e);
     this.paaren();
     this.takt();
@@ -115,7 +116,7 @@ export class NetzkanteRaum {
   async zusammen(g, q, r) {
     this.wartend = this.wartend.filter((e) => !g.includes(e));
     if (q === 2) g = [g[0], g[3], g[1], g[2]]; // Stärkster mit Schwächstem
-    const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, mmr: e.mmr }));
+    const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, fx: e.fx, sieg: e.sieg, mmr: e.mmr }));
     try {
       const a = await this.env.NETZKANTE.get(this.env.NETZKANTE.idFromName('raum:' + code)).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code, q, r, sets: 3, spieler }) });
       if (!a.ok) throw new Error('raum');
@@ -148,7 +149,7 @@ export class Raum {
     if (!s) {
       const g = this.fest ? 'fremd' : this.sp.length >= this.n || this.m ? 'voll' : !tok ? 'code' : null;
       if (g) { senden(ws, { t: 'fehler', g }); schliessen(ws); return null; }
-      s = { tok, name: nameVon(m.n), skin: skinVon(m.s), mmr: mmrVon(m.m), rtt: 80, weg: null };
+      s = { tok, name: nameVon(m.n), skin: skinVon(m.s), fx: fxVon(m.x), sieg: siegVon(m.g), mmr: mmrVon(m.m), rtt: 80, weg: null };
       this.sp.push(s);
       if (this.erg) { this.erg = null; for (const x of this.sp) x.noch = 0; } // jemand rückt nach: zurück in die Raumliste
     } else if (s.ws) { const alt = s.ws; s.ws = null; schliessen(alt); }
@@ -199,7 +200,7 @@ export class Raum {
 
   // ---- Ablauf ----
   startText(s) {
-    return { t: 'start', i: this.sp.indexOf(s), q: this.q, r: this.r, z: this.sets, map: this.map, f: this.m.firstServer, fr: !this.fest, k: s.tok, c: this.code, sp: this.sp.map((x) => ({ n: x.name, s: x.skin, m: x.mmr })) };
+    return { t: 'start', i: this.sp.indexOf(s), q: this.q, r: this.r, z: this.sets, map: this.map, f: this.m.firstServer, fr: !this.fest, k: s.tok, c: this.code, sp: this.sp.map((x) => ({ n: x.name, s: x.skin, x: x.fx, g: x.sieg, m: x.mmr })) };
   }
   beginnen() {
     if (this.m && !this.erg && this.stand !== 'aus' || this.sp.length !== this.n) return;

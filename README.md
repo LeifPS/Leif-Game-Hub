@@ -278,7 +278,7 @@ Quellen, alle CC0 (Namensnennung freiwillig):
 - Schläger und Tisch: „Ping Pong Sounds“ von Aj_, OpenGameArt.org
 - Holz, Metall, Papier, Glas, Donner, Gong, Feuerwerk: „100 CC0 metal and wood SFX“, „100 CC0 SFX“, „100 CC0 SFX #2“ und „25 CC0 bang / firework SFX“, OpenGameArt.org
 - Stoff, Bücher, Riegel, Münzen, Karten: Kenney (kenney.nl), „RPG Sounds“ und „Casino Audio“
-- Schwung, Knöpfe, Klick, Metallklang, Blasen, Flamme, Wind, Beifall, Jubel: „Swishes Sound Pack“, „16 Button Clicks“, „Click“, „4 Metal Dings/Rings“, „Bubble Sound Effects“, „Flare Ignition“, „25 Sounds from Avalanche Minigame“, „Applause in a large hall or church“ und „Cheers“, OpenGameArt.org
+- Schwung, Knöpfe, Klick, Metallklang, Blasen, Flamme, Wind, Beifall: „Swishes Sound Pack“, „16 Button Clicks“, „Click“, „4 Metal Dings/Rings“, „Bubble Sound Effects“, „Flare Ignition“, „25 Sounds from Avalanche Minigame“ und „Applause in a large hall or church“, OpenGameArt.org
 
 ### Netzkante online
 
