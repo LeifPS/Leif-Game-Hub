@@ -30,21 +30,28 @@ function impact(b,n,u,e,mu,kt){
   return -vn;
 }
 const onTable=p=>Math.abs(p[0])<=TX+R*.6&&Math.abs(p[2])<=TZ+R*.6;
-// Ein Zeitschritt. Ereignisse: table (Seite ±1), net, floor, wall
+const DICK=.025,rand=p=>Math.max(Math.abs(p[0])-TX,Math.abs(p[2])-TZ); // Plattendicke; wie weit der Ballmittelpunkt über den Rand ragt (<0 = über dem Tisch)
+// Ball am Tischrand: genaue Berührung mit der Kante. Die Normale zeigt von der Kante zum Ballmittelpunkt, je weiter außen er trifft,
+// desto stärker springt er weg. Von oben zählt es als Tisch, unterhalb der Oberkante ist es nur die Seite.
+function amRand(b,a,ev){
+  const p=b.p.slice(),v=b.v,d=[p[0]-a[0],p[1]-a[1],p[2]-a[2]],n=Math.max(1,Math.ceil(len(d)/.0015));
+  for(let i=1;i<=n;i++){const c=[a[0]+d[0]*i/n,a[1]+d[1]*i/n,a[2]+d[2]*i/n],q=[clamp(c[0],-TX,TX),clamp(c[1],TY-DICK,TY),clamp(c[2],-TZ,TZ)],e=[c[0]-q[0],c[1]-q[1],c[2]-q[2]],l=len(e);
+    if(l>=R||l<1e-6)continue;const m=[e[0]/l,e[1]/l,e[2]/l];if(dot(v,m)>=0)continue;
+    for(let k=0;k<3;k++)b.p[k]=q[k]+m[k]*R;const w=rand(c),oben=c[1]>=TY,sp=impact(b,m,[0,0,0],w>0?.78:.925-.012*Math.min(8,-dot(v,m)),.25,0),s=c[2]>0?1:-1;
+    if(oben){if(w>0)ev&&ev('kante',s,sp,w);ev&&ev('table',s,sp)}else ev&&ev('seite',s,sp,w);return}
+}
+// Ein Zeitschritt. Ereignisse: table (Seite ±1), kante (vor table), seite, net, floor, wall
 function step(b,dt,room,ev){
-  const y0=b.p[1],z0=b.p[2];fly(b,dt);const p=b.p,v=b.v;
-  if(y0-R>=TY-.004&&p[1]-R<TY&&v[1]<0&&onTable(p)){
-    p[1]=TY+R;const sp=impact(b,[0,1,0],[0,0,0],.925-.012*Math.min(8,-v[1]),.25,0);ev&&ev('table',p[2]>0?1:-1,sp);
-  }else if(p[1]-R<TY&&p[1]+R>TY-.03&&onTable(p)&&y0-R<TY-.004){ // Kante oder Unterseite
-    const dx=TX-Math.abs(p[0]),dz=TZ-Math.abs(p[2]);
-    if(Math.min(dx,dz)<.03){const n=dx<dz?[Math.sign(p[0]),0,0]:[0,0,Math.sign(p[2])];impact(b,n,[0,0,0],.6,.3,0)}
-  }
+  const a=b.p.slice(),y0=a[1],z0=a[2];fly(b,dt);const p=b.p,v=b.v;
+  if(rand(a)<=0&&rand(p)<=0){
+    if(y0-R>=TY-.004&&p[1]-R<TY&&v[1]<0){p[1]=TY+R;const sp=impact(b,[0,1,0],[0,0,0],.925-.012*Math.min(8,-v[1]),.25,0);ev&&ev('table',p[2]>0?1:-1,sp)}
+  }else if(Math.min(y0,p[1])<TY+R&&Math.max(y0,p[1])>TY-DICK-R&&Math.min(rand(a),rand(p))<R)amRand(b,a,ev);
   if(z0*p[2]<=0&&z0!==p[2]&&Math.abs(p[0])<NETX+R&&p[1]>TY-.1){
     const top=TY+NETH,d=p[1]-top;
     if(d<R){ const s=Math.sign(z0)||-Math.sign(v[2]);
       if(d>-R*.75){ // Netzkante: Ball wird gebremst und springt hoch
-        const f=(R-d)/(1.75*R);v[2]*=1-.75*f;v[1]=Math.max(v[1]*.4,.35)+Math.abs(v[2])*.09*f;v[0]*=1-.3*f;b.w=b.w.map(a=>a*.5);p[1]=Math.max(p[1],top+R*.4);ev&&ev('net',1,Math.abs(v[2]));
-      }else{p[2]=s*(R+.002);v[2]=-v[2]*.08;v[0]*=.35;v[1]*=.4;b.w=b.w.map(a=>a*.2);ev&&ev('net',0,1)}
+        const f=(R-d)/(1.75*R);v[2]*=1-.75*f;v[1]=Math.max(v[1]*.4,.35)+Math.abs(v[2])*.09*f;v[0]*=1-.3*f;b.w=b.w.map(a=>a*.5);p[1]=Math.max(p[1],top+R*.4);ev&&ev('net',1,Math.abs(v[2]),d);
+      }else{p[2]=s*(R+.002);v[2]=-v[2]*.08;v[0]*=.35;v[1]*=.4;b.w=b.w.map(a=>a*.2);ev&&ev('net',0,1,d)}
     }
   }
   if(p[1]<R&&v[1]<0){p[1]=R;const s=impact(b,[0,1,0],[0,0,0],.72,.4,0);ev&&ev('floor',0,s)}
@@ -101,6 +108,25 @@ function path(ball,T=1.6,dt=.008,room){
   for(let t=0;t<T;t+=dt){let hit=0;step(c,dt,room,(k,s)=>{if(k=='table')hit=s;if(k=='floor')hit=9});if(hit)bn.push({i:out.length,s:hit});out.push([c.p[0],c.p[1],c.p[2],c.v[2]]);if(hit==9)break}
   return{pts:out,bn,dt};
 }
+// Spur des letzten Schlags für die Zeitlupe: Ballorte und Marken (Kante, Seite, Netz)
+class Spur{
+  constructor(){this.neu()}
+  neu(){this.t=0;this.l=[];this.m=[]}
+  marke(k,s,x){if(this.l.length<1600)this.m.push({k,s,x,i:this.l.length})}
+  ort(b,h){this.t+=h;if(this.l.length<1600)this.l.push([this.t,...b.p,...b.w])}
+}
+const NAH=.015; // so knapp (m) muss ein Ball im Aus sein, damit es eine Zeitlupe gibt
+// War der Punkt knapp? Liefert Art, Millimeter, Zeitpunkt, Ballort p und den Punkt q an Tisch oder Netz
+function knapp(s,why,wichtig){
+  const o=(m,art,mm,q)=>{const a=s.l[Math.min(m.i,s.l.length-1)];if(!a)return null;const p=a.slice(1,4);return{art,mm:Math.max(1,Math.round(mm*1000)),t:a[0],p,q:q||[clamp(p[0],-TX,TX),Math.min(p[1],TY),clamp(p[2],-TZ,TZ)]}},f=k=>s.m.findLast(m=>m.k==k);
+  let m=f('kante');if(m)return o(m,'kante',R-m.x);
+  if(why=='Aus'){m=f('seite');if(m)return o(m,'seite',m.x);
+    let g=9,r=null;for(let i=1;i<s.l.length;i++){const a=s.l[i-1],b=s.l[i];if(b[2]>TY+.06||a[2]<TY-.05||b[3]*s.l[0][3]>0)continue;
+      for(let j=0;j<8;j++){const t=j/8,p=[1,2,3].map(k=>lerp(a[k],b[k],t)),q=[clamp(p[0],-TX,TX),clamp(p[1],TY-DICK,TY),clamp(p[2],-TZ,TZ)],d=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])-R;if(d<g){g=d;r={art:'aus',mm:Math.max(1,Math.round(d*1000)),t:lerp(a[0],b[0],t),p,q}}}}
+    if(g<(wichtig?NAH:NAH*.55))return r}
+  m=f('net');if(m&&m.s==1){const a=s.l[Math.min(m.i+30,s.l.length-1)],v=s.l[Math.max(0,m.i-3)];if(a&&v){const r=o(m,a[3]*v[3]<0?'roller':'haengt',m.x);if(r){r.q=[r.p[0],TY+NETH,0];if(r.art=='roller'?m.x<R*.5:m.x>-.006)return r}}}
+  return null;
+}
 const NH=.002,NTS=.82; // Schrittweite und Spieltempo online
 let ERR=1; const setERR=v=>ERR=v;
 const EIN=.45,ANGRIFF=.75; // wie sehr schnelle, gedrehte Bälle die Kontrolle erschweren; wie gern Bots lasche Bälle angreifen
@@ -115,7 +141,7 @@ class Match{
   constructor(o){Object.assign(this,{doubles:false,bestOf:3,target:11,room:{x:6,z0:6,z1:6},on(){},assist:1,rnd:Math.random},o);
     this.pl=[];const n=this.doubles?2:1;
     for(let t=0;t<2;t++)for(let i=0;i<n;i++)this.pl.push({team:t,i,bot:true,level:.5,name:'Bot',...(o.players?.[t*n+i]||{}),pos:[0,1,t?-1.9:1.9],vel:[0,0,0],pitch:0,yaw:0,plan:null,swing:0,mode:'drive'});
-    this.score=[0,0];this.sets=[0,0];this.firstServer=this.rnd()<.5?0:1;this.setNo=0;this.b={p:[0,1,1.6],v:V(),w:V()};this.time=0;this.stats={longest:0,fast:0,spin:0};this.over=false;
+    this.spur=new Spur;this.score=[0,0];this.sets=[0,0];this.firstServer=this.rnd()<.5?0:1;this.setNo=0;this.b={p:[0,1,1.6],v:V(),w:V()};this.time=0;this.stats={longest:0,fast:0,spin:0};this.over=false;
     this.order0=[0,0];this.newPoint();}
   dir(t){return t?1:-1}
   P(t,i){return this.pl[t*(this.doubles?2:1)+(this.doubles?i:0)]}
@@ -141,14 +167,14 @@ class Match{
   // Treffer ausführen
   strike(pl,n,u,off){const serve=this.phase=='toss',b=this.b,imp=racketHit(b,n,u,off);if(!imp)return;
     this.struck(pl,imp,off,serve)}
-  struck(pl,imp,off,serve){const b=this.b,sp=len(b.v),om=len(b.w)/(2*Math.PI);this.last=pl;this.bn=0;this.netTouch=false;this.cool=.12;this.rally++;this.k++;this.phase=serve?'serve':'rally';
+  struck(pl,imp,off,serve){const b=this.b,sp=len(b.v),om=len(b.w)/(2*Math.PI);this.last=pl;this.bn=0;this.netTouch=false;this.spur.neu();this.cool=.12;this.rally++;this.k++;this.phase=serve?'serve':'rally';
     if(pl.eye){this.stats.fast=Math.max(this.stats.fast,sp*3.6);this.stats.spin=Math.max(this.stats.spin,om)}
     for(const q of this.pl)q.plan=null;
     this.on('hit',{pl,imp,speed:sp*3.6,rps:om,off,serve})}
   // Schlag eines anderen Spielers aus dem Netz: Ballzustand direkt nach dem Treffer übernehmen
   remoteHit(pl,h){this.b.p=h.p.slice();this.b.v=h.v.slice();this.b.w=h.w.slice();this.fx=0;if(h.k!=null)this.k=h.k;this.struck(pl,h.im||5,h.off||0,!!h.sv)}
-  event(kind,s,sp){
-    const b=this.b;this.on(kind,{side:s,sp,p:b.p.slice()});
+  event(kind,s,sp,x){
+    const b=this.b;if(kind=='kante'||kind=='seite'||kind=='net')this.spur.marke(kind,s,x);this.on(kind,{side:s,sp,p:b.p.slice()});
     if(this.phase=='dead'||this.phase=='ready'||this.phase=='fin')return;
     if(this.phase=='toss'){if(kind=='table'||kind=='floor'){this.phase='ready';this.t0=this.time;this.hold();this.on('retoss',this.server)}return}
     const T=this.last.team,own=T?-1:1; // Seite des Schlagenden
@@ -176,10 +202,10 @@ class Match{
     if(this.phase=='ready'){this.hold();return}
     if(this.net){ // feste Schrittweite: alle Geräte und der Server rechnen dieselbe Bahn
       this.fx=(this.fx||0)+dt*(this.slow??1);
-      while(this.fx>=NH&&this.phase!='ready'){this.fx-=NH;step(this.b,NH,this.room,(k,s,sp)=>this.event(k,s,sp));this.collide(null,1,dt)}
+      while(this.fx>=NH&&this.phase!='ready'){this.fx-=NH;step(this.b,NH,this.room,(k,s,sp,x)=>this.event(k,s,sp,x));this.spur.ort(this.b,NH);this.collide(null,1,dt)}
       return}
     for(let i=0;i<n;i++){
-      const z0=this.b.p.slice();step(this.b,h,this.room,(k,s,sp)=>this.event(k,s,sp));
+      const z0=this.b.p.slice();step(this.b,h,this.room,(k,s,sp,x)=>this.event(k,s,sp,x));this.spur.ort(this.b,h);
       this.collide(z0,(i+1)/n,dt)}
     if(this.phase=='dead'&&this.time-this.t0>1.9)this.next();
     if(this.phase=='let'&&this.time-this.t0>1.1)this.newPoint();
@@ -275,11 +301,11 @@ class Match{
       const reach=Math.hypot(q[0]-p.pos[0],q[2]-p.pos[2])/(2.2+L*4.2),t=i*.008;let c=Math.abs(q[1]-1.02)*1.2+Math.abs(z-1.75)*.35+Math.max(0,reach-t)*9;if(z<TZ+.05&&q[1]<TY+.1)c+=1;
       if(!best||c<best.c)best={c,i,q,late:reach-t}}
     if(!best){const i=Math.min(end-1,bi+12),q=pa.pts[i];if(!q||q[1]<.4)return null;best={c:9,i,q,late:.05}}
-    const c=cl(this.b);for(let i=0;i<=best.i;i++)step(c,.008,null,null);
+    const c=cl(this.b);let ka=0;for(let i=0;i<=best.i;i++)step(c,.008,null,(k,s,sp,x)=>{if(k=='kante')ka=x/R});
     const q=this.choose(p,c,this.time+(best.i+1)*.008,best.late);
     // Zu schnell für das eigene Können? Das steht schon beim Anlauf fest, damit der Schläger den Ball sichtbar verfehlt
     // (zu kurz, Schwung zu spät) und nicht am Ball steht und ihn durchlässt. Weite Bälle und viel Spin machen es schwerer.
-    const v=len(c.v)+len(c.w)*.003+WHIFF+Math.max(0,best.late)*6;if(this.rnd()<clamp((v-5.2-L*9)/(2.6+L*1.6),0,.97))this.lose(p,q);
+    const v=len(c.v)+len(c.w)*.003+WHIFF+Math.max(0,best.late)*6;if(this.rnd()<clamp((v-5.2-L*9)/(2.6+L*1.6),0,.97)||ka&&this.rnd()<.5+.45*ka-.2*L)this.lose(p,q); // Kantenbälle springen unerwartet weg
     return q}
   lose(p,q){const dx=p.pos[0]-q.x;q.miss=Math.abs(dx)>.06?Math.sign(dx):this.rnd()<.5?-1:1}
   choose(p,c,at,late){ // Schlagwahl
@@ -317,4 +343,4 @@ class Match{
     this.strike(p,nrm(r.p+this.gauss()*err,r.y+this.gauss()*err*1.2,d),q.u,Math.min(.8,Math.abs(this.gauss())*(1-L)*.6));
   }
 }
-export { Match, step, NH, NTS };
+export { Match, step, knapp, NH, NTS };

@@ -91,3 +91,20 @@ test('Eingaben und Herkunft', async () => {
   assert.equal((await netzkanteWeiche(new Request('https://hub.leifps.de/api/netzkante/suche'), env)).status, 426);
   assert.equal((await netzkanteWeiche(new Request('https://hub.leifps.de/api/netzkante/status'), {})).status, 503);
 });
+
+test('Netzkante: Kantenball zählt als Tisch und springt weg, Seite zählt nicht', async () => {
+  const { step } = await import('../src/netzkante-core.js');
+  const fall = (z, vz) => { const e = [], b = { p: [0, 0.80, z], v: [0, -3, vz], w: [0, 0, 0] }; for (let i = 0; i < 40; i++) step(b, 0.002, null, (k) => e.push(k)); return [e, b]; };
+  const [mitte, a] = fall(1.0, 0); assert.deepEqual(mitte.slice(0, 1), ['table']); assert.ok(Math.abs(a.v[2]) < 0.01);
+  const [kante, b] = fall(1.382, 0); assert.deepEqual(kante.slice(0, 2), ['kante', 'table']); assert.ok(b.v[2] > 0.5);
+  const [aus] = fall(1.395, 0); assert.ok(!aus.includes('table'));
+});
+
+test('Netzkante: Zeitlupe nur bei knappen Bällen', async () => {
+  const { Match, step, knapp, NH } = await import('../src/netzkante-core.js');
+  const flug = (z) => { const m = new Match({ net: 1, players: [{ bot: false }, { bot: false }] }); m.phase = 'rally'; m.k = m.pl[0].team === m.sv.team ? 0 : 1; m.remoteHit(m.pl[0], { p: [0, 1, 1.5], v: [0, 0, 0], w: [0, 0, 0] });
+    m.b.p = [0, 0.9, z]; m.b.v = [0, -3, -0.01]; m.spur.ort(m.b, 0); m.spur.l[0][3] = 1.5; for (let i = 0; i < 400 && m.phase !== 'fin'; i++) { step(m.b, NH, m.room, (x, y, w, v) => m.event(x, y, w, v)); m.spur.ort(m.b, NH); } return knapp(m.spur, m.fin?.why, true); };
+  const nah = flug(-1.396); assert.equal(nah?.art, 'aus'); assert.ok(nah.mm >= 4 && nah.mm <= 8);
+  assert.equal(flug(-1.6), null);
+  assert.equal(flug(-1.38)?.art, 'kante');
+});

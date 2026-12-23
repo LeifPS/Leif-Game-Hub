@@ -2,14 +2,14 @@
 // Eine Durable-Object-Klasse, zwei Rollen: das Objekt "suche" bringt Wartende zusammen, "raum:CODE" ist ein Match.
 // Der Schläger meldet den Ballzustand direkt nach seinem Treffer. Der Server rechnet die Flugbahn mit derselben Physik nach
 // (netzkante-core.js), prüft, ob der Treffer überhaupt möglich war, und vergibt die Punkte. Clients behaupten nie einen Punkt.
-import { Match, step, NH, NTS } from './netzkante-core.js';
+import { Match, step, knapp, NH, NTS } from './netzkante-core.js';
 
 // Maße wie MAPS in public/netzkante/render.js, vorn und hinten gleich tief (jeder sieht sich selbst vorn, also muss es gedreht passen)
 const RAEUME = { halle: { x: 9.3, z0: 8.8, z1: 8.8 }, garage: { x: 3.2, z0: 4.6, z1: 4.6 }, keller: { x: 3.3, z0: 4.7, z1: 4.7 }, arena: { x: 7, z0: 9, z1: 9 } };
 export const MASSE = RAEUME;
 const MAPS = Object.keys(RAEUME);
 const BUCHSTABEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-export const PAUSE_PUNKT = 1900, PAUSE_NETZ = 1100, VORSTELLUNG = 2700, AUFSCHLAG_ZEIT = 20000, WEG_ZEIT = 15000, LADE_ZEIT = 25000;
+export const PAUSE_PUNKT = 1900, PAUSE_ZEITLUPE = 1300, PAUSE_NETZ = 1100, VORSTELLUNG = 2700, AUFSCHLAG_ZEIT = 20000, WEG_ZEIT = 15000, LADE_ZEIT = 25000;
 const MAX_WARTENDE = 200, MAX_NACHRICHT = 700, MAX_PRO_SEKUNDE = 60;
 
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -251,13 +251,13 @@ export class Raum {
     // Bahn bis zum Ende vorausrechnen, falls niemand mehr trifft
     this.bahn = [];
     let t = 0;
-    while (t < 8 && m.phase !== 'fin' && m.phase !== 'let') { step(m.b, NH, m.room, (a, b, c) => m.event(a, b, c)); t += NH; if (m.phase === 'rally' && m.bn === 1) this.bahn.push([t, m.b.p[0], m.b.p[1], m.b.p[2]]); }
+    while (t < 8 && m.phase !== 'fin' && m.phase !== 'let') { step(m.b, NH, m.room, (a, b, c, d) => m.event(a, b, c, d)); m.spur.ort(m.b, NH); t += NH; if (m.phase === 'rally' && m.bn === 1) this.bahn.push([t, m.b.p[0], m.b.p[1], m.b.p[2]]); }
     const netz = m.phase === 'let', f = m.fin || { team: 1 - pl.team, why: 'Aus' }; m.fin = null;
     const naechster = this.sp[m.pl.indexOf(m.hitter)];
     // Wer dran ist, sieht den Ball um seine Laufzeit später: so lange warten, bevor der Punkt zählt
     const ms = t / NTS * 1000 + (this.bahn.length ? naechster.rtt + 250 : 60);
     this.wecker('punkt', ms, () => {
-      if (netz) { this.stand = 'wartet'; this.netz = 1; this.alle({ t: 'let' }); this.wecker('punkt', PAUSE_NETZ, () => this.weiter()); } else this.punkt(f.team, f.why);
+      if (netz) { this.stand = 'wartet'; this.netz = 1; this.alle({ t: 'let' }); this.wecker('punkt', PAUSE_NETZ, () => this.weiter()); } else this.punkt(f.team, f.why, true);
     });
   }
 
@@ -268,11 +268,17 @@ export class Raum {
     return false;
   }
 
-  punkt(team, why) {
+  // Knappe Punkte (Kante, hauchdünn im Aus, Netzroller) zeigen alle in Zeitlupe (zl: 1), dafür ist die Pause länger.
+  // Höchstens alle vier Punkte, bei Satz und Match immer
+  punkt(team, why, flug) {
     this.wecker('auf'); this.stand = 'wartet'; this.bahn = null;
     this.m.point(team, why, true);
-    this.alle({ t: 'pt', w: team, g: why, s: this.m.score, ra: this.m.rally });
-    this.wecker('punkt', PAUSE_PUNKT, () => this.weiter());
+    const satz = this.m.pending.setWon >= 0;
+    this.seitZl = (this.seitZl ?? 9) + 1;
+    const zl = flug && (satz || this.seitZl > 3) && knapp(this.m.spur, why, satz) ? 1 : 0;
+    if (zl) this.seitZl = 0;
+    this.alle({ t: 'pt', w: team, g: why, s: this.m.score, ra: this.m.rally, zl });
+    this.wecker('punkt', PAUSE_PUNKT + (zl ? PAUSE_ZEITLUPE : 0), () => this.weiter());
   }
 
   ende(w, g, still) {
