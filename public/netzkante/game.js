@@ -134,7 +134,10 @@ const mkR=id=>{const r=RK[id],m=shapes[r.s]||shapes.classic,A=new Float32Array(4
 const rc={},rk=id=>{if(rc[id])return rc[id];const s=RK[id].s;if(shapes[s])return rc[id]=mkR(id);holForm(s);return mkR(id)}; // Form noch nicht geladen: solange klassisch
 const ballObj=id=>{const b=BL[id],A=new Float32Array(40),B=new Float32Array(40);A.set([...lin(b.a),.38]);if(b.b)A.set([...lin(b.b),.38],4);B.set([b.met||0,0,b.e||0,0]);if(b.met)A[3]=.22;return{mesh:R3.ball,A,B,ball:b.k||(b.b?2:1),mark:lin(b.m)}};
 let bobj=ballObj(P.ball);
-function dress(t=P.tab,n=P.net){const a=TB[t],b=NT[n];R3.tA=a.A?[...lin(a.A),a.k]:[0,0,0,-1];R3.tB=[...lin(a.B||'#000000'),a.g||0];R3.tL=a.L?lin(a.L):[.86,.86,.86];R3.netC=[...lin(b.N).map(x=>x*.8),0];R3.netT=[...lin(b.T),b.k||0]}dress();
+// Viertel 0/1 = dein Team, 2/3 = Gegner. Ohne Angaben: im Match nach Spielern, sonst dein Tisch
+function dress(t,n){const L=t||n||mode=='menu'||mode=='load'||M?.kind!='game'?[0,0,0,0].map(()=>({tab:t||P.tab,net:n||P.net})):[0,1,2,3].map(i=>M.P(i>>1,i&1));R3.teil=L.some(p=>p.tab!=L[0].tab)?1:0;
+  L.forEach((p,i)=>{const a=TB[p.tab]||TB.t_map,b=NT[p.net]||NT.n_std;R3.tA.set(a.A?[...lin(a.A),a.k]:[0,0,0,-1],i*4);R3.tB.set([...lin(a.B||'#000000'),a.g||0],i*4);R3.tL.set(a.L?lin(a.L):[.86,.86,.86],i*3);R3.netC.set([...lin(b.N).map(x=>x*.8),0],i*4);R3.netT.set([...lin(b.T),b.k||0],i*4)})}
+const amAufschlag=()=>mode!='menu'&&M?.kind=='game'?M.server||me:null,ballK=()=>{const s=amAufschlag();return s&&BL[s.ball]?s.ball:P.ball},spurK=()=>{if(mode=='menu')return P.spur;const s=M.last;return s&&SP[s.spur]?s.spur:'s_std'};dress(P.tab,P.net);
 function racketM(pl,s=1){ // Blatt senkrecht zur Normalen, Griff zeigt zum gedachten Arm
   const d=pl.team?1:-1,n=nrm(pl.pitch,pl.yaw,d),up=norm(sub([0,1,0],n.map(x=>x*n[1]))),r0=cross(up,n);
   const c=Math.cos(pl.roll||0),q=Math.sin(pl.roll||0);let y=[0,1,2].map(i=>up[i]*c+r0[i]*q),x=cross(y,n);
@@ -154,7 +157,7 @@ function trägt(c,elo){const t=rankOf(elo).t,l=clamp(elo/BOTMAX,0,1),A=Object.va
   const W=[50,12+22*l,20*l*l,9*l**3,2.5*l**4].map((w,r)=>A.some(x=>x.r==r)?w:0);let z=Math.random()*W.reduce((a,b)=>a+b),r=0;while(r<4&&(z-=W[r])>0)r++;return pick(A.filter(x=>x.r==r)).k}
 function setup(kind,o){ // kind: 'demo' oder 'game'
   const dbl=o.dbl,names=[...NAMES].sort(()=>Math.random()-.5),pl=[];
-  for(let i=0;i<(dbl?4:2);i++){const mine=dbl?i<2:i<1,human=kind=='game'&&i==0;const elo=clamp((o.lvl-.03)/.97,0,1)*BOTMAX;pl.push({bot:!human,level:clamp((human?0:mine?o.lvl:o.lvl)+(human?0:rnd(-.04,.04)),0,1),name:human?'Du':names[i],skin:human?P.racket:trägt('racket',elo),fx:human?P.fx:trägt('fx',elo),win:human?P.win:trägt('win',elo),spur:human?P.spur:trägt('spur',elo),mode:'drive'})}
+  for(let i=0;i<(dbl?4:2);i++){const mine=dbl?i<2:i<1,human=kind=='game'&&i==0;const elo=clamp((o.lvl-.03)/.97,0,1)*BOTMAX;pl.push({bot:!human,level:clamp((human?0:mine?o.lvl:o.lvl)+(human?0:rnd(-.04,.04)),0,1),name:human?'Du':names[i],skin:human?P.racket:trägt('racket',elo),fx:human?P.fx:trägt('fx',elo),win:human?P.win:trägt('win',elo),spur:human?P.spur:trägt('spur',elo),ball:human?P.ball:trägt('ball',elo),tab:human?P.tab:trägt('tab',elo),net:human?P.net:trägt('net',elo),mode:'drive'})}
   M=null;const nm=new Match({doubles:dbl,bestOf:o.sets,players:pl,assist:o.help,room:MAPS[P.map].room,on:ev});M=nm;M.kind=kind;
   me=kind=='game'?M.pl[0]:null;for(const p of M.pl){p.vis=p.pos.slice();p.roll=0;p.flip=0}trail=[];pts=[];rings=[];bolts=[]}
 
@@ -176,7 +179,7 @@ function ev(k,e){if(!M||M.kind=='demo'&&shopView)return;if(M.net)netzEv(k,e);
   if(k=='ready'){hud();if(e==me)hint(touch?'Tippen wirft den Ball hoch, dann durch ihn hindurchwischen':'Klicken wirft den Ball hoch, dann durch ihn hindurchschwingen');else hint('')}
   if(k=='retoss'&&e==me)hint(touch?'Noch einmal: tippen, dann durch den Ball wischen':'Noch einmal: klicken, dann durch den Ball schwingen');
   if(k=='toss'&&e==me)hint('');if(k=='let'&&dm)snd.spiel('blatt',.2,{t:.2});if(k=='let')say('Netz','Aufschlag wird wiederholt');
-  if(k=='point'&&dm){if(M.tot)M.tot[e.team]++;const w=e.team==0;hud(e.team);whPlan(e);snd.punkt(w,e);if(w){R3.pulse=1;effect(P.fx,winP())}else{const v=M.last?.team==1?M.last:M.P(1,0);if(FX[v.fx])effect(v.fx,winP())}
+  if(k=='point'&&dm){if(M.tot)M.tot[e.team]++;const w=e.team==0;hud(e.team);whPlan(e);snd.punkt(w,e);{const v=M.last?.team==e.team?M.last:M.P(e.team,0);if(w)R3.pulse=1;if(FX[v.fx])effect(v.fx,winP())}
     if(e.setWon>=0&&!e.done)say(w?'Satz für dich':'Satz verloren',M.lastSet.join(' : '));else if(!e.done)say(w?'Punkt':'Punkt Gegner',(M.spur.m.some(m=>m.k=='kante')?'Kantenball':e.why)+(e.rally>7?' · '+e.rally+' Ballwechsel':''))}
   if(k=='match'){if(dm){if(M.net&&!NZ.fr)nstop();finish(e.team==0)}else setup('demo',{dbl:P.mode.startsWith('2'),lvl:.85,sets:1,help:2})}
 }
@@ -270,7 +273,7 @@ function mmrChange(won,pt=[0,0]){const r=P.R[ranked],o=r.mmr,exp=1/(1+10**((M.op
   let d=(pl?160:o<BOTMAX?64:32)*((won?1:0)-exp)*clamp(1+Math.abs(pt[0]-pt[1])/60,1,1.25);if(won&&r.streak>=3)d*=1.2;d=Math.round(d)||(won?1:-1);r.mmr=Math.max(0,o+d);r.n++;if(won)r.w++;if(r.n>=PLACE)r.peak=Math.max(r.peak,r.mmr);
   r.log.unshift({w:won?1:0,d:r.mmr-o,m:r.mmr,o:M.oppName,s:M.sets.join(':')});r.log.length=Math.min(30,r.log.length);delete P.live;return[o,r.mmr,pl]}
 let endT=0;
-function finish(won){whWeg();mode='end';endT=T;snd.ende(won);hint('');{const v=won?me:M.last?.team==1?M.last:M.P(1,0);win(won?P.win:WN[v.win]?v.win:'w_regen',v)}
+function finish(won){whWeg();mode='end';endT=T;snd.ende(won);hint('');{const t=won?0:1,v=M.last?.team==t?M.last:M.P(t,0);win(WN[v.win]?v.win:'w_regen',v)}
   let rg=0;const wait=won?show.d*1000+300:calm?900:2800,s=M.stats,dl=el('dl'),top=[],add=(a,b)=>dl.append(el('dt',a),el('dd',b));let c=(won?70:25)+M.sets[0]*10,head=won?'Gewonnen':'Verloren',anim=null;if(ranked)c=Math.round(c*1.5);P.best=Math.max(P.best,s.fast);
   if(ranked){const pt=peakTier(),was=P.R[ranked].n<PLACE?null:rankOf(P.R[ranked].mmr),[a,b,pl]=mmrChange(won,M.tot),r=P.R[ranked],now=rankOf(b),box=el('div',null,'rk'),i=el('div'),m=el('span',a+' MMR','mm');
     box.append(myBadge(ranked,136),i);if(pl)m.textContent=r.n>=PLACE?b+' MMR':'Noch '+(PLACE-r.n)+(PLACE-r.n==1?' Match':' Matches')+' bis zum Rang';i.append(el('b',rankName(ranked)),m);if(!pl)i.append(el('span',(b>=a?'+':'−')+Math.abs(b-a),b>=a?'up':'dn'));const br=el('div',null,'bar'),f=el('i'),in_=r.n>=PLACE;br.append(f);i.append(br);f.style.width=(was?was.p:in_?0:(r.n-1)/PLACE)*100+'%';top.push(box);
@@ -284,8 +287,7 @@ function finish(won){whWeg();mode='end';endT=T;snd.ende(won);hint('');{const v=w
 function start(){snd.init();if(page=='rank')return suche(P.q,1);if(P.art=='online')return suche(+P.mode[0],0);if(P.art=='freunde')return raumNeu();startBot()}
 const ranknamen=()=>[...NAMES,...Array.from({length:9},()=>'Spieler '+(100+Math.floor(Math.random()*900)))].filter(n=>n!=P.name).sort(()=>Math.random()-.5);
 function startBot(){if(page=='rank'&&zu(P.q))return menu();nstop();show=null;const q=page=='rank'?P.q:+P.mode[0],dbl=q==2;ranked=page=='rank'?q:0;let lvl=botLvl(LV[P.lvl][1]),opp=0;if(ranked){opp=clamp(Math.round(P.R[q].mmr+rnd(-55,60)),0,BOTMAX-1);lvl=botLvl(opp)}
-  setup('game',{dbl,lvl,sets:ranked?3:P.sets,help:ranked?1:P.help});if(ranked){const N=ranknamen();for(const p of M.pl)if(p!=me)p.name=N.pop()}M.oppElo=opp;M.tot=[0,0];const op=M.pl.filter(p=>p.team);M.oppName=op.map(p=>p.name).join(' / ');dress();
-  mode='game';paused=false;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
+  setup('game',{dbl,lvl,sets:ranked?3:P.sets,help:ranked?1:P.help});if(ranked){const N=ranknamen();for(const p of M.pl)if(p!=me)p.name=N.pop()}M.oppElo=opp;M.tot=[0,0];const op=M.pl.filter(p=>p.team);M.oppName=op.map(p=>p.name).join(' / ');mode='game';dress();paused=false;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
   const go=()=>{paused=false;if(!P.seen){P.seen=1;save();help(()=>{})}else if(M.server==me)ev('ready',me);else hint('')};
   if(ranked){P.live={q,opp};save();paused=true;const m0=M,eig=P.map;versus(op,go);
     Promise.all([new Promise(r=>setTimeout(r,2600)),toMap(pick(Object.keys(MAPS)))]).then(()=>{P.map=eig;save();if(M==m0&&mode=='game'){$('#vs').hidden=true;go()}})}else go()}
@@ -478,7 +480,7 @@ function shopSeite(h,grid,pg){
 function sammlungSeite(h,grid,pg){
   const S=Object.values(TEIL),hab=S.filter(u=>P.own.includes(u.k)).length,k=el('div',null,'smk'),br=el('div',null,'bar'),f=el('i');f.style.width=hab/S.length*100+'%';br.append(f);k.append(el('b',hab+' von '+S.length+' gesammelt'),br);pg.append(k);
   const tb=grid('row');for(const c in KAT)tb.append(opt(KAT[c][0],null,cat==c,()=>{cat=c;view=null;show=null;dress()}));
-  pg.append(Object.assign(el('p',{racket:'Nur Optik, alle Schläger spielen sich gleich.',ball:'Muster machen den Spin besser sichtbar.',tab:'Gilt auf jeder Map.',net:'Netz und Netzkante.',fx:'Startet, wenn du einen Punkt machst. Antippen zeigt den Effekt.',win:'Läuft, wenn du ein Match gewinnst. Antippen zeigt die Animation.',spur:'Zieht dein Ball hinter sich her, wenn du geschlagen hast.'}[cat]),{style:'margin:12px 0'}));
+  pg.append(Object.assign(el('p',{racket:'Nur Optik, alle Schläger spielen sich gleich.',ball:'Wird gespielt, wenn du Aufschlag hast. Muster machen den Spin besser sichtbar.',tab:'Liegt auf deiner Tischhälfte. Auf der anderen liegt der Tisch deines Gegners.',net:'Rechts von dir hängt dein Netz, links das deines Gegners.',fx:'Startet, wenn du einen Punkt machst. Antippen zeigt den Effekt.',win:'Läuft, wenn du ein Match gewinnst. Antippen zeigt die Animation.',spur:'Zieht der Ball hinter sich her, wenn du geschlagen hast.'}[cat]),{style:'margin:12px 0'}));
   pg.append(Object.assign(el('p',(cat=='racket'||cat=='ball'?'Zieh am Teil, um es zu drehen.':'Zieh über das Bild, um dich umzusehen.')+(touch?' Zwei Finger zoomen.':' Mausrad zoomt.')),{style:'margin:-6px 0 12px'}));
   const g=grid(),w=u=>u.r==-2?-1:u.r==-1?9+u.o.rk:u.r;for(const u of S.filter(u=>u.c==cat).sort((a,b)=>w(a)-w(b))){const own=P.own.includes(u.k),on=P[cat]==u.k,neu=P.neu.includes(u.k);
     g.append(karte(u,on,()=>{if(own){snd.ui('wahl',.5);P[cat]=u.k;P.neu=P.neu.filter(k=>k!=u.k);save();if(cat=='ball')bobj=ballObj(P.ball)}zeig(u)},el('small',own?(on?'Ausgewählt':neu?'Neu':'Gehört dir'):u.r==-1?'Für '+TI[u.o.rk][0]:'Fehlt noch',neu&&!on?'lock':''),own?'':'fehlt'))}}
@@ -597,7 +599,7 @@ function verbinde(pfad,q,wieder){
   const alt=NZ.ws;if(alt){alt.onclose=alt.onmessage=alt.onerror=null;try{alt.close(1000)}catch{}}clearInterval(NZ.ping);
   const u=new URL('/api/netzkante/'+pfad,location.href);u.protocol=u.protocol=='https:'?'wss:':'ws:';u.hash='';for(const k in q)u.searchParams.set(k,q[k]);
   let w;try{w=new WebSocket(u)}catch{return ohneNetz()}NZ.ws=w;let da=0;
-  w.onopen=()=>{da=1;nsend({t:'hi',n:P.name,s:P.racket,x:P.fx,g:P.win,u:P.spur,m:P.R[q.q==2?2:1].mmr,k:NZ.tok});const p=()=>nsend({t:'p',c:Math.round(performance.now()),r:Math.round(NZ.rtt)});p();NZ.ping=setInterval(p,2000)};
+  w.onopen=()=>{da=1;nsend({t:'hi',n:P.name,s:P.racket,x:P.fx,g:P.win,u:P.spur,b:P.ball,l:P.tab,e:P.net,m:P.R[q.q==2?2:1].mmr,k:NZ.tok});const p=()=>nsend({t:'p',c:Math.round(performance.now()),r:Math.round(NZ.rtt)});p();NZ.ping=setInterval(p,2000)};
   w.onmessage=e=>{if(NZ.ws==w)empfang(JSON.parse(e.data))};
   w.onclose=()=>{if(NZ.ws!=w)return;clearInterval(NZ.ping);NZ.ws=null;if(NZ.phase=='match')wiederholen();else if(!wieder)ohneNetz(da)}}
 function ohneNetz(){nstop();dlg('Keine Verbindung',[el('p','Der Online-Server ist gerade nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.')],[['Zum Menü',menu,1]])}
@@ -646,11 +648,11 @@ function raumListe(m){NZ.code=m.c;NZ.solo=0;const n=m.q*2,c=el('div',m.c,'code')
 
 async function netzStart(m){
   NZ.phase='match';NZ.ab=0;NZ.solo=0;NZ.noch=null;NZ.code=m.c;NZ.tok=m.k;NZ.fr=m.fr;NZ.off=[0,0,0];const q=m.q;NZ.fl=Math.floor(m.i/q);NZ.ich=m.i;$('#dlg').hidden=true;$('#vs').hidden=true;clearInterval(NZ.zaehl);
-  M=null;show=null;pts=[];rings=[];bolts=[];trail=[];const pl=[];for(let t=0;t<2;t++)for(let i=0;i<q;i++){const j=(t^NZ.fl)*q+i,s=m.sp[j];pl.push({bot:false,level:.5,name:j==m.i?'Du':s.n,skin:j==m.i?P.racket:RK[s.s]?s.s:'r_klassik',fx:FX[s.x]?s.x:'e_funken',win:WN[s.g]?s.g:'w_regen',spur:SP[s.u]?s.u:'s_std',mm:s.m,mode:'drive'})}
+  M=null;show=null;pts=[];rings=[];bolts=[];trail=[];const pl=[];for(let t=0;t<2;t++)for(let i=0;i<q;i++){const j=(t^NZ.fl)*q+i,s=m.sp[j];pl.push({bot:false,level:.5,name:j==m.i?'Du':s.n,skin:j==m.i?P.racket:RK[s.s]?s.s:'r_klassik',fx:FX[s.x]?s.x:'e_funken',win:WN[s.g]?s.g:'w_regen',spur:SP[s.u]?s.u:'s_std',ball:BL[s.b]?s.b:'b_weiss',tab:TB[s.l]?s.l:'t_map',net:NT[s.e]?s.e:'n_std',mm:s.m,mode:'drive'})}
   const R=MAPS[m.map].room,z=Math.min(R.z0,R.z1),nm=new Match({net:1,doubles:q==2,bestOf:m.z,players:pl,assist:1,room:{x:R.x,z0:z,z1:z},on:ev});nm.firstServer=m.f^NZ.fl;nm.newPoint();
   M=nm;M.kind='game';M.fr=m.fr;M.q=q;M.tot=[0,0];M.slow=1;me=M.P(0,m.i%q);for(const p of M.pl){p.vis=p.pos.slice();p.roll=0;p.flip=0}
   const op=M.pl.filter(p=>p.team);M.oppElo=Math.round(op.reduce((a,p)=>a+p.mm,0)/op.length);M.oppName=op.map(p=>p.name).join(' / ');ranked=m.r?q:0;
-  dress();mode='game';paused=true;NZ.warte=1;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
+  mode='game';dress();paused=true;NZ.warte=1;$('#menu').hidden=true;$('#hud').hidden=false;$('#tb').hidden=!touch;ctrl.tog=null;tbs();hud();document.body.classList.add('play');
   if(ranked){P.live={q,opp:M.oppElo};save()}
   versus(op,()=>{});const eig=P.map;await toMap(m.map);P.map=eig;save();if(M==nm)M.room={x:R.x,z0:z,z1:z};nsend({t:'bereit'})}
 
@@ -689,7 +691,7 @@ function tick(dt){MUS.takt();
     const x0=ctrl.px??ctrl.tx,y0=ctrl.py??ctrl.ty,ce=cam.eye.slice();
     for(let i=1;i<=n&&mode!='end';i++){if(me){const f=i/n;M.aim(me,ce,rayOf(lerp(x0,ctrl.tx,f),lerp(y0,ctrl.ty,f)),h);if(M.server==me&&M.phase=='ready')M.hold()}M.tick(h);if(!M||mode=='menu'&&M.over)break}
     if(me){ctrl.px=ctrl.tx;ctrl.py=ctrl.ty;const v=Math.hypot(...(me.sv||[0,0]));if(v>4.5&&!ctrl.wh&&mode=='game'){ctrl.wh=1;snd.whoosh(v)}if(v<1.5)ctrl.wh=0}
-    {const l=M.last;if(l&&M.phase!='ready'&&M.phase!='toss'&&(mode=='game'||mode=='menu'&&!shopView))spurFunken(mode=='menu'?P.spur:l==me?P.spur:l.spur,ballPos(),M.b.v,dt)}
+    {const l=M.last;if(l&&M.phase!='ready'&&M.phase!='toss'&&(mode=='game'||mode=='menu'&&!shopView))spurFunken(spurK(),ballPos(),M.b.v,dt)}
     if(M.net)netzTick(dt);if(mode=='end'){step(M.b,dt,M.room,null)}
     spinBall(M.b.w,Math.min(dt,.02));
     if(M.phase!='ready'&&len(M.b.v)>1){trail.push([...ballPos()]);if(trail.length>16)trail.shift()}else trail.length=0;
@@ -717,8 +719,8 @@ function frame(){
   showDyn(dyn);if(show)neuSiegBild(show,dyn,triA);if(!shop&&!bare&&!wh)for(const p of M.pl){if(hideM.has(p))continue;const o=rk(p.skin),s=p.bot?1.12:1.08;dyn.push({...o,M:racketM(p,s)})}
   const b=M.b;
   if(shop){const f=norm(sub(cam.at,cam.eye)),r=norm(cross(f,[0,1,0])),u=cross(r,f),wide=innerWidth>900,c=addS(addS(cam.eye,f,.62),u,.012),id=RK[view]?view:P.racket;const[X,Y,Z]=schauAchsen(r,u,f),nur=cat=='ball',gr=1/SV.z;if(!nur)dyn.push({...rk(id),M:mat4.basis(X,Y,Z,c,gr),noShadow:1});const bo=ballObj(BL[view]?view:P.ball),bp=addS(addS(c,r,.115),u,-.075+Math.abs(Math.sin(T*2.4))*.03);dyn.push(nur?{...bo,M:mat4.basis(X,Y,Z,c,3.6*gr),noShadow:1}:{...bo,M:mat4.basis([Math.cos(T),0,Math.sin(T)],[0,1,0],[-Math.sin(T),0,Math.cos(T)],bp),noShadow:1})}
-  else if(!bare&&mode!='end'){dyn.push({...bobj,M:new Float32Array([bm[0],bm[3],bm[6],0,bm[1],bm[4],bm[7],0,bm[2],bm[5],bm[8],0,...ballPos(),1])});
-    const t=trail.length>2?topspin(M.last?.team||0):0,c=BL[P.ball].t=='rb'?[0,1,2].map(i=>.7+.7*Math.cos(6.283*(T*.9+i/3))):BL[P.ball].t,q=Math.min(1,len(b.v)/14);if(!wh){const l=M.last,sp=mode=='menu'?P.spur:l?(l==me?P.spur:l.spur)||'s_std':'s_std';spurBild(triA,trail,sp,q,P.ball)}
+  else if(!bare&&mode!='end'){dyn.push({...(ballK()==P.ball?bobj:ballObj_(ballK())),M:new Float32Array([bm[0],bm[3],bm[6],0,bm[1],bm[4],bm[7],0,bm[2],bm[5],bm[8],0,...ballPos(),1])});
+    const t=trail.length>2?topspin(M.last?.team||0):0,c=BL[P.ball].t=='rb'?[0,1,2].map(i=>.7+.7*Math.cos(6.283*(T*.9+i/3))):BL[P.ball].t,q=Math.min(1,len(b.v)/14);if(!wh)spurBild(triA,trail,spurK(),q,ballK());
     // Zielhilfe: wo springt der Ball auf deiner Seite auf
     if(me&&mode=='game'&&M.assist==2&&M.hitter==me&&M.bn==0&&(M.phase=='rally'||M.phase=='serve')&&me.path){const e=me.path.bn.find(e=>e.s==1);if(e){const q=me.path.pts[e.i];ring(triA,{p:[q[0],TY+.004,q[2]],t:.5,l:1,r:.075,c:[1.4,.75,.25],a:1.3})}}}
   // Ring um den Ball, sobald du ihn schlagen kannst
