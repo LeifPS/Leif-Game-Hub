@@ -316,7 +316,7 @@ function ergTisch(z,{won,s,c,R,lohn,E,kopf,rk_}){z.b=1;document.body.classList.a
   if(R){li.classList.add('er');ergRang(z,li,R);re.append(st,dl)}else{li.append(st);re.append(dl)}
   tisch.append(li,re);
   const lz=el('div',null,'el'),mz=el('div',null,'lm'),mzahl=el('b','+0');mz.append(el('i',null,'mu'),mzahl,el('span','Münzen'));lz.append(mz);
-  for(const l of lohn){const d=el('div'),p=el('i',null,l.u?'bi':'bx '+l.box);if(l.u)bild(p,l.u);const x=el('div');x.append(el('b',l.n),el('span',l.t));d.append(p,x);lz.append(d)}
+  for(const l of lohn){const d=el('div'),p=el('i',null,l.u?'bi':'ebx '+l.box);if(l.u)bild(p,l.u);const x=el('div');x.append(el('b',l.n),el('span',l.t));d.append(p,x);lz.append(d)}
   const info=M.vorzeitig||R?.info,kn=el('div',null,'eb');for(const[n,f,m]of M.net&&M.fr?[['Revanche',nochmal,1],['Zum Menü',menu]]:[[rk_?'Nächstes Match':M.net?'Nächster Gegner':'Nochmal',start,1],['Zum Menü',menu]]){const b=el('button',n,m?'main':'');b.onclick=()=>{ergWeg();f()};kn.append(b)}
   if(info)E.append(el('p',info,'ei'));E.append(tisch,lz,kn,ergTeilchen(z));[...E.children].filter(x=>x!=z.cv&&x!=kopf).forEach((x,i)=>x.style.setProperty('--r',i));kn.firstChild.focus({preventScroll:true});snd.spiel('landen',.25,{k:1.15});
   (async()=>{await ergWarte(z,450);if(R)await ergRangAnim(z,R,E);if(z.tot)return;lz.classList.add('an');snd.muenzen(won?4:2,.05);ergZahl(z,mzahl,0,c,700,x=>'+'+x)})()}
@@ -351,7 +351,7 @@ async function ergRangAnim(z,R,E){const{was,now,a,b,art}=R,neu=()=>{z.bd.textCon
 // Aufstieg in eine neue Stufe: zwei Tischhälften schließen sich, das neue Abzeichen schlägt ein
 async function ergGross(z,R,E,titel){if(z.skip||calm||z.tot)return;const k=R.now,F=TI[k.t],g=el('div',null,'tk'),l=el('i',null,'th'),r=el('i',null,'th re'),m=el('div',null,'tm'),w=el('div',null,'wa'),s=el('span',titel),n=el('b');z.gross=g;
   g.style.setProperty('--f1',F[1]);g.style.setProperty('--f2',F[2]);g.style.setProperty('--f3',F[3]);const alt=R.was?badge(R.was.t,R.was.i+1,384):badge(-1,0,384),neu=badge(k.t,k.i+1,384);await neu.firstChild.decode?.().catch(()=>{});if(z.tot||z.skip)return;
-  w.append(el('i',null,'st'),alt);[...k.n].forEach((c,i)=>{const x=el('span',c==' '?'\u00a0':c);x.style.setProperty('--i',i);n.append(x)});m.append(s,w,n);g.append(l,r,m);E.append(g,z.cv);
+  w.append(el('i',null,'strahl'),alt);[...k.n].forEach((c,i)=>{const x=el('span',c==' '?'\u00a0':c);x.style.setProperty('--i',i);n.append(x)});m.append(s,w,n);g.append(l,r,m);E.append(g,z.cv);
   snd.spiel('schwung',.35,{k:.7});snd.spiel('landen',.4,{t:.3,k:.9});await ergWarte(z,480);z.zu=1;snd.spiel('ruettel',.34);snd.spiel('ruettel',.4,{t:.34,k:1.1});
   if(!z.skip&&!z.tot)await Promise.race([alt.animate([{transform:'none'},{transform:'scale(.95) rotate(-3deg)'},{transform:'scale(.92) rotate(3deg)',filter:'brightness(1.3)'},{transform:'scale(.9) rotate(-4deg)',filter:'brightness(1.8)'},{transform:'scale(.87) rotate(4deg)',filter:'brightness(3)'},{transform:'scale(.8)',filter:'brightness(8)'}],{duration:780,easing:'ease-in'}).finished.catch(()=>{}),ergWarte(z,800)]);
   if(!z.tot){alt.replaceWith(neu);g.classList.add('an');if(!z.skip){z.knall(...ergMitte(w),[F[1],F[2],'#ffffff'],70+k.t*14,1+k.t*.06,3);snd.spiel('landen',.6,{k:.8});snd.rang(1);
