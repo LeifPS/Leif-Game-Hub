@@ -105,6 +105,20 @@ function wrist(ball,u,dir,tg,o={}){
   }
   best.ok=!!best.l.ok&&(!o.own||best.l.own);return best;
 }
+// Kunstschläge: Der Schläger streicht schnell seitlich am Ball vorbei, der Drall kommt allein aus der Reibung am Belag.
+// snake = Unterschnitt mit viel Seitendrall: hoch und langsam, springt drüben quer weg. hook = Topspin mit Seitendrall: Kurve in der Luft.
+// Gesucht wird die Blattstellung und Schwungrichtung, die das Ziel trifft. sg = Schwungrichtung in x, X = seitliches Tempo.
+const KUNST={snake:{Y:3.6,F:9.5,p:1.0,y:-1.02,hoch:.95,w:1,von:4.5,gut:[6.5,11],bis:17},hook:{Y:8.4,F:6,p:.35,y:-.74,hoch:.72,w:-1,von:6,gut:[9,15],bis:20}};
+function kunst(ball,art,dir,sg,X,tg){
+  const K=KUNST[art];let best=null;const lo=[-2,1,-.5,-1.45],hi=[11,14,1.35,-.3];
+  const probe=q=>{const u=[sg*X,q[0],dir*q[1]],b=cl(ball);if(!racketHit(b,nrm(q[2],q[3]*sg,dir),u)||b.v[2]*dir<.8)return null;const l=land(b,dir),w=b.w[0]*-dir*K.w/6.283,vy=Math.max(0,b.v[1]),top=b.p[1]+vy*vy/(2*G)*.86-(TY+NETH);
+    let c=Math.abs(l.z-tg.z)*1.1+Math.abs(l.x-tg.x)*.8+Math.max(0,top-K.hoch)*1.2+Math.max(0,12-w)*.05+(l.net<.02?1+Math.min(2,(.02-l.net)*5):0)+(l.ok?0:.6)-Math.min(60,Math.abs(b.w[2])/6.283)*.012;return{q,p:q[2],y:q[3]*sg,u,c,l,b}};
+  for(const st of[[K.Y,K.F,K.p,K.y],[K.Y+2,K.F+2,K.p-.15,K.y],[K.Y-1.5,K.F-2,K.p+.05,K.y+.2]]){let m=probe(st),d=[2,2,.2,.2];
+    for(let it=0;it<9;it++){let besser=0;for(let i=0;i<4;i++)for(const v of[-1,1]){const q=(m?m.q:st).slice();q[i]=clamp(q[i]+v*d[i],lo[i],hi[i]);const n=probe(q);if(n&&(!m||n.c<m.c)){m=n;besser=1}}if(!besser)d=d.map(x=>x*.5)}
+    if(m&&(!best||m.c<best.c))best=m;if(best&&best.l.ok&&best.c<.1)break}
+  if(best)best.ok=!!best.l.ok;return best}
+// Wie gut der Kunstschlag gelingt, 0..1: Treffpunkt (off), Tempo im richtigen Fenster und wie hart der Ball ankommt
+function kunstGuete(art,off,s,ein){const[a,b]=KUNST[art].gut,t=s<a?1-(a-s)/(a-KUNST[art].von)*.6:s>b?1-(s-b)/(KUNST[art].bis-b)*.9:1;return clamp(1.12-Math.pow(off/.72,1.5),0,1)*clamp(t,0,1)*clamp(1.25-ein*.035,.4,1)}
 // Vorausberechnung der Flugbahn als Liste von Punkten
 function path(ball,T=1.6,dt=.008,room){
   const c=cl(ball),out=[];let bn=[];
@@ -173,7 +187,7 @@ class Match{
   struck(pl,imp,off,serve){const b=this.b,sp=len(b.v),om=len(b.w)/(2*Math.PI);this.last=pl;this.bn=0;this.netTouch=false;this.spur.neu();this.cool=.12;this.rally++;this.k++;this.phase=serve?'serve':'rally';
     if(pl.eye){this.stats.fast=Math.max(this.stats.fast,sp*3.6);this.stats.spin=Math.max(this.stats.spin,om)}
     for(const q of this.pl)q.plan=null;
-    this.on('hit',{pl,imp,speed:sp*3.6,rps:om,off,serve})}
+    this.on('hit',{pl,imp,speed:sp*3.6,rps:om,off,serve,kunst:serve?null:pl.kunst});pl.kunst=null}
   // Schlag eines anderen Spielers aus dem Netz: Ballzustand direkt nach dem Treffer übernehmen
   remoteHit(pl,h){this.b.p=h.p.slice();this.b.v=h.v.slice();this.b.w=h.w.slice();this.fx=0;if(h.k!=null)this.k=h.k;this.struck(pl,h.im||5,h.off||0,!!h.sv)}
   event(kind,s,sp,x){
@@ -241,6 +255,9 @@ class Match{
     let mode=h.force||(ry<-.35&&s>1.2?'cut':ry>.45&&s>3?'top':'drive');h.mode=mode;const S=STROKE[mode],inc=Math.abs(b.v[2]);
     const V=KRAFT(s)+(serve?0:(clamp(inc-7,-3,8)*.08+(s<3?clamp(inc-4,0,8)*.16*(1-s/3):0))),f=serve?Math.max(2.7,V/1.7):.3+s*.9*(.62+.38*Math.abs(ry)),sx=clamp(wx*s,-9,9);let u=[sx*(serve?.55:.3),f*S.up,d*f];
     let tg={x:clamp(b.p[0]*.25,-.4,.4)+rx*.95,z:d*(serve?clamp(.74+s*.045,.74,1.12):clamp(.42+(V-3.9)*.085,.5,1.12))};tg.x=clamp(tg.x,-[.8,.66,.62][a],[.8,.66,.62][a]);
+    // Snake und Hook: Schnitt oder Topspin halten und schnell zur Seite durchziehen
+    const art=!serve&&h.force&&h.force!='drive'&&Math.abs(wx)>.76&&s>KUNST[h.force=='cut'?'snake':'hook'].von?(h.force=='cut'?'snake':'hook'):null;h.kunst=art;
+    if(art&&this.kunstHit(h,art,Math.sign(wx),s,off,tg.x))return;
     let r=null,bu=null;const spin=[.8,.9,1][a],own=serve?1:0;
     if(serve){tg.x=this.doubles?-d*-1*.38:tg.x*.8;if(this.doubles)tg.x=(h.team?1:-1)*.38+rx*.15}
     if(serve){for(const q of[1,.9,.8,1.15,.62,1.35,.48,1.8,.36,2.4,.26]){
@@ -258,6 +275,13 @@ class Match{
     if(!serve){const ein=Math.pow(len(b.v)/9,2)+len(b.w)/330,e=off*[.8,.5,.15][a]*(off*.5*clamp(Math.pow(Math.max(0,V-3)/8,1.5),.12,3.5)+(off*.7+.08)*EIN*ein),q=b.p[0]-h.pos[0];y+=e*(q>0?1:-1);p+=e*(b.p[1]>h.pos[1]?.8:-.8)}
     p+=(h.trim||0);h.pitch=p;h.yaw=y;h.show=.13;h.snap=[0,1,2].map(i=>b.p[i]-h.pos[i]);h.fol=1;h.pk=null;
     this.strike(h,nrm(p,y,d),u,serve?off:off*clamp(V/9,.3,1));
+  }
+  kunstHit(h,art,sg,s,off,x){
+    const b=this.b,d=this.dir(h.team),K=KUNST[art],g=kunstGuete(art,off,s,len(b.v)),X=clamp(s*.8,K.gut[0]*.85,K.gut[1])*(.7+.3*g);
+    const r=kunst(b,art,d,sg,X,{x:sg*.28+x*.25,z:d*(art=='snake'?.86:.98)});if(!r){h.kunst=null;return false}
+    // Der Ball wird nur gestreift: kleine Fehler verreißen ihn sofort
+    const f=.02+Math.pow(1-g,1.35)*.62,t=h.tp||[0,0],l=Math.hypot(...t)||1,p=r.p+f*(t[1]/l||.7)*-.8,y=r.y+f*(t[0]/l||.7)*.8;
+    h.pitch=p;h.yaw=y;h.show=.16;h.snap=[0,1,2].map(i=>b.p[i]-h.pos[i]);h.fol=1;h.pk=null;this.strike(h,nrm(p,y,d),r.u,off*.5);return true
   }
   // Schläger des Menschen: liegt immer genau unter dem Zeiger. eye = Kamera, ray = Richtung durch den Zeiger.
   // Unten am Bildschirm ist nah am Körper, oben ist über der Platte bis ans Netz. Nur die Tiefe passt sich dem Ball an.
@@ -308,7 +332,7 @@ class Match{
     const q=this.choose(p,c,this.time+(best.i+1)*.008,best.late);
     // Zu schnell für das eigene Können? Das steht schon beim Anlauf fest, damit der Schläger den Ball sichtbar verfehlt
     // (zu kurz, Schwung zu spät) und nicht am Ball steht und ihn durchlässt. Weite Bälle und viel Spin machen es schwerer.
-    const v=len(c.v)+len(c.w)*.003+WHIFF+Math.max(0,best.late)*6;if(this.rnd()<clamp((v-5.2-L*9)/(2.6+L*1.6),0,.97)||ka&&this.rnd()<.5+.45*ka-.2*L)this.lose(p,q); // Kantenbälle springen unerwartet weg
+    const dreh=Math.hypot(c.w[1],c.w[2]),v=len(c.v)+len(c.w)*.003+WHIFF+Math.max(0,best.late)*6;if(this.rnd()<clamp((v-5.2-L*9)/(2.6+L*1.6),0,.97)||ka&&this.rnd()<.5+.45*ka-.2*L||dreh>170&&this.rnd()<clamp((dreh-170)/170,0,1)*(.8-.52*L))this.lose(p,q); // Kantenbälle springen unerwartet weg
     return q}
   lose(p,q){const dx=p.pos[0]-q.x;q.miss=Math.abs(dx)>.06?Math.sign(dx):this.rnd()<.5?-1:1}
   choose(p,c,at,late){ // Schlagwahl
@@ -320,6 +344,8 @@ class Match{
     else if(R1()<.18+L*.62){mode='top';s=4+L*5.2}
     else if(R1()<.45){mode='cut';s=2.6+L*1.4}
     else s=2+L*2.6;
+    if(L>.62&&late<=0&&len(c.v)<7&&h>.8&&R1()<(L-.62)*.16){const art=R1()<.5?'snake':'hook',K=KUNST[art],sg=R1()<.5?-1:1,g=clamp(.62+L*.3+this.gauss()*.16,0,1),r=kunst(c,art,d,sg,K.gut[1]*.85,{x:sg*.3,z:d*(art=='snake'?.86:.98)});
+      if(r&&r.ok){p.mode=art=='snake'?'cut':'top';return{at,x:c.p[0],y:c.p[1],z:c.p[2],u:r.u,r,late,art,sg,g}}}
     s*=(.85+R1()*.3)*.87;if(late>0)s*=.55;
     const wide=.12+L*.5;let x=(R1()*2-1)*wide;if(L>.45){const o=this.pl.filter(q=>q.team!=p.team),ox=o.reduce((a,q)=>a+q.pos[0],0)/o.length;if(R1()<L*.7)x=-Math.sign(ox||.1)*wide*(.6+R1()*.4)}
     const tg={x,z:d*(.72+L*.28+R1()*.16)},S=STROKE[mode];let r=null,u,bu;
@@ -338,6 +364,8 @@ class Match{
     if(q.miss){this.on('whiff',{pl:p,speed:len(b.v)});return}
     const gap=Math.hypot(p.pos[0]-b.p[0],(p.pos[2]-b.p[2])*.6);if(gap>.20+L*.16&&Math.hypot(p.pos[0]-b.p[0],p.pos[1]-b.p[1])>.16)return; // nicht rechtzeitig dort
     if(!q.r)return;
+    if(q.art){const r=kunst(b,q.art,d,q.sg,KUNST[q.art].gut[1]*.85,{x:q.sg*.3,z:d*(q.art=='snake'?.86:.98)});
+      if(r){const f=.02+Math.pow(1-q.g,1.35)*.62;p.pos=b.p.slice();p.pos[2]-=d*.025;p.pitch=r.p;p.yaw=r.y;p.swingV=r.u;p.kunst=q.art;return this.strike(p,nrm(r.p+f*this.gauss()*.7,r.y+f*this.gauss()*.7,d),r.u,0)}}
     // Streuung: mehr bei hohem Tempo, viel Spin, Zeitnot
     const inS=len(b.v),inW=len(b.w),err=ERR*(.007+(1-L)*.017)*(1+inS*.045+inW*.0012+(q.late>0?1.2:0)+len(q.u)*.05);
     // Schläger exakt an den Ball setzen, Blattwinkel für echte Ballposition neu rechnen
@@ -346,4 +374,4 @@ class Match{
     this.strike(p,nrm(r.p+this.gauss()*err,r.y+this.gauss()*err*1.2,d),q.u,Math.min(.8,Math.abs(this.gauss())*(1-L)*.6));
   }
 }
-if(typeof module!='undefined')module.exports={ueberNetz,NETH,Spur,knapp,rand,NH,NTS,clamp,norm3:a=>{const l=len(a);return a.map(x=>x/l)},setERR,Match,wrist,racketHit,nrm,land,path,step,fly,impact,cl,STROKE,R,TY,TZ,TX,len};
+if(typeof module!='undefined')module.exports={kunst,kunstGuete,KUNST,ueberNetz,NETH,Spur,knapp,rand,NH,NTS,clamp,norm3:a=>{const l=len(a);return a.map(x=>x/l)},setERR,Match,wrist,racketHit,nrm,land,path,step,fly,impact,cl,STROKE,R,TY,TZ,TX,len};
