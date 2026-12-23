@@ -268,6 +268,18 @@ Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/n
 - Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`), einen Update-Log gibt es ohne eigenes Repo nicht.
 - Banner und Icon sind in Blender aus den Modellen des Spiels gerendert, Screenshots und Trailer stammen aus dem laufenden Spiel.
 
+### Netzkante: Ton
+
+Alle Klänge sind echte Aufnahmen, nichts ist synthetisch erzeugt (nur der Nachhall der vier Räume wird berechnet). Sie liegen geschnitten und gemischt hintereinander in `klang.mp3`, die Stellen stehen in `game.js` (`KLANG`). Der Knacks am Dateianfang ist eine Marke, an der das Spiel den Vorlauf des Browsers ausgleicht: nicht wegschneiden.
+
+Quellen, alle CC0 (Namensnennung freiwillig):
+
+- Tischtennisball: „Ping-pong ball, bounce #1“ bis „#4“, Joseph Sardin, BigSoundBank.com
+- Schläger und Tisch: „Ping Pong Sounds“ von Aj_, OpenGameArt.org
+- Holz, Metall, Papier, Glas, Donner, Gong, Feuerwerk: „100 CC0 metal and wood SFX“, „100 CC0 SFX“, „100 CC0 SFX #2“ und „25 CC0 bang / firework SFX“, OpenGameArt.org
+- Stoff, Bücher, Riegel, Münzen, Karten: Kenney (kenney.nl), „RPG Sounds“ und „Casino Audio“
+- Schwung, Knöpfe, Klick, Metallklang, Blasen, Flamme, Wind, Beifall, Jubel: „Swishes Sound Pack“, „16 Button Clicks“, „Click“, „4 Metal Dings/Rings“, „Bubble Sound Effects“, „Flare Ignition“, „25 Sounds from Avalanche Minigame“, „Applause in a large hall or church“ und „Cheers“, OpenGameArt.org
+
 ### Netzkante online
 
 `src/netzkante.js` (Gegnersuche, Räume, Schiedsrichter) läuft als Durable Object `NetzkanteRaum` (Bindung `NETZKANTE` in `wrangler.jsonc`, im Dashboard ist nichts einzurichten). Adressen: `/api/netzkante/suche`, `/neu`, `/raum?c=CODE` (alle WebSocket) und `/status`.
