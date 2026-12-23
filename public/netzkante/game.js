@@ -136,7 +136,7 @@ const rc={},rk=id=>{if(rc[id])return rc[id];const s=RK[id].s;if(shapes[s])return
 const ballObj=id=>{const b=BL[id]||BL.b_weiss,A=new Float32Array(40),B=new Float32Array(40);A.set([...lin(b.a),.38]);if(b.b)A.set([...lin(b.b),.38],4);B.set([b.met||0,0,b.e||0,0]);if(b.met)A[3]=.22;return{mesh:R3.ball,A,B,ball:b.k||(b.b?2:1),mark:lin(b.m)}};
 let bobj=ballObj(P.ball);
 // Viertel 0/1 = dein Team, 2/3 = Gegner. Ohne Angaben: im Match nach Spielern, sonst dein Tisch
-function dress(t,n){const L=t||n||mode=='menu'||mode=='load'||M?.kind!='game'?[0,0,0,0].map(()=>({tab:t||P.tab,net:n||P.net})):[0,1,2,3].map(i=>M.P(i>>1,i&1));R3.teil=L.some(p=>p.tab!=L[0].tab)?1:0;
+function dress(t,n){const L=t||n||mode=='menu'||mode=='load'||M?.kind!='game'?[0,0,0,0].map(()=>({tab:t||P.tab,net:n||P.net})):[0,1,2,3].map(i=>({tab:M.P(i>>1,i&1).tab,net:(M.server||me).net}));R3.teil=L.some(p=>p.tab!=L[0].tab)?1:0;
   L.forEach((p,i)=>{const a=TB[p.tab]||TB.t_map,b=NT[p.net]||NT.n_std;R3.tA.set(a.A?[...lin(a.A),a.k]:[0,0,0,-1],i*4);R3.tB.set([...lin(a.B||'#000000'),a.g||0],i*4);R3.tL.set(a.L?lin(a.L):[.86,.86,.86],i*3);R3.netC.set([...lin(b.N).map(x=>x*.8),0],i*4);R3.netT.set([...lin(b.T),b.k||0],i*4)})}
 const amAufschlag=()=>mode!='menu'&&M?.kind=='game'?M.server||me:null,ballK=()=>{const s=amAufschlag();return s&&BL[s.ball]?s.ball:P.ball},spurK=()=>{if(mode=='menu')return P.spur;const s=M.last;return s&&SP[s.spur]?s.spur:'s_std'};dress(P.tab,P.net);
 let netzV=0; // Tempo des Balls kurz vor dem Netz
@@ -168,7 +168,7 @@ function schlagbild(e,top){const o=$('#shot'),t=me.tp||[0,0],l=Math.hypot(...t),
   $('#skz g').setAttribute('transform','rotate('+w.toFixed(1)+')');const p=$('#skz .pt');p.setAttribute('cx',(t[0]*f*27).toFixed(1));p.setAttribute('cy',(-t[1]*f*27).toFixed(1));
   o.querySelector('b').textContent=Math.round(e.speed)+' km/h';const s=o.querySelectorAll('span');s[0].textContent=e.rps<4?'Kaum Spin':(top>.35?'Topspin ':top<-.35?'Unterschnitt ':'Seitschnitt ')+Math.round(e.rps)+' U/s';s[1].textContent=off<.25?'Sweet Spot':off>.8?'Schlägerrand':'';
   o.style.opacity=1;p.style.animation='none';void o.offsetWidth;p.style.animation=''}
-function ev(k,e){if(!M||M.kind=='demo'&&shopView)return;if(M.net)netzEv(k,e);
+function ev(k,e){if(k=='ready'&&mode=='game'&&M?.kind=='game')dress();if(!M||M.kind=='demo'&&shopView)return;if(M.net)netzEv(k,e);
   const x=M.b.p[0]*.6,far=M.b.p[2]<0,dm=M.kind=='demo'?0:1;
   if(k=='hit'){const h=e.pl;if(dm)snd.hit(e.imp,x,far);h.kick=.12;lastHit=T;trail.length=0;const top=topspin(h.team);
     burst(M.b.p,e.speed>62?14:4,.9+e.speed*.012,['#ffffff'],{s:.012,l:.16,add:1,g:0});
@@ -557,7 +557,7 @@ function shopSeite(h,grid,pg){
 function sammlungSeite(h,grid,pg){
   const S=Object.values(TEIL),hab=S.filter(u=>P.own.includes(u.k)).length,k=el('div',null,'smk'),br=el('div',null,'bar'),f=el('i');f.style.width=hab/S.length*100+'%';br.append(f);k.append(el('b',hab+' von '+S.length+' gesammelt'),br);pg.append(k);
   const tb=grid('row');for(const c in KAT)tb.append(opt(KAT[c][0],null,cat==c,()=>{cat=c;view=null;show=null;dress()}));
-  pg.append(Object.assign(el('p',{racket:'Nur Optik, alle Schläger spielen sich gleich.',ball:'Wird gespielt, wenn du Aufschlag hast. Muster machen den Spin besser sichtbar.',tab:'Liegt auf deiner Tischhälfte. Auf der anderen liegt der Tisch deines Gegners.',net:'Rechts von dir hängt dein Netz, links das deines Gegners.',fx:'Startet, wenn du einen Punkt machst. Antippen zeigt den Effekt.',win:'Läuft, wenn du ein Match gewinnst. Antippen zeigt die Animation.',spur:'Zieht der Ball hinter sich her, wenn du geschlagen hast.'}[cat]),{style:'margin:12px 0'}));
+  pg.append(Object.assign(el('p',{racket:'Nur Optik, alle Schläger spielen sich gleich.',ball:'Wird gespielt, wenn du Aufschlag hast. Muster machen den Spin besser sichtbar.',tab:'Liegt auf deiner Tischhälfte. Auf der anderen liegt der Tisch deines Gegners.',net:'Hängt am Tisch, wenn du Aufschlag hast.',fx:'Startet, wenn du einen Punkt machst. Antippen zeigt den Effekt.',win:'Läuft, wenn du ein Match gewinnst. Antippen zeigt die Animation.',spur:'Zieht der Ball hinter sich her, wenn du geschlagen hast.'}[cat]),{style:'margin:12px 0'}));
   pg.append(Object.assign(el('p',(cat=='racket'||cat=='ball'?'Zieh am Teil, um es zu drehen.':'Zieh über das Bild, um dich umzusehen.')+(touch?' Zwei Finger zoomen.':' Mausrad zoomt.')),{style:'margin:-6px 0 12px'}));
   const g=grid(),w=u=>u.r==-2?-1:u.r==-1?9+u.o.rk:u.r;for(const u of S.filter(u=>u.c==cat).sort((a,b)=>w(a)-w(b))){const own=P.own.includes(u.k),on=P[cat]==u.k,neu=P.neu.includes(u.k);
     g.append(karte(u,on,()=>{if(own){snd.ui('wahl',.5);P[u.c]=u.k;P.neu=P.neu.filter(k=>k!=u.k);save();if(u.c=='ball')bobj=ballObj(P.ball)}zeig(u)},el('small',own?(on?'Ausgewählt':neu?'Neu':'Gehört dir'):u.r==-1?'Für '+TI[u.o.rk][0]:'Fehlt noch',neu&&!on?'lock':''),own?'':'fehlt'))}}
