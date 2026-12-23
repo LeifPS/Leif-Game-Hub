@@ -9,7 +9,7 @@ const RAEUME = { halle: { x: 9.3, z0: 8.8, z1: 8.8 }, garage: { x: 3.2, z0: 4.6,
 export const MASSE = RAEUME;
 const MAPS = Object.keys(RAEUME);
 const BUCHSTABEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-export const PAUSE_PUNKT = 1900, PAUSE_ZEITLUPE = 1300, PAUSE_NETZ = 1100, VORSTELLUNG = 2700, AUFSCHLAG_ZEIT = 20000, WEG_ZEIT = 15000, LADE_ZEIT = 25000;
+export const PAUSE_PUNKT = 1900, PAUSE_ZEITLUPE = 5700, PAUSE_NETZ = 1100, VORSTELLUNG = 2700, AUFSCHLAG_ZEIT = 20000, WEG_ZEIT = 15000, LADE_ZEIT = 25000;
 const MAX_WARTENDE = 200, MAX_NACHRICHT = 700, MAX_PRO_SEKUNDE = 60;
 
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });

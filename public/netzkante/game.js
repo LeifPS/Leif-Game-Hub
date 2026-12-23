@@ -222,26 +222,35 @@ function showTri(tri){if(show?.id!='w_loch'||show.t>3.4)return;const k=sm(show.t
 
 // ---- Zeitlupe bei knappen Punkten: Kante, Seite, hauchdünn im Aus, Netzroller ----
 let WH=null,whN=9;const whText=r=>{const m=r.mm+' mm';return r.art=='kante'?['Kante',m+' drauf',1]:r.art=='seite'?['Aus','nur die Seite getroffen',0]:r.art=='aus'?['Aus','um '+m,0]:r.art=='roller'?['Netzroller','geht rüber',1]:['Netz','bleibt hängen',0]};
-// Nach dem Punkt vormerken. Kurz warten, damit der Ball auch zu Ende fliegt
-function whPlan(e){whN++;WH=null;if(P.wh===0||calm||M.net&&!M.zl)return;WH={warte:M.net?.35:e.setWon>=0?1:.6,why:e.why,wichtig:e.setWon>=0,m:M}}
-function whStart(){const r=knapp(M.spur,WH.why,WH.wichtig);if(!r||!M.net&&!WH.wichtig&&whN<4){WH=null;return}
-  whN=0;const l=M.spur.l,q=r.q,netz=r.art=='roller'||r.art=='haengt',seite=!netz&&Math.abs(r.p[0])-TX>Math.abs(r.p[2])-TZ,s=Math.sign(seite?q[0]:q[2])||1;
+// Ablauf: warte (Punkt steht) -> vor (abblenden) -> lauf (Zeitlupe) -> nach (wieder aufblenden)
+const ZT=[0,2.0,3.5,4.5,6.1],ZEND=6.1,blende=x=>$('#zf').style.opacity=x;
+function whPlan(e){whN++;whWeg();if(calm||M.net&&!M.zl)return;if(P.wh===0){if(M.net)setTimeout(()=>M?.net&&M.phase=='dead'&&hint('Kurze Pause: Die anderen sehen eine Zeitlupe'),700);return}WH={ph:'warte',z:M.net?.6:e.setWon>=0?1.2:.85,why:e.why,wichtig:e.setWon>=0,m:M}}
+function whBau(){const r=knapp(M.spur,WH.why,WH.wichtig);if(!r||!M.net&&!WH.wichtig&&whN<4){WH=null;return}
+  whN=0;const q=r.q,netz=r.art=='roller'||r.art=='haengt',seite=!netz&&Math.abs(r.p[0])-TX>Math.abs(r.p[2])-TZ,s=Math.sign(seite?q[0]:q[2])||1;
   // Blick an der Kante entlang, auf Höhe der Platte: so sieht man, ob Luft dazwischen ist
-  const zu=q[seite?2:0]>0?-1:1,eye=netz?[q[0]+zu*.34,q[1]+.075,.10]:seite?[q[0]+s*.07,q[1]+.055,q[2]+zu*.30]:[q[0]+zu*.30,q[1]+.055,q[2]+s*.07];
-  WH={r,l,netz,seite,s,zu,eye,u:0,d:M.net?2.4:2.9,p:r.p.slice(),i:0,m:M,ton:0};M.spur.l=[];
-  $('#msg').classList.remove('on');hint('');$('#shot').style.opacity=0;const[a,b,g]=whText(r),w=$('#wh');w.textContent='';w.append(el('b',a),el('span',b),el('small',touch?'Tippen zum Überspringen':'Klicken zum Überspringen'));w.className=g?'gut':'';document.body.classList.add('zl');snd.spiel('wind',.12,{k:.7})}
-function whEnde(){if(!WH)return;const war=WH.l;WH=null;if(!war)return;document.body.classList.remove('zl');$('#wh').className='';trail.length=0;if(M&&!M.net&&M.phase=='dead')M.t0=Math.min(M.t0,M.time-1.55)}
-// true = Zeitlupe läuft, das Spiel steht (nur ohne Netz)
-function whTick(dt){if(!WH)return false;if(WH.m!=M||mode!='game'){whEnde();return false}
-  if(!WH.l){if((WH.warte-=dt)<=0)whStart();return false}
-  const w=WH,x=2*(w.u=Math.min(1,w.u+dt/w.d))-1,g=.26*x*(.14+.86*x*x),t=w.r.t+g,l=w.l;let i=Math.min(w.i,l.length-2);while(i<l.length-2&&l[i+1][0]<t)i++;w.i=i;const a=l[i],b=l[i+1],f=clamp((t-a[0])/Math.max(1e-6,b[0]-a[0]),0,1);
-  w.p=[1,2,3].map(k=>lerp(a[k],b[k],f));w.v=Math.abs(g-(w.g??g))/Math.max(dt,.001);w.g=g;spinBall([a[4],a[5],a[6]],Math.min(.004,dt*w.v));
-  if(x>=0&&!w.ton){w.ton=1;$('#wh').classList.add('da');if(w.r.art=='kante'||w.r.art=='seite')snd.spiel('tisch',.6,{k:.42,hell:2600,nass:2});else if(w.netz)snd.spiel('netz',.5,{k:.5,hell:2600,nass:2})}
-  if(w.u>=1)whEnde();return !M.net&&!!WH}
-function whKamera(){const w=WH,k=sm(w.u*1.4),e=w.eye.slice(),q=w.r.q;e[w.netz||!w.seite?0:2]+=(1-k)*.10*w.zu;e[1]+=(1-k)*.05;const pt=innerWidth<innerHeight*.9;return{eye:e,at:[q[0],q[1]+(w.netz?.004:.008),q[2]],fov:pt?.62:.40,ox:0,oy:pt?.05:.04}}
+  const zu=q[seite?2:0]>0?-1:1,nah=netz?[zu*.34,.075,.10]:seite?[s*.07,.055,zu*.30]:[zu*.30,.055,s*.07],weit=netz?[zu*1.5,.55,.75]:seite?[s*.75,.6,zu*1.35]:[zu*1.25,.6,s*.85];
+  // Zeitachse: Anflug in Zeitlupe, kurz vor der Berührung fast Stillstand, dann weiter
+  WH={ph:'vor',z:.3,m:M,neu:{r,netz,seite,s,zu,nah,weit,g:[-Math.min(.85,r.t-.004),-.085,-.0015,.0015,.17],dg:[.42,.16,.004,.004,.17]}}}
+function whLauf(){WH={...WH.neu,ph:'lauf',m:WH.m,l:M.spur.l,u:0,i:0,p:WH.neu.r.p.slice(),ton:0};M.spur.l=[];
+  $('#msg').classList.remove('on');hint('');$('#shot').style.opacity=0;const[a,b,g]=whText(WH.r),w=$('#wh');w.textContent='';w.append(el('b',a),el('span',b),el('small',touch?'Tippen zum Überspringen':'Klicken zum Überspringen'));w.className=g?'gut':'';document.body.classList.add('zl');snd.spiel('schwung',.2,{k:.55,nass:2});snd.spiel('wind',.16,{k:.6,t:.1})}
+// sofort weg (Menü, Matchende, nächster Punkt)
+function whWeg(){const war=WH;WH=null;blende(0);document.body.classList.remove('zl');$('#wh').className='';if(war?.l){trail.length=0;if(M&&!M.net&&M.phase=='dead')M.t0=Math.min(M.t0,M.time-1.1)}}
+function whEnde(){if(!WH)return;const l=WH.l;whWeg();if(l){blende(1);WH={ph:'nach',z:.45,m:M}}}
+// true = das Spiel steht (nur ohne Netz)
+function whTick(dt){if(!WH)return false;const w=WH;if(w.m!=M||mode!='game'){whWeg();return false}
+  if(w.ph!='lauf'){w.z-=dt;if(w.ph=='warte'){if(w.z<=0)whBau()}else if(w.ph=='vor'){blende(clamp(1-w.z/.3,0,1));if(w.z<=0)whLauf()}else{blende(clamp(w.z/.45,0,1));if(w.z<=0)whWeg()}return false}
+  w.u+=dt;const u=Math.min(w.u,ZEND);let k=0;while(k<3&&u>ZT[k+1])k++;
+  const h=ZT[k+1]-ZT[k],s=(u-ZT[k])/h,s2=s*s,s3=s2*s,g=(2*s3-3*s2+1)*w.g[k]+(s3-2*s2+s)*h*w.dg[k]+(3*s2-2*s3)*w.g[k+1]+(s3-s2)*h*w.dg[k+1],t=w.r.t+g,l=w.l;
+  let i=Math.min(w.i,l.length-2);while(i<l.length-2&&l[i+1][0]<t)i++;w.i=i;const a=l[i],b=l[i+1],f=clamp((t-a[0])/Math.max(1e-6,b[0]-a[0]),0,1);
+  w.p=[1,2,3].map(k=>lerp(a[k],b[k],f));const v=Math.abs(g-(w.gg??g));w.gg=g;spinBall([a[4],a[5],a[6]],Math.min(.01,v));
+  if(u>=ZT[2]&&!w.ton){w.ton=1;$('#wh').classList.add('da');if(w.r.art=='kante'||w.r.art=='seite')snd.spiel('tisch',.6,{k:.42,hell:2600,nass:2});else if(w.netz)snd.spiel('netz',.5,{k:.5,hell:2600,nass:2})}
+  blende(u<.45?1-u/.45:clamp((u-ZEND+.35)/.35,0,1));if(w.u>=ZEND)whEnde();return !M.net&&!!WH?.l}
+// Kamera: erst mit Abstand auf Tisch und anfliegenden Ball, dann in einem Zug ganz nah an die Stelle
+function whKamera(){const w=WH,q=w.r.q,k=sm((w.u-1.25)/2.1),pt=innerWidth<innerHeight*.9,ab=Math.exp(lerp(Math.log(len(w.weit)*(pt?1.25:1)),Math.log(len(w.nah)),k)),d=norm([0,1,2].map(i=>lerp(w.weit[i]/len(w.weit),w.nah[i]/len(w.nah),k))),dr=(w.u-ZT[2])*.012*w.zu;
+  const eye=[0,1,2].map(i=>q[i]+d[i]*ab);eye[w.seite?2:0]-=dr;return{eye,at:[0,1,2].map(i=>lerp(lerp(q[i],w.p[i],.6),q[i]+(i==1?(w.netz?.004:.008):0),k)),fov:lerp(pt?.95:.72,pt?.62:.40,k),ox:0,oy:pt?.05:.04}}
 // Marken: getroffene Stelle leuchtet, im Aus zeigt ein Strich den Abstand
-function whBild(tri){const w=WH,r=w.r,c=whText(r)[2]?[.3,3,1]:[4,.7,.4],i0=Math.max(0,w.i-55),sp=w.l.slice(i0,w.i+1).filter((_,i)=>i%2==0).map(a=>a.slice(1,4));sp.push(w.p);strip(tri,sp,.0035,[1.5,1.4,1.2]);
-  if(w.u<.5||w.netz)return;const f=sm((w.u-.5)*7),q=r.q,o=[q[0],q[1]+.0015,q[2]];
+function whBild(tri){const w=WH,r=w.r,c=whText(r)[2]?[.3,3,1]:[4,.7,.4],i0=Math.max(0,w.i-90),sp=w.l.slice(i0,w.i+1).filter((_,i)=>i%2==0).map(a=>a.slice(1,4));sp.push(w.p);strip(tri,sp,lerp(.010,.0035,sm((w.u-1.25)/2.1)),[1.5,1.4,1.2]);
+  if(w.u<ZT[2]||w.netz)return;const f=sm((w.u-ZT[2])*3),q=r.q,o=[q[0],q[1]+.0015,q[2]];
   const linie=(a,b,h)=>{const n=norm(cross(sub(b,a),sub(cam.eye,b))),p=(x,k)=>{const v=addS(x,n,k*h);tri.push(v[0],v[1],v[2],...c,f,0,0)};p(a,-1);p(a,1);p(b,-1);p(b,-1);p(a,1);p(b,1)};
   if(r.art=='kante'){for(const g of[.010,.018])ring(tri,{p:o,t:.3,l:1,r:g*(1.7-.7*f)*1.9,c,a:1.5*f})}
   else{const k=w.seite?2:0,a=o.slice(),b=o.slice();a[k]-=.05*f;b[k]+=.05*f;linie(a,b,.0012);if(r.art=='aus'){const d=norm(sub(r.p,q));linie(o,addS(q,d,Math.max(.003,len(sub(r.p,q))-R)),.0016)}}}
@@ -258,7 +267,7 @@ function mmrChange(won,pt=[0,0]){const r=P.R[ranked],o=r.mmr,exp=1/(1+10**((M.op
   let d=(pl?160:o<BOTMAX?64:32)*((won?1:0)-exp)*clamp(1+Math.abs(pt[0]-pt[1])/60,1,1.25);if(won&&r.streak>=3)d*=1.2;d=Math.round(d)||(won?1:-1);r.mmr=Math.max(0,o+d);r.n++;if(won)r.w++;if(r.n>=PLACE)r.peak=Math.max(r.peak,r.mmr);
   r.log.unshift({w:won?1:0,d:r.mmr-o,m:r.mmr,o:M.oppName,s:M.sets.join(':')});r.log.length=Math.min(30,r.log.length);delete P.live;return[o,r.mmr,pl]}
 let endT=0;
-function finish(won){whEnde();mode='end';endT=T;snd.ende(won);hint('');{const v=won?me:M.last?.team==1?M.last:M.P(1,0);win(won?P.win:WN[v.win]?v.win:'w_regen',v)}
+function finish(won){whWeg();mode='end';endT=T;snd.ende(won);hint('');{const v=won?me:M.last?.team==1?M.last:M.P(1,0);win(won?P.win:WN[v.win]?v.win:'w_regen',v)}
   let rg=0;const wait=won?show.d*1000+300:calm?900:2800,s=M.stats,dl=el('dl'),top=[],add=(a,b)=>dl.append(el('dt',a),el('dd',b));let c=(won?70:25)+M.sets[0]*10,head=won?'Gewonnen':'Verloren',anim=null;if(ranked)c=Math.round(c*1.5);P.best=Math.max(P.best,s.fast);
   if(ranked){const pt=peakTier(),was=P.R[ranked].n<PLACE?null:rankOf(P.R[ranked].mmr),[a,b,pl]=mmrChange(won,M.tot),r=P.R[ranked],now=rankOf(b),box=el('div',null,'rk'),i=el('div'),m=el('span',a+' MMR','mm');
     box.append(myBadge(ranked,136),i);if(pl)m.textContent=r.n>=PLACE?b+' MMR':'Noch '+(PLACE-r.n)+(PLACE-r.n==1?' Match':' Matches')+' bis zum Rang';i.append(el('b',rankName(ranked)),m);if(!pl)i.append(el('span',(b>=a?'+':'−')+Math.abs(b-a),b>=a?'up':'dn'));const br=el('div',null,'bar'),f=el('i'),in_=r.n>=PLACE;br.append(f);i.append(br);f.style.width=(was?was.p:in_?0:(r.n-1)/PLACE)*100+'%';top.push(box);
@@ -280,7 +289,7 @@ function startBot(){if(page=='rank'&&zu(P.q))return menu();nstop();show=null;con
 // Gegnervorstellung vor Ranked-Matches
 function versus(op,go){snd.spiel('landen',.4,{k:1.1,t:.1});snd.spiel('ding',.2,{i:0,t:.32});const v=$('#vs'),m0=M;v.textContent='';const side=(b,n,r,m)=>{const d=el('div');d.append(b,el('b',n),el('span',r),el('span',m,'num'));return d},k=rankOf(M.oppElo),vq=ranked||M.q;
   v.append(side(myBadge(vq,190),M.pl.filter(p=>!p.team).sort((a,b)=>(b==me)-(a==me)).map(p=>p.name).join(' / '),rankName(vq),P.R[vq].n<PLACE?'':P.R[vq].mmr+' MMR'),el('i','gegen'),side(badge(k.t,k.i+1,190),M.oppName,k.n,P.R[vq].n<PLACE?'':M.oppElo+' MMR'));v.hidden=false;let ok=0;const done=()=>{if(ok)return;ok=1;v.hidden=true;if(M==m0)go()};v.onclick=null;if(!m0.net&&!ranked)setTimeout(done,2600)}
-function menu(){whEnde();nstop();if(curMap&&curMap!=P.map)toMap(P.map);mode='menu';ranked=0;show=null;paused=false;dress();document.body.classList.remove('play');shopView=page=='shop'||page=='coll'?1:0;$('#hud').hidden=true;$('#menu').hidden=false;BX=null;$('#auf').hidden=true;setup('demo',{dbl:P.mode[0]=='2',lvl:.85,sets:1,help:2});draw()}
+function menu(){whWeg();nstop();if(curMap&&curMap!=P.map)toMap(P.map);mode='menu';ranked=0;show=null;paused=false;dress();document.body.classList.remove('play');shopView=page=='shop'||page=='coll'?1:0;$('#hud').hidden=true;$('#menu').hidden=false;BX=null;$('#auf').hidden=true;setup('demo',{dbl:P.mode[0]=='2',lvl:.85,sets:1,help:2});draw()}
 function pauseDlg(){if(mode!='game'||paused)return;
   if(M.net||ranked){if(!$('#dlg').hidden)return;return dlg('Match läuft weiter',[el('p',ranked?'Aufgeben zählt als Niederlage und kostet MMR.':'Online gibt es keine Pause.')],[['Weiterspielen',()=>{},1],['Aufgeben',()=>{if(M.net)nsend({t:'aufgeben'});if(ranked){mmrChange(false,M.tot);save()}menu()}]])}
   paused=true;dlg('Pause',ranked?[el('p','Aufgeben zählt als Niederlage und kostet MMR.')]:[],[['Weiterspielen',()=>paused=false,1],['Steuerung ansehen',()=>help(()=>{})],[ranked?'Aufgeben':'Zum Menü',()=>{paused=false;if(ranked){mmrChange(false);save()}menu()}]])}
@@ -502,7 +511,7 @@ async function netzStart(m){
   versus(op,()=>{});const eig=P.map;await toMap(m.map);P.map=eig;save();if(M==nm)M.room={x:R.x,z0:z,z1:z};nsend({t:'bereit'})}
 
 // Neuer Punkt laut Server, gleicht nebenbei den ganzen Stand ab
-function naechster(m){whEnde();if(NZ.warte){NZ.warte=0;$('#vs').hidden=true;paused=false;if(!P.seen){P.seen=1;save()}}NZ.ab=0;M.slow=1;NZ.off=[0,0,0];hint('');
+function naechster(m){whWeg();if(NZ.warte){NZ.warte=0;$('#vs').hidden=true;paused=false;if(!P.seen){P.seen=1;save()}}NZ.ab=0;M.slow=1;NZ.off=[0,0,0];hint('');
   if(!m.s){if(M.phase!='dead')M.pending={done:true,setWon:M.sets[0]>M.sets[1]?0:1};M.next();return}
   const f=a=>NZ.fl?[a[1],a[0]]:a.slice();M.score=f(m.s);M.sets=f(m.z);M.setNo=m.n;M.firstServer=m.f^NZ.fl;M.newPoint();hud()}
 
