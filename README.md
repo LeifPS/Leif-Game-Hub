@@ -268,6 +268,12 @@ Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/n
 - Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`), einen Update-Log gibt es ohne eigenes Repo nicht.
 - Banner und Icon sind in Blender aus den Modellen des Spiels gerendert, Screenshots und Trailer stammen aus dem laufenden Spiel.
 
+### Netzkante: Kosmetik
+
+- Alle Teile stehen in `game.js` (`RK` Schläger, `BL` Bälle, `TB` Tische, `NT` Netze, `FX` Punkteffekte, `WN` Siege, `SP` Ballspuren). `c` legt die Seltenheit fest: bis 200 gewöhnlich, bis 400 selten, bis 700 episch, bis 1200 legendär, darüber mythisch. Richtschnur: gewöhnlich = Farbe, selten = Muster, episch = besondere Form oder kleine Animation, legendär = große Animation oder bewegte Teile, mythisch = beides.
+- Schlägerformen (`racket_*.json`) und Siegmodelle (`sieg_*.json`) kommen aus Blender und werden erst geladen, wenn sie gebraucht werden. Bewegte Teile (Flügel, Zahnräder, Zeiger, Augen) dreht der Shader: Bewegungsart im siebten Materialwert, Drehpunkt in den UV-Daten.
+- `vorschau.webp` enthält die Bilder für Shop und Sammlung (16 je Zeile, Reihenfolge `VS` in `game.js`).
+
 ### Netzkante: Ton
 
 Alle Klänge sind echte Aufnahmen, nichts ist synthetisch erzeugt (nur der Nachhall der vier Räume wird berechnet). Sie liegen geschnitten und gemischt hintereinander in `klang.mp3`, die Stellen stehen in `game.js` (`KLANG`). Der Knacks am Dateianfang ist eine Marke, an der das Spiel den Vorlauf des Browsers ausgleicht: nicht wegschneiden.
