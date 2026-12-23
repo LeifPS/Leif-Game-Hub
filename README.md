@@ -287,5 +287,5 @@ Quellen, alle CC0 (Namensnennung freiwillig):
 - **Ablauf:** Wer schlägt, schickt den Ballzustand direkt nach dem Treffer. Alle Geräte und der Server rechnen die Flugbahn mit derselben festen Schrittweite. Der Server prüft Reihenfolge, Ort, Zeit und Tempo des Treffers und vergibt allein die Punkte.
 - **Verzögerung:** Der wegfliegende Ball läuft beim Schlagenden etwas langsamer, damit er drüben ankommt, wenn auch die Antwort da ist. Der ankommende Ball läuft immer in normalem Tempo.
 - **Abbruch:** Nach einem Verbindungsabbruch bleiben 15 Sekunden zum Zurückkommen, danach gewinnt das andere Team. Ein neuer Deploy beendet laufende Matches ohne Wertung.
-- **Ranked:** Gesucht wird erst ein echter Gegner. Kommt in 10 Sekunden keiner, springt unter 1150 MMR ein Bot ein. Die MMR liegt im Spielstand des Spielers, der Server übernimmt sie ungeprüft.
+- **Ranked:** Gesucht wird erst ein echter Gegner. Kommt in 6 bis 14 Sekunden (zufällig) keiner, springt unter 1150 MMR ein Bot ein, ohne Hinweis im Spiel; ab 1150 MMR (Platin) wird ohne Ende weitergesucht. Die MMR ist erst nach fünf Platzierungsmatches zu sehen. Die MMR liegt im Spielstand des Spielers, der Server übernimmt sie ungeprüft.
 - `src/netzkante-core.js` ist eine Kopie von `public/netzkante/core.js`; `npm test` schlägt an, wenn beide auseinanderlaufen.
