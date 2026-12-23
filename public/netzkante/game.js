@@ -138,6 +138,7 @@ let bobj=ballObj(P.ball);
 function dress(t,n){const L=t||n||mode=='menu'||mode=='load'||M?.kind!='game'?[0,0,0,0].map(()=>({tab:t||P.tab,net:n||P.net})):[0,1,2,3].map(i=>M.P(i>>1,i&1));R3.teil=L.some(p=>p.tab!=L[0].tab)?1:0;
   L.forEach((p,i)=>{const a=TB[p.tab]||TB.t_map,b=NT[p.net]||NT.n_std;R3.tA.set(a.A?[...lin(a.A),a.k]:[0,0,0,-1],i*4);R3.tB.set([...lin(a.B||'#000000'),a.g||0],i*4);R3.tL.set(a.L?lin(a.L):[.86,.86,.86],i*3);R3.netC.set([...lin(b.N).map(x=>x*.8),0],i*4);R3.netT.set([...lin(b.T),b.k||0],i*4)})}
 const amAufschlag=()=>mode!='menu'&&M?.kind=='game'?M.server||me:null,ballK=()=>{const s=amAufschlag();return s&&BL[s.ball]?s.ball:P.ball},spurK=()=>{if(mode=='menu')return P.spur;const s=M.last;return s&&SP[s.spur]?s.spur:'s_std'};dress(P.tab,P.net);
+let netzV=0; // Tempo des Balls kurz vor dem Netz
 function racketM(pl,s=1){ // Blatt senkrecht zur Normalen, Griff zeigt zum gedachten Arm
   const d=pl.team?1:-1,n=nrm(pl.pitch,pl.yaw,d),up=norm(sub([0,1,0],n.map(x=>x*n[1]))),r0=cross(up,n);
   const c=Math.cos(pl.roll||0),q=Math.sin(pl.roll||0);let y=[0,1,2].map(i=>up[i]*c+r0[i]*q),x=cross(y,n);
@@ -173,7 +174,7 @@ function ev(k,e){if(!M||M.kind=='demo'&&shopView)return;if(M.net)netzEv(k,e);
     if(h==me){schlagbild(e,top);if(e.speed>60)shake=.6;if(touch)navigator.vibrate?.(8)}
     turn()}
   if(k=='table'){R3.tn=((R3.tn??-1)+1)%4;R3.ti.set([e.p[0],e.p[2],0,clamp(e.sp/5,.35,1.2)],R3.tn*4);if(dm)snd.table(e.sp,x,far);rings.push({p:[e.p[0],TY+.002,e.p[2]],t:0,l:.35,r:.07,c:[.8,.9,1],a:.5});}
-  if(k=='floor'&&e.sp>.4&&dm)snd.floor(e.sp,x);if(k=='net'){if(dm)snd.net(x,e.side);R3.hit=[e.p[0],e.p[1],(M.b.v[2]>0?1:-1)*.05,0]}
+  if(k=='floor'&&e.sp>.4&&dm)snd.floor(e.sp,x);if(k=='net'){if(dm)snd.net(x,e.side);R3.hit=[e.p[0],e.p[1],(Math.sign(netzV)||1)*clamp(.03+Math.abs(netzV)*.009,.035,.12)*(e.side?.75:1),0]}
   if(k=='seite'&&dm)snd.table(e.sp*.7,x,far);
   if(k=='wall'&&dm)snd.floor(1.2,x);
   if(k=='ready'){hud();if(e==me)hint(touch?'Tippen wirft den Ball hoch, dann durch ihn hindurchwischen':'Klicken wirft den Ball hoch, dann durch ihn hindurchschwingen');else hint('')}
@@ -248,7 +249,7 @@ function whTick(dt){if(!WH)return false;const w=WH;if(w.m!=M||mode!='game'){whWe
   w.u+=dt;const u=Math.min(w.u,ZEND);let k=0;while(k<3&&u>ZT[k+1])k++;
   const h=ZT[k+1]-ZT[k],s=(u-ZT[k])/h,s2=s*s,s3=s2*s,g=(2*s3-3*s2+1)*w.g[k]+(s3-2*s2+s)*h*w.dg[k]+(3*s2-2*s3)*w.g[k+1]+(s3-s2)*h*w.dg[k+1],t=w.r.t+g,l=w.l;
   let i=Math.min(w.i,l.length-2);while(i<l.length-2&&l[i+1][0]<t)i++;w.i=i;const a=l[i],b=l[i+1],f=clamp((t-a[0])/Math.max(1e-6,b[0]-a[0]),0,1);
-  w.p=[1,2,3].map(k=>lerp(a[k],b[k],f));if(w.r.art=='roller'){const ri=Math.sign(b[3]-a[3])||1;R3.dell=netzDelle(w.p,ri);w.p[1]=aufNetz(w.p,R3.dell);const n=Math.max(0,g);R3.hit=[w.r.q[0],w.r.q[1]-.03,ri*.022*Math.min(1,n/.02),n]}const v=Math.abs(g-(w.gg??g));w.gg=g;spinBall([a[4],a[5],a[6]],Math.min(.01,v));
+  w.p=[1,2,3].map(k=>lerp(a[k],b[k],f));if(w.r.art=='roller'){const ri=Math.sign(b[3]-a[3])||1;R3.dell=netzDelle(w.p,ri);w.p[1]=aufNetz(w.p,R3.dell);}if(w.r.art=='roller'||w.r.art=='haengt'){const n=Math.max(0,g),ri=Math.sign(b[3]-a[3])||1;R3.hit=[w.r.q[0],w.r.q[1]-.03,ri*(g>0?.055:0),n]}const v=Math.abs(g-(w.gg??g));w.gg=g;spinBall([a[4],a[5],a[6]],Math.min(.01,v));
   if(u>=ZT[2]&&!w.ton){w.ton=1;$('#wh').classList.add('da');if(w.r.art=='kante'||w.r.art=='seite')snd.spiel('tisch',.6,{k:.42,hell:2600,nass:2});else if(w.netz)snd.spiel('netz',.5,{k:.5,hell:2600,nass:2})}
   blende(u<.45?1-u/.45:clamp((u-ZEND+.35)/.35,0,1));if(w.u>=ZEND)whEnde();return !M.net&&!!WH?.l}
 // Kamera: erst mit Abstand auf Tisch und anfliegenden Ball, dann in einem Zug ganz nah an die Stelle
@@ -704,7 +705,7 @@ function tick(dt){MUS.takt();
   schauTick(dt);
   if(!paused)showTick(dt);boxTick(dt);
   for(const a of[pts,rings,bolts])for(let i=a.length-1;i>=0;i--){const q=a[i];if(q.d>0){q.d-=dt;continue}q.t+=dt;if(q.t>q.l){a.splice(i,1);continue}if(q.w){const h=q.w[1],r=.08+h*.55,t=q.w[0]+q.t*(9-h*4);q.p=[q.o[0]+Math.cos(t)*r,TY+h*1.5*Math.min(1,q.t*2),q.o[2]+Math.sin(t)*r];continue}if(q.kreis){const[c,a,r,w]=q.kreis,t=a+q.t*w;q.p=[c[0]+Math.cos(t)*r,c[1]+Math.sin(t)*r,c[2]+Math.sin(t*2)*.02];continue}if(q.hole){const f=q.t/q.l,t=q.hole[0]+f*f*9,r=q.hole[1]*(1-f);q.p=[Math.cos(t)*r,1.35+q.hole[2]*(1-f),-.3+Math.sin(t)*r];continue}if(q.v){const k=Math.exp(-q.dr*dt);q.v[0]*=k;q.v[1]=q.v[1]*k-q.g*dt;q.v[2]*=k;q.p=addS(q.p,q.v,dt);if(q.p[1]<TY+.01&&q.v[1]<0&&onTable(q.p)&&q.p[1]>TY-.06){q.p[1]=TY+.01;q.v[1]*=-.35;q.v[0]*=.6;q.v[2]*=.6}}}
-  if(!WH?.l&&M?.b){const p=M.b.p,v=M.b.v[2];R3.dell=Math.abs(p[2])<.04&&p[1]>TY+NETH&&p[1]<TY+NETH+R*1.25&&M.spur.m.some(m=>m.k=='net'&&m.s==1)?netzDelle(p,Math.sign(v)||1):[0,0,0]}
+  if(!WH?.l&&M?.b){const p=M.b.p,v=M.b.v[2];if(Math.abs(p[2])>.05)netzV=v;R3.dell=Math.abs(p[2])<.04&&p[1]>TY+NETH&&p[1]<TY+NETH+R*1.25&&M.spur.m.some(m=>m.k=='net'&&m.s==1)?netzDelle(p,Math.sign(v)||1):[0,0,0]}
   // Kamera
   const pt=innerWidth<innerHeight*.9;let e,a;
   if(mode=='game'||mode=='end'){const sx=clamp(me.pos[0],-1.6,1.6)*.24;cam.fov=pt?1.06:.76;e=[lerp(cam.eye[0],sx,1-Math.exp(-dt*3.5)),pt?1.82:1.62,pt?4.15:3.78];a=[e[0]*.45,pt?.62:.74,-.55];if(mode=='end'){const t=T-endT,k=sm(t/1.4),q=calm?0:t*.16,o=[Math.sin(q)*3.6,1.9,Math.cos(q)*3.6];e=e.map((v,i)=>lerp(v,o[i],k));a=[lerp(a[0],0,k),lerp(a[1],1.05,k),lerp(a[2],-.3,k)]}if(shake>0){e[0]+=Math.sin(T*70)*.006*shake;e[1]+=Math.cos(T*83)*.006*shake}cam.ox=0;cam.oy=0}
