@@ -432,6 +432,10 @@ let curMap=null;
 // ---- Eingabe ----
 const cv=$('#c');
 const setP=e=>{const w=innerWidth,h=innerHeight;ctrl.tx=e.clientX/w*2-1;ctrl.ty=1-(e.clientY-(e.pointerType=='touch'?56:0))/h*2};
+for(const n of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.scale&&e.scale!=1)e.preventDefault()},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1||!e.target.closest?.('button,input,label,a,summary,select,#page,#dlg,#auf'))e.preventDefault()},{passive:false});
+{let l=0;document.addEventListener('touchend',e=>{const n=performance.now(),b=e.target.closest?.('button,input,label,a,summary,select');if(n-l<350&&!b&&e.cancelable)e.preventDefault();l=n},{passive:false})}
 let tid=null;
 cv.addEventListener('pointerdown',e=>{snd.init();if(mode!='game'||paused)return;if(WH?.l){whEnde();return}if(e.pointerType=='touch'){if(tid!=null)return;tid=e.pointerId}cv.setPointerCapture?.(e.pointerId);setP(e);
   const serve=M.phase=='ready'&&M.server==me;if(serve&&M.time-M.t0>.25){ctrl.px=ctrl.tx;ctrl.py=ctrl.ty;me.qx=null;me.z=null;me.pk=null;M.aim(me,cam.eye.slice(),rayOf(ctrl.tx,ctrl.ty),.01);M.hold();M.toss();return}if(e.pointerType!='touch')ctrl.btn=e.button==2?'cut':e.button==0?'top':ctrl.btn});

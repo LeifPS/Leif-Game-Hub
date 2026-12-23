@@ -122,7 +122,7 @@ class Spur{
 const NAH=.015; // so knapp (m) muss ein Ball im Aus sein, damit es eine Zeitlupe gibt
 // War der Punkt knapp? Liefert Art, Millimeter, Zeitpunkt, Ballort p und den Punkt q an Tisch oder Netz
 function knapp(s,why,wichtig){
-  const o=(m,art,mm,q)=>{const a=s.l[Math.min(m.i,s.l.length-1)];if(!a)return null;const p=a.slice(1,4);return{art,mm:Math.max(1,Math.round(mm*1000)),t:a[0],p,q:q||[clamp(p[0],-TX,TX),Math.min(p[1],TY),clamp(p[2],-TZ,TZ)]}},f=k=>s.m.findLast(m=>m.k==k);
+  const o=(m,art,mm,q)=>{const a=s.l[Math.min(m.i,s.l.length-1)];if(!a)return null;const p=a.slice(1,4);return{art,mm:Math.max(1,Math.round(mm*1000)),t:a[0],p,q:q||[clamp(p[0],-TX,TX),Math.min(p[1],TY),clamp(p[2],-TZ,TZ)]}},z0=s.l[0]?.[3]||0,f=k=>s.m.findLast(m=>m.k==k&&(k=='net'||m.s*z0<0)); // Kante und Seite nur drüben: die eigene Hälfte beim Aufschlag ist keine Zeitlupe wert
   let m=f('kante');if(m)return o(m,'kante',R-m.x);
   if(why=='Aus'){m=f('seite');if(m)return o(m,'seite',m.x);
     let g=9,r=null;for(let i=1;i<s.l.length;i++){const a=s.l[i-1],b=s.l[i];if(b[2]>TY+.06||a[2]<TY-.05||b[3]*s.l[0][3]>0)continue;

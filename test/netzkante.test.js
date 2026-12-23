@@ -108,3 +108,10 @@ test('Netzkante: Zeitlupe nur bei knappen Bällen', async () => {
   assert.equal(flug(-1.6), null);
   assert.equal(flug(-1.38)?.art, 'kante');
 });
+
+test('Netzkante: eigene Kante beim Aufschlag löst keine Zeitlupe aus', async () => {
+  const { knapp } = await import('../src/netzkante-core.js');
+  const ort = (z) => [0.1, 0, 0.779, z, 0, 0, 0], l = [[0, 0, 1, 1.6, 0, 0, 0], ort(1.38), ort(1.2)];
+  assert.equal(knapp({ l, m: [{ k: 'kante', s: 1, x: 0.01, i: 1 }] }, 'Aufschlagfehler', true), null);
+  assert.equal(knapp({ l: [l[0], ort(-1.38), ort(-1.5)], m: [{ k: 'kante', s: -1, x: 0.01, i: 1 }] }, 'Ass', true).art, 'kante');
+});
