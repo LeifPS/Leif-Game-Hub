@@ -116,6 +116,14 @@ let ac,master,hallN,hallG,klangB,klangT0=0,klangRoh=null;const snd={
   if(id=='e_wirbel'){s('wind',.36);s('wind',.2,{t:.3,k:.8})}if(id=='e_gold')for(let i=0;i<9;i++)s(i%3?'muenze':'kauf',.26,{t:.1+i*.11+Math.random()*.05,k:.9+Math.random()*.25})},
  box:{fall(){snd.spiel('landen',.75);snd.spiel('ruettel',.2,{t:.05})},ruck(i){snd.spiel('ruettel',.16+.045*i,{k:.92+i*.02,pan:i%2?.2:-.2})},
   auf(r){snd.spiel('riegel',.5);snd.spiel('deckel',.55,{t:.05});snd.spiel('ding',.24+.05*r,{i:[0,0,1,2,2][r],t:.2,k:[.88,1,1,1,.94][r]});if(r>1)snd.spiel('knister',.1+.06*r,{t:.15});if(r>2){snd.spiel('ding',.28,{i:1,t:.42,k:1.19});snd.spiel('applaus',.4+.12*(r-3),{t:.3,i:0});snd.spiel('feuer',.35,{t:.12})}if(r>3){snd.spiel('gong',.4,{t:.1});snd.spiel('feuer',.35,{t:.7,pan:.5});snd.spiel('feuer',.35,{t:1.05,pan:-.5})}}}};
+// Menümusik (eigene Komposition, musik.py): läuft nur außerhalb des Matches und macht da weiter, wo sie aufgehört hat
+const MUS={von:.55,lang:83.47825,buf:null,roh:null,q:null,g:null,pos:0,t0:0,ziel:0,
+ laden(){return this.roh??=fetch('./musik.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((y,n)=>{const p=ac.decodeAudioData(a,y,n);p?.catch?.(n)})).then(b=>{const d=b.getChannelData(0),n=Math.round(b.sampleRate*.2);let m=0,i0=0;for(let i=0;i<n;i++)if(Math.abs(d[i])>m){m=Math.abs(d[i]);i0=i}this.a=i0/b.sampleRate-.00009+this.von;this.buf=b}).catch(()=>{setTimeout(()=>this.roh=null,20000)})},
+ takt(){if(!ac||ac.state!='running')return;const laut=P.mus??50,an=laut>0&&P.vol>0&&(mode=='menu'||mode=='end'&&!$('#dlg').hidden);if(an&&!this.buf){this.laden();return}
+  const z=an?(laut/100)**1.6*(BX?.4:1):0;if(z==this.ziel)return;const n=ac.currentTime;
+  if(z&&!this.q){const q=this.q=ac.createBufferSource(),g=this.g=ac.createGain();q.buffer=this.buf;q.loop=true;q.loopStart=this.a;q.loopEnd=this.a+this.lang;g.gain.value=0;q.connect(g).connect(master);q.start(n,this.a+this.pos);this.t0=n-this.pos}
+  clearTimeout(this.aus);this.g.gain.cancelScheduledValues(n);this.g.gain.setTargetAtTime(z,n,z?.5:.22);this.ziel=z;
+  if(!z)this.aus=setTimeout(()=>{if(this.ziel||!this.q)return;this.pos=(ac.currentTime-this.t0)%this.lang;try{this.q.stop()}catch{}this.q.disconnect();this.g.disconnect();this.q=null},1300)}};
 document.addEventListener('click',e=>{const b=e.target.closest?.('button,summary');if(b&&!b.disabled){snd.init();snd.klick(b)}},true);
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden&&!M?.net)ac.suspend?.();else ac.resume?.()});
 
@@ -396,7 +404,7 @@ function draw(){
     const sl=(n,k,a,b,u,f)=>{const l=el('label',n,'sl'),v=el('span',P[k]+u),i=el('input');i.type='range';i.id='s_'+k;i.min=a;i.max=b;i.step=5;i.value=P[k];i.oninput=()=>{P[k]=+i.value;v.textContent=P[k]+u;save();f?.()};l.append(v,i);pg.append(l)};
     h('Schlaghand');const g=grid('row');[['r','Rechtshänder'],['l','Linkshänder']].forEach(([k,n])=>g.append(opt(n,null,P.hand==k,()=>{P.hand=k;save()})));
     h('Zeitlupe bei knappen Bällen');{const g=grid('row');[[1,'An'],[0,'Aus']].forEach(([i,n])=>g.append(opt(n,null,(P.wh??1)==i,()=>{P.wh=i;save()})))}
-    h('Ton');sl('Lautstärke','vol',0,100,' %',()=>{snd.init();snd.vol();const z=performance.now();if(z-(snd.pr||0)>170){snd.pr=z;snd.spiel('hit',.5,{hell:9000});snd.spiel('tisch',.45,{t:.13,hell:9000})}});
+    h('Ton');sl('Lautstärke','vol',0,100,' %',()=>{snd.init();snd.vol();const z=performance.now();if(z-(snd.pr||0)>170){snd.pr=z;snd.spiel('hit',.5,{hell:9000});snd.spiel('tisch',.45,{t:.13,hell:9000})}});P.mus??=50;sl('Musik im Menü','mus',0,100,' %',()=>snd.init());
     h('Grafik');const g2=grid('row');[['auto','Automatisch'],['hi','Hoch'],['lo','Sparsam']].forEach(([k,n])=>g2.append(opt(n,null,(P.gfx||'auto')==k,()=>{P.gfx=k;save();R3.scale=k=='lo'?.6:1})));
     h('Spielstand');const lb=opt('Spielstand-Code',null,0,()=>window.LGH?.oeffnen());lb.style.width='100%';pg.append(lb);h('Steuerung erklärt');const b=opt('Anleitung öffnen',null,0,()=>help(()=>{}));b.style.width='100%';pg.append(b);
     h('Deine Werte');pg.append(el('p','Schnellster Schlag: '+Math.round(P.best)+' km/h. Ranked-Spiele: '+(P.R[1].n+P.R[2].n)+'. Im Hub wird dein Fortschritt mitgesichert.'));
@@ -519,7 +527,7 @@ function nochmal(){if(NZ.solo||NZ.ws?.readyState!=1){nstop();menu();return hinwe
 // ---- Schleife ----
 function spinBall(w,dt){const a=len(w)*dt;if(a<1e-5)return;const k=norm(w),c=Math.cos(a),s=Math.sin(a),t=1-c,[x,y,z]=k,r=[t*x*x+c,t*x*y-s*z,t*x*z+s*y,t*x*y+s*z,t*y*y+c,t*y*z-s*x,t*x*z-s*y,t*y*z+s*x,t*z*z+c],o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o[i*3+j]=r[i*3]*bm[j]+r[i*3+1]*bm[3+j]+r[i*3+2]*bm[6+j];bm=o}
 const rayOf=(x,y)=>{const f=norm(sub(cam.at,cam.eye)),r=norm(cross(f,[0,1,0])),u=cross(r,f),k=Math.tan(cam.fov/2),q=innerWidth/innerHeight;return[0,1,2].map(i=>f[i]+r[i]*x*k*q+u[i]*y*k)};
-function tick(dt){
+function tick(dt){MUS.takt();
   T+=dt;R3.T=T;R3.pulse=Math.max(0,R3.pulse-dt*.9);R3.hit[3]+=dt;shake=Math.max(0,shake-dt*3);
   const steht=!paused&&whTick(dt);
   if(!steht&&(M&&!paused&&mode!='end'||M&&mode=='end')){
@@ -562,7 +570,7 @@ function frame(){
 let last=0,lastR=0,ft=16,fc=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;
   if(!document.hidden&&(P.gfx||'auto')=='auto'){ft=lerp(ft,dt*1000,.04);if(++fc>90){fc=0;if(ft>21&&R3.scale>.5)R3.scale=Math.max(.5,R3.scale-.12);else if(ft<15&&R3.scale<1)R3.scale=Math.min(1,R3.scale+.06)}}
   tick(M?.net?Math.min(.25,(t-lastR)/1000||dt):dt);lastR=t;frame()}
-window.NK={P,snd,FX,get ton(){return[ac,master,hallN,hallG,klangB,klangT0]},set ton(a){[ac,master,hallN,hallG]=a},get M(){return M},get mode(){return mode},ctrl,tick,frame,start,menu,toMap,R3,effect,setPage(p,c,v){page=p;if(c)cat=c;view=v||null;shopView=p=='shop'||p=='coll'?1:0;draw()},NZ,trägt,NAMES,get show(){return show},get WH(){return WH},whPlan,K:{step,knapp},BOX,SEL,TEIL,LOSE,ziehe,angebot,boxAuf,boxZu,get BX(){return BX},ev,empfang,cam,win,dress,rayOf,get touch(){return touch},setup,pts};
+window.NK={P,snd,MUS,FX,get ton(){return[ac,master,hallN,hallG,klangB,klangT0]},set ton(a){[ac,master,hallN,hallG]=a},get M(){return M},get mode(){return mode},ctrl,tick,frame,start,menu,toMap,R3,effect,setPage(p,c,v){page=p;if(c)cat=c;view=v||null;shopView=p=='shop'||p=='coll'?1:0;draw()},NZ,trägt,NAMES,get show(){return show},get WH(){return WH},whPlan,K:{step,knapp},BOX,SEL,TEIL,LOSE,ziehe,angebot,boxAuf,boxZu,get BX(){return BX},ev,empfang,cam,win,dress,rayOf,get touch(){return touch},setup,pts};
 if(P.gfx=='lo')R3.scale=.6;
 // Während eines Ranked-Matches geschlossen: zählt als Niederlage
 if(P.live){const l=P.live;ranked=l.q;M={oppElo:l.opp,oppName:'Abgebrochen',sets:[0,0]};mmrChange(false);M=null;ranked=0;save()}

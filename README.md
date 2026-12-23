@@ -280,6 +280,8 @@ Quellen, alle CC0 (Namensnennung freiwillig):
 - Stoff, Bücher, Riegel, Münzen, Karten: Kenney (kenney.nl), „RPG Sounds“ und „Casino Audio“
 - Schwung, Knöpfe, Klick, Metallklang, Blasen, Flamme, Wind, Beifall: „Swishes Sound Pack“, „16 Button Clicks“, „Click“, „4 Metal Dings/Rings“, „Bubble Sound Effects“, „Flare Ignition“, „25 Sounds from Avalanche Minigame“ und „Applause in a large hall or church“, OpenGameArt.org
 
+Die Musik (`musik.mp3`) ist eine eigene Komposition, 32 Takte als nahtlose Schleife, und läuft nur außerhalb der Matches. Gespielt mit echten Instrumentenaufnahmen (Klavier, Kontrabass, Marimba, Harfe, Geige, Glockenspiel, Trommeln) aus „VSCO 2 Community Edition“ von Versilian Studios (CC0), als Schlagzeug dienen dazu Ball, Schläger und Tisch aus `klang.mp3`.
+
 ### Netzkante online
 
 `src/netzkante.js` (Gegnersuche, Räume, Schiedsrichter) läuft als Durable Object `NetzkanteRaum` (Bindung `NETZKANTE` in `wrangler.jsonc`, im Dashboard ist nichts einzurichten). Adressen: `/api/netzkante/suche`, `/neu`, `/raum?c=CODE` (alle WebSocket) und `/status`.
