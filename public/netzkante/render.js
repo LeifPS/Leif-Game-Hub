@@ -40,6 +40,7 @@ vec3 fisch(vec2 p,vec2 c,float a,float t,vec3 f1,vec3 f2,vec3 u,float gr){vec2 d
  float w=.030*sqrt(max(0.,1.-pow((d.x-.01)/.085,2.)));float k=step(abs(d.y),w)*step(-.075,d.x);float sw=step(d.x,-.06)*step(-.125,d.x)*step(abs(d.y),(-.055-d.x)*.62)*step(.010,abs(d.y)+(d.x+.11)*.9);float fl=step(abs(d.x-.02),.018)*step(abs(d.y),.048-abs(d.x-.02)*.9);
  vec3 c1=mix(f1,f2,smoothstep(.48,.56,vn(d*34.+a*3.+f1.rg*9.)));c1*=1.-.35*pow(abs(d.y)/max(w,.001),3.)*k;return k>.5?c1:(max(sw,fl)>.5?mix(u,f1,.55):u);}
 vec3 tab2(vec2 p,int k,vec3 A,vec3 B){float t=uT,w=fwidth(p.x)+.0005;tge=vec3(0);
+//<
  if(k==14){float n=fbm(p*1.5+t*.05),c=wasser(p*5.,t);vec3 a=mix(A,B,.18+.5*n);tge=B*c*.10;return a+vec3(.7,.95,1.)*pow(c,1.6)*.22;}
  if(k==15){vec3 c=A*(.6+.5*fbm(p*2.));for(int i=0;i<3;i++){float f=float(i);float y=p.x+.28*sin(p.y*1.6+t*(.22+.07*f)+f*2.1)+.20*(fbm(vec2(p.y*2.2-t*.12,f*5.))-.5)-(f-1.)*.42;float g=exp(-y*y*60.)*(.55+.45*vn(vec2(p.y*26.+f*9.,t*.8)));tge+=mix(B,f<1.?vec3(.55,.25,1.):vec3(.1,.7,1.),f*.38)*g;}float st=step(.988,h21(floor(p*90.)));return c+tge*.35+st*.4;}
  if(k==16){vec2 g=vec2(p.x*18.,p.y*14.);float q=regen(vec2(g.x,g.y),t),z=zeichen(g,t);tge=mix(B,vec3(.8,1.,.85),smoothstep(.8,1.,q))*z*q;return A+tge*.35;}
@@ -57,6 +58,7 @@ vec3 tab2(vec2 p,int k,vec3 A,vec3 B){float t=uT,w=fwidth(p.x)+.0005;tge=vec3(0)
  if(k==26){vec2 q=p*9.,s=vec2(1.,1.732),a=mod(q,s)-s*.5,b=mod(q-s*.5,s)-s*.5;bool u=dot(a,a)<dot(b,b);vec2 h=u?a:b,id=(q-h)/9.;vec2 g=abs(h);float d=max(dot(g,vec2(.5,.866)),g.x);float ro=smoothstep(.46-w*9.,.49,d),e=.0;for(int i=0;i<4;i++){vec4 T=uTi[i];float z=T.z;if(z<0.||z>2.2)continue;float ds=length(id-T.xy);e+=exp(-pow((ds-z*1.15)*7.,2.))*exp(-z*1.6)*T.w+exp(-ds*ds*70.)*exp(-z*3.)*T.w;}
    e+=.10*(.5+.5*sin(t*.8+h21(id*31.)*30.));tge=B*(e*(1.-ro)*.9+ro*(.045+e*.6));return mix(A*(.8+.4*h21(id*17.)),A*.5+B*.10,ro)+B*e*.3;}
  if(k==27){vec2 o1=vec2(.22,-.62),o2=vec2(-.26,.55);float d1=length(p-o1),d2=length(p-o2);float m=min(d1,d2);float f=m<.34?m:mix(m,p.x+.06*sin(p.y*4.),smoothstep(.34,.5,m));float l=.5+.5*sin(f*96.);vec3 c=mix(A,B,.35+.65*l)*(.86+.2*vn(p*420.));if(d1<.085||d2<.065){float q=d1<.085?d1/.085:d2/.065;c=vec3(.17,.18,.19)*(1.25-.7*q)*(.8+.4*fbm(p*40.));}return c;}
+//>
  return A;}
 vec3 tab(vec2 p,int k,vec3 A,vec3 B,out float gl){gl=0.;if(k>=14){gl=-1.;return tab2(p,k,A,B);}float w=fwidth(p.x)+.0005;
  if(k==1)return mix(A,B,step(0.,p.y));
@@ -130,6 +132,7 @@ uniform vec4 uA[10],uB[10];uniform int uBall;uniform float uFade,uT;uniform vec3
 ${NOISE}${PBR}
 // Animierte Beläge. s = Ort auf dem Blatt (Rand etwa bei 1), xe = Leuchten
 vec3 belag(int t,vec2 s,vec3 v,vec3 n,vec3 al,inout float r,inout float m,out vec3 xe){xe=vec3(0);float d=length(s),a=atan(s.y,s.x),T=uT;vec3 B=uBc;
+//<
  if(t==34){float f=fbm(s*2.+vec2(0.,T*.12));vec2 w=vor(s*2.7+f*.9+vec2(0.,T*.07));float l=1.-smoothstep(0.,.24,w.y-w.x);l=pow(l,1.5)*(.7+.6*vn(s*5.-T*.4));xe=mix(B,vec3(1.,.8,.3),l*l)*l;return mix(al*(.5+f),B*.5,l);}
  if(t==35){float g=a+2.2/(d+.35)-T*.3;vec2 p=vec2(cos(g),sin(g))*d;float f=fbm(p*3.+4.),ar=.5+.5*sin(g*2.+d*4.);float k=pow(f*(.4+ar),1.7)*1.5;float st=step(.984,h21(floor(s*46.)));xe=B*k*.8+vec3(1.,.85,.95)*exp(-d*d*16.)*.8+st*(.4+.6*sin(T*2.5+h21(floor(s*46.)+2.)*40.));return al*(.5+f)+B*k*.5;}
  if(t==36){float g=0.;for(int i=0;i<4;i++){float f=float(i),z=floor(T*8.+f*2.7);float x=s.x*cos(f*1.3)+s.y*sin(f*1.3),y=-s.x*sin(f*1.3)+s.y*cos(f*1.3);float e=abs(x-.55*(h21(vec2(z,f))-.5)-(fbm(vec2(y*3.2+z*3.,f*7.))-.42)*1.1);g+=step(.45,h21(vec2(z,f+9.)))*(.011/(e+.007)+.05*exp(-e*9.));}xe=mix(B,vec3(1),clamp(g*.35,0.,1.))*min(g,1.8);return al*(.7+.5*fbm(s*4.))+B*.05;}
@@ -148,9 +151,11 @@ vec3 belag(int t,vec2 s,vec3 v,vec3 n,vec3 al,inout float r,inout float m,out ve
  if(t==50){float f=fbm(s*2.);float k=smoothstep(.18,.42,sin(abs(s.x)*9.+s.y*7.+f*5.)*.5+.1)*smoothstep(.18,.55,d);return mix(al,B,k)*(.88+.24*vn(vec2(s.x*90.,s.y*24.)));}
  if(t==51){vec2 bl=vec2(.20*sin(T*.7)+.10*sin(T*1.9),.10*sin(T*.9+1.));vec2 q=s-bl;float e=length(q),g=atan(q.y,q.x);vec3 c=mix(vec3(.95,.92,.88),vec3(.75,.2,.15),smoothstep(.55,1.15,d)*(.25+.75*smoothstep(.72,.8,vn(vec2(a*9.,d*5.)))));if(e<.50){float fa=.6+.5*vn(vec2(g*14.,e*5.));c=mix(B,al,smoothstep(.16,.5,e))*fa;c*=1.-.8*smoothstep(.43,.5,e);xe=c*.25;}float pu=.17+.045*sin(T*.6);if(e<pu){c=vec3(.01);xe=vec3(0);}if(length(q-vec2(-.13,.16))<.075)c=vec3(1.);float li=fract(T*.19);li=smoothstep(.0,.02,li)-smoothstep(.035,.065,li);float lid=mix(.92,-.05,li);if(abs(s.y)>lid+.0-.10*s.x*s.x*(1.-li)){xe=vec3(0);c=al*.55*(.9+.2*vn(s*30.));}r=.14;return c;}
  if(t==52){float f=fla(vec2(s.x*3.2,s.y*2.1-T*1.7)),h=clamp(f*2.1-(s.y+1.)*.62-.22,0.,1.);vec3 c=h<.4?mix(vec3(0),B,h/.4):mix(B,vec3(1.,.72,.22),(h-.4)/.6);xe=c*h;return al+c*h*.3;}
+//>
  return al;}
 // Ballmuster ab 7, l = Richtung auf der Kugel
 vec3 ballm(int k,vec3 l,vec3 v,vec3 A,vec3 B,inout float r,inout float m,out vec3 xe){xe=vec3(0);float lo=atan(l.z,l.x);
+//<
  if(k==7){float f=fbm(l.xy*2.6+l.z*2.+uT*.12),c=1.-smoothstep(.0,.075,abs(f-.45));xe=mix(B,vec3(1.,.85,.4),c)*c;return mix(A*(.5+f),B,c);}
  if(k==8){float j=floor(acos(l.y)*5.4),n=max(4.,floor(17.*sin((j+.5)/5.4)));vec2 id=vec2(floor((lo/6.283+.5)*n),j),f=vec2(fract((lo/6.283+.5)*n),fract(acos(l.y)*5.4));float e=step(.08,f.x)*step(.08,f.y),h=h21(id);m=1.;r=.08;xe=rb(h+uT*.1)*pow(max(0.,sin(uT*3.+h*40.+dot(v,l)*9.)),10.)*e*1.6;return mix(vec3(.05),mix(A,rb(h),.30)*(.6+.5*h),e);}
  if(k==9){float w=.035,g=min(min(abs(l.x),abs(l.y)),abs(abs(l.z)-.62-.18*l.x*l.x));return mix(B,A*(.85+.25*vn(vec2(lo*30.,l.y*50.))),smoothstep(w*.6,w,g));}
@@ -163,6 +168,7 @@ vec3 ballm(int k,vec3 l,vec3 v,vec3 A,vec3 B,inout float r,inout float m,out vec
  if(k==16){vec2 g=l.z>0.?l.xy:l.xy*vec2(-1.,1.);if(abs(l.z)>.25){float au=min(length((g-vec2(.27,.24))*vec2(1.5,1.)),length((g-vec2(-.27,.24))*vec2(1.5,1.)));float mu=abs(length(g)-.55);if(au<.15||(mu<.05&&g.y<-.12))return B;}return A;}
  if(k==17){float h=dot(l,vec3(.5,.7,.3))+dot(v,l)*.9+uT*.08;m=.6;r=.12;vec3 c=rb(h);xe=c*.22;return mix(A,c,.75);}
  if(k==18){float j=floor(acos(l.y)*4.8),n=max(3.,floor(15.*sin((j+.5)/4.8)));vec2 f=vec2(fract((lo/6.283+.5)*n+.5*mod(j,2.)),fract(acos(l.y)*4.8))-.5;return A*(1.-.42*smoothstep(.40,.20,length(f)));}
+//>
  return A;}
 void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);vec3 al;float r,m,em;vec3 ec=vec3(0),xe=vec3(0);
  if(uBall>0){vec3 l=normalize(vL);al=uA[0].rgb;r=uA[0].a;m=uB[0].x;em=uB[0].z;if(uBall==2&&l.y>0.)al=uA[1].rgb;float lo=atan(l.z,l.x);
@@ -205,6 +211,7 @@ void main(){vec2 g=vec2(u.x*1.83,u.y*.1525)/.0125;vec2 f=abs(fract(g)-.5),w=fwid
  vec3 c=uNc.rgb*(uNc.a>0.?uNc.a:1.);float tape=smoothstep(.9,.905,u.y);float bot=1.-smoothstep(.02,.03,u.y);vec3 tc=uNt.rgb;int k=int(uNt.a+.5);float X=u.x*1.83;
  if(k==1)tc=mix(tc,uNc.rgb,step(.5,fract(X/.12)));if(k==2)tc=mix(tc,vec3(.02),step(.5,fract(X/.03+floor((u.y-.9)*20.)*.5)));if(k==3)tc=.5+.5*cos(6.283*(X*.9-uT*.15+vec3(0.,.33,.67)));
  vec3 lt=k==4?vec3(5.):uSky*uK,ex=vec3(0);float t=uT,net=(1.-tape)*a;vec3 T=uNt.rgb,N=uNc.rgb;
+//<
  if(k==5){float f=fract(X/.055),q=fract(X*.55-t*.45),q2=fract(-X*.55-t*.45);tc=vec3(.03);ex=T*tape*(1.-smoothstep(.22,.34,abs(f-.5)))*(pow(q,6.)+pow(q2,6.)+.08)*7.;}
  if(k==6){vec2 id=floor(g);float s=pow(max(0.,1.-abs(fract(t*.5+h21(vec2(id.y,1.)))*2.6-.8-u.x+ (h21(vec2(id.y,floor(t*.5)))-.5))*7.),2.);float z=pow(max(0.,sin(t*2.+h21(vec2(id.x,4.))*40.)),30.);ex=T*(net*(s*5.+z*3.+.18)+tape*(1.2+.8*sin(X*9.-t*5.)));}
  if(k==7){float f=fla(vec2(X*11.,u.y*2.6-t*2.)),h=clamp(f*1.9-u.y*.75-.30,0.,1.);vec3 c1=mix(T,vec3(1.,.62,.16),h*h);ex=net*c1*h*2.8+tape*mix(T,vec3(1.,.8,.3),vn(vec2(X*14.,t*3.)))*(1.2+1.6*vn(vec2(X*8.,t*2.4)));}
@@ -213,6 +220,7 @@ void main(){vec2 g=vec2(u.x*1.83,u.y*.1525)/.0125;vec2 f=abs(fract(g)-.5),w=fwid
  if(k==10){float q=abs(fract(t*.22)*2.-1.)*1.83;float s=exp(-pow((X-q)*9.,2.));ex=T*(net*(.12+s*6.)+tape*(.5+s*4.));}
  if(k==11){float q=fract(X*1.1-t*.55),z=.46;float x=fract(X*2.2)-.5;z+=.34*exp(-pow((x-.02)*22.,2.))-.24*exp(-pow((x-.09)*20.,2.))+.07*exp(-pow((x+.13)*13.,2.));float l=1.-smoothstep(.03,.07,abs(u.y-z)*(1.-.6*smoothstep(.12,.0,abs(x-.05))));ex=T*(l*(pow(q,2.5)*5.+.25)*(1.-tape)+tape*(.6+1.6*pow(max(0.,sin(t*6.)),8.)));a=max(a,l*.9*(1.-tape));}
  if(k==12){vec2 q=vec2(X/.0125+t*7.,(u.y-.18)*.1525/.0165);vec2 f=fract(q)-.5;float on=schrift(floor(q));float p=1.-smoothstep(.34,.46,length(f));ex=T*(on*p*4.5*(1.-tape)+tape*.5);a=max(a,on*p*(1.-tape));}
+//>
  c=mix(c,tc*.9*lt,tape)+ex;a=max(a,max(tape,bot));o=vec4(c,a*.96);}`;
 const VS_SHD=`#version 300 es
 layout(location=0)in vec3 aP;uniform mat4 uVP,uM;uniform float uExt;void main(){gl_Position=uVP*uM*vec4(aP*uExt,1);}`;
@@ -241,6 +249,8 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 c=texture(t,u).rgb;c+=texture(b0,u).rgb*.22+texture(b1,u).rgb*.20+texture(b2,u).rgb*.18+texture(b3,u).rgb*.16;c*=ex*tint;c=aces(c);vec2 p=u-.5;c*=1.-vig*dot(p,p);
  c=pow(c,vec3(1./2.2));c+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;o=vec4(c,1);}`;
 
+// Aufwendige Muster stehen zwischen //< und //>. Ein Programm enthält nur die gebrauchten: das spart unter Windows Sekunden beim Laden
+const nur=(src,ids)=>{let an=0,jetzt=-1;return src.split('\n').filter(z=>{if(z.startsWith('//<')){an=1;return false}if(z.startsWith('//>')){an=0;return false}if(!an)return true;const m=/^ if\([kt]==(\d+)\)/.exec(z);if(m)jetzt=+m[1];return ids.includes(jetzt)}).join('\n')};
 const MAPS={
  halle:{name:'Turnierhalle',room:{x:9.3,z0:12.5,z1:8.8},ex:.78,lm:1,sky:[1.05,1.02,.98],gnd:[.42,.24,.22],vig:.35,mirror:1,
   L:[[-1.8,6.4,0],[1.8,6.4,-4],[1.8,6.4,4],[-1.8,6.4,-8]],C:[[22,21,20],[14,13.6,13],[14,13.6,13],[8,8,8]],tex:{9:'screen_halle'},rect:{9:[-3,4.01,6,2.57]},accent:[.2,.5,1.4]},
@@ -255,9 +265,16 @@ class Renderer{
   constructor(cv){
     this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!gl)throw Error('webgl2');
     this.hdr=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float');gl.getExtension('OES_texture_float_linear');
-    const P=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-      const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name;u[a.replace('[0]','')]=gl.getUniformLocation(p,a)}return{p,u}};
-    this.pS=P(VS_STATIC,FS_STATIC);this.pD=P(VS_DYN,FS_DYN);this.pN=P(VS_NET,FS_NET);this.pZ=P(VS_SHD,'#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(1);}');this.pF=P(VS_FX,FS_FX);this.pB=P(VS_Q,FS_DOWN);this.pO=P(VS_Q,FS_OUT);
+    const par=gl.getExtension('KHR_parallel_shader_compile');
+    // Übersetzen anstoßen, ohne zu warten; fertig() prüft und holt die Uniforms
+    const starte=(v,f)=>{const p=gl.createProgram(),h=[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].map(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);return h});gl.linkProgram(p);return{p,h,u:null}};
+    const fertig=(o,warte)=>{if(o.u)return true;if(!warte&&par&&!gl.getProgramParameter(o.p,par.COMPLETION_STATUS_KHR))return false;const{p}=o;if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(o.h.map(h=>gl.getShaderInfoLog(h)).join(' ')+gl.getProgramInfoLog(p));
+      const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name;u[a.replace('[0]','')]=gl.getUniformLocation(p,a)}o.u=u;o.h.forEach(h=>gl.deleteShader(h));return true};
+    const P=starte,basis=[];this.varianten={};
+    // Programm mit genau diesen Mustern; solange es übersetzt, zeichnet das Grundprogramm weiter
+    this.wahl=(art,ids)=>{const[v,f,b]={S:[VS_STATIC,FS_STATIC,this.pS],D:[VS_DYN,FS_DYN,this.pD],N:[VS_NET,FS_NET,this.pN]}[art];if(!ids.length)return b;const k=art+ids.join('_');let o=this.varianten[k];if(!o)o=this.varianten[k]=starte(v,nur(f,ids));if(o.kaputt)return b;try{return fertig(o,this.warten)?o:b}catch(e){console.error(e);o.kaputt=1;return b}};
+    this.pS=P(VS_STATIC,nur(FS_STATIC,[]));this.pD=P(VS_DYN,nur(FS_DYN,[]));this.pN=P(VS_NET,nur(FS_NET,[]));this.pZ=P(VS_SHD,'#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(1);}');this.pF=P(VS_FX,FS_FX);this.pB=P(VS_Q,FS_DOWN);this.pO=P(VS_Q,FS_OUT);
+    for(const n of['pS','pD','pN','pZ','pF','pB','pO'])fertig(this[n],1);
     this.maps={};this.scale=1;this.vaoQ=gl.createVertexArray();
     // Netz
     const nv=[];for(let y=0;y<5;y++)for(let x=0;x<=160;x++)nv.push(x/160,y/4);const ni=[];for(let y=0;y<4;y++)for(let x=0;x<160;x++){const a=y*161+x;ni.push(a,a+1,a+161,a+1,a+162,a+161)}
@@ -298,11 +315,11 @@ class Renderer{
     const rw=Math.max(2,w>>1),rh=Math.max(2,h>>1);this.mir=tgt(rw,rh,true);gl.bindFramebuffer(gl.FRAMEBUFFER,this.mir.f);const md=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,md);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,rw,rh);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,md);tr.push(()=>gl.deleteRenderbuffer(md));
     this.bl=[1,2,3,4].map(i=>tgt(Math.max(1,w>>(i+0)),Math.max(1,h>>(i+0))));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   lights(u,D,eye){const gl=this.gl;gl.uniform3fv(u.uLp,D.L.flat());gl.uniform3fv(u.uLc,D.C.flat());gl.uniform3fv(u.uSky,D.sky);gl.uniform3fv(u.uGnd,D.gnd);gl.uniform3fv(u.uEye,eye)}
-  drawStatic(m,vp,eye,mir){const gl=this.gl,{p,u}=this.pS;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniformMatrix4fv(u.uSh,false,this.shVP);gl.uniform1f(u.uExt,m.ext);gl.uniform4fv(u.uA,m.A);gl.uniform4fv(u.uB,m.B);gl.uniform1iv(u.uLay,m.lay);gl.uniform4fv(u.uRect,m.rect);gl.uniform1f(u.uT,this.T);gl.uniform1f(u.uMir,mir?1:0);gl.uniform1f(u.uPulse,this.pulse);gl.uniform3fv(u.uAccent,m.def.accent);gl.uniform1f(u.uLmK,m.def.lm);gl.uniform4fv(u.uTa,this.tA);gl.uniform4fv(u.uTi,this.ti);gl.uniform4fv(u.uTb,this.tB);gl.uniform3fv(u.uTl,this.tL);gl.uniform2f(u.uRes,this.w,this.h);this.lights(u,m.def,eye);
+  drawStatic(m,vp,eye,mir){const gl=this.gl,k=Math.round(this.tA[3]),{p,u}=this.wahl('S',k>=14?[k]:[]);gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniformMatrix4fv(u.uSh,false,this.shVP);gl.uniform1f(u.uExt,m.ext);gl.uniform4fv(u.uA,m.A);gl.uniform4fv(u.uB,m.B);gl.uniform1iv(u.uLay,m.lay);gl.uniform4fv(u.uRect,m.rect);gl.uniform1f(u.uT,this.T);gl.uniform1f(u.uMir,mir?1:0);gl.uniform1f(u.uPulse,this.pulse);gl.uniform3fv(u.uAccent,m.def.accent);gl.uniform1f(u.uLmK,m.def.lm);gl.uniform4fv(u.uTa,this.tA);gl.uniform4fv(u.uTi,this.ti);gl.uniform4fv(u.uTb,this.tB);gl.uniform3fv(u.uTl,this.tL);gl.uniform2f(u.uRes,this.w,this.h);this.lights(u,m.def,eye);
     [[u.uLM,m.lm,gl.TEXTURE_2D],[u.uShd,this.shT,gl.TEXTURE_2D],[u.uRef,mir||!m.def.mirror?this.bl[3].t:this.mir.t,gl.TEXTURE_2D],[u.uTex,m.tex,gl.TEXTURE_2D_ARRAY]].forEach(([l,t,k],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(k,t);gl.uniform1i(l,i)});gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}
-  drawDyn(list,vp,eye,D){const gl=this.gl,{p,u}=this.pD;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);this.lights(u,D,eye);gl.uniform1f(u.uT,this.T);
-    for(const o of list){gl.uniformMatrix4fv(u.uM,false,o.M);gl.uniform1f(u.uExt,o.mesh.ext);gl.uniform4fv(u.uA,o.A);gl.uniform4fv(u.uB,o.B);gl.uniform1i(u.uBall,o.ball||0);gl.uniform1f(u.uFade,o.fade??1);gl.uniform3fv(u.uBc,o.mark||[.1,.2,.5]);gl.bindVertexArray(o.mesh.vao);gl.drawElements(gl.TRIANGLES,o.mesh.n,gl.UNSIGNED_INT,0)}}
+  drawDyn(list,vp,eye,D){const gl=this.gl;let q=null,u=null;const L=list.map(o=>{let k=o.mu;if(!k){k=[];if(o.ball>=7)k.push(o.ball);else if(!o.ball)for(let i=1;i<40;i+=4){const t=Math.round(o.B[i]);if(t>=34&&t<60&&!k.includes(t))k.push(t)}k.sort((a,b)=>a-b)}return[this.wahl('D',k),o]});
+    for(const[pr,o]of L){if(pr!=q){q=pr;u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,vp);this.lights(u,D,eye);gl.uniform1f(u.uT,this.T)}gl.uniformMatrix4fv(u.uM,false,o.M);gl.uniform1f(u.uExt,o.mesh.ext);gl.uniform4fv(u.uA,o.A);gl.uniform4fv(u.uB,o.B);gl.uniform1i(u.uBall,o.ball||0);gl.uniform1f(u.uFade,o.fade??1);gl.uniform3fv(u.uBc,o.mark||[.1,.2,.5]);gl.bindVertexArray(o.mesh.vao);gl.drawElements(gl.TRIANGLES,o.mesh.n,gl.UNSIGNED_INT,0)}}
   // sc: {map,eye,at,fov,ox,dyn:[...],fx:Array,tri:Array}
   render(sc){
     this.size();const gl=this.gl,m=this.maps[sc.map];if(!m)return;const D=m.def,asp=this.w/this.h;
@@ -315,7 +332,7 @@ class Renderer{
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);gl.viewport(0,0,this.w,this.h);gl.clearColor(.01,.01,.012,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     this.drawStatic(m,vp,sc.eye,false);this.drawDyn(sc.dyn.filter(o=>o.fade==null),vp,sc.eye,D);
     gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);{const f=sc.dyn.filter(o=>o.fade!=null);if(f.length)this.drawDyn(f,vp,sc.eye,D)}
-    {const{p,u}=this.pN;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);const k=this.hit;gl.uniform4f(u.uHit,k[0],k[1],k[2]*Math.cos(k[3]*26)*Math.exp(-k[3]*5),0);const dl=this.dell;gl.uniform3f(u.uDell,dl[0],dl[1],dl[2]);gl.uniform3fv(u.uSky,D.sky);gl.uniform1f(u.uK,D.netK||1);gl.uniform1f(u.uT,this.T);gl.uniform4fv(u.uNc,this.netC);gl.uniform4fv(u.uNt,this.netT);gl.bindVertexArray(this.net.vao);gl.drawElements(gl.TRIANGLES,this.net.n,gl.UNSIGNED_SHORT,0)}
+    {const k0=Math.round(this.netT[3]),{p,u}=this.wahl('N',k0>=5?[k0]:[]);gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);const k=this.hit;gl.uniform4f(u.uHit,k[0],k[1],k[2]*Math.cos(k[3]*26)*Math.exp(-k[3]*5),0);const dl=this.dell;gl.uniform3f(u.uDell,dl[0],dl[1],dl[2]);gl.uniform3fv(u.uSky,D.sky);gl.uniform1f(u.uK,D.netK||1);gl.uniform1f(u.uT,this.T);gl.uniform4fv(u.uNc,this.netC);gl.uniform4fv(u.uNt,this.netT);gl.bindVertexArray(this.net.vao);gl.drawElements(gl.TRIANGLES,this.net.n,gl.UNSIGNED_SHORT,0)}
     // Effekte
     gl.depthMask(false);const{p,u}=this.pF;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform1f(u.uH,this.h/Math.tan(sc.fov/2)*.5);gl.bindVertexArray(this.fxV);gl.bindBuffer(gl.ARRAY_BUFFER,this.fxB);
     for(const[a,tri,add]of[[sc.triA,1,1],[sc.pt,0,0],[sc.ptA,0,1]]){if(!a||!a.length)continue;const n=Math.min(this.fxMax*9,a.length);for(let i=0;i<n;i++)this.fx[i]=a[i];gl.bufferSubData(gl.ARRAY_BUFFER,0,this.fx,0,n);gl.uniform1i(u.uTri,tri);gl.blendFuncSeparate(gl.SRC_ALPHA,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);gl.drawArrays(tri?gl.TRIANGLES:gl.POINTS,0,n/9)}
