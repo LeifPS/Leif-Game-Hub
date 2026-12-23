@@ -112,8 +112,8 @@ void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);vec3 al;float r,m,em;vec3 
  vec3 rd=reflect(-v,n);float fr=pow(1.-max(dot(n,v),0.),5.);c+=mix(uGnd,uSky,smoothstep(-.25,.5,rd.y))*(f0+(1.-r)*fr)*(m>.5?1.6:.6);
  o=vec4(c+ec,uFade);}`;
 const VS_NET=`#version 300 es
-layout(location=0)in vec2 a;uniform mat4 uVP;uniform vec4 uHit;out vec2 u;out vec3 p;
-void main(){u=a;p=vec3((a.x-.5)*1.83,.762+a.y*.1525,0);float d=distance(p.xy,uHit.xy);p.z+=uHit.z*exp(-d*d*28.)*sin(3.14*min(1.,.25+a.y))*(1.-pow(abs(a.x*2.-1.),6.));gl_Position=uVP*vec4(p,1);}`;
+layout(location=0)in vec2 a;uniform mat4 uVP;uniform vec4 uHit;uniform vec3 uDell;out vec2 u;out vec3 p;
+void main(){u=a;p=vec3((a.x-.5)*1.83,.762+a.y*.1525,0);float d=distance(p.xy,uHit.xy);p.z+=uHit.z*exp(-d*d*28.)*sin(3.14*min(1.,.25+a.y))*(1.-pow(abs(a.x*2.-1.),6.));float e=p.x-uDell.x,g=exp(-e*e*240.);p.y-=uDell.y*g*a.y*a.y;p.z+=uDell.z*g*a.y;gl_Position=uVP*vec4(p,1);}`;
 const FS_NET=`#version 300 es
 precision highp float;in vec2 u;in vec3 p;out vec4 o;uniform vec3 uSky;uniform float uK,uT;uniform vec4 uNc,uNt;
 void main(){vec2 g=vec2(u.x*1.83,u.y*.1525)/.0125;vec2 f=abs(fract(g)-.5),w=fwidth(g);vec2 l=smoothstep(.5-.07-w,.5-.07+w*.3,f);float a=max(l.x,l.y);float far=clamp(max(w.x,w.y)*1.4,0.,1.);a=mix(a,.34,far);
@@ -160,7 +160,7 @@ class Renderer{
     this.pS=P(VS_STATIC,FS_STATIC);this.pD=P(VS_DYN,FS_DYN);this.pN=P(VS_NET,FS_NET);this.pZ=P(VS_SHD,'#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(1);}');this.pF=P(VS_FX,FS_FX);this.pB=P(VS_Q,FS_DOWN);this.pO=P(VS_Q,FS_OUT);
     this.maps={};this.scale=1;this.vaoQ=gl.createVertexArray();
     // Netz
-    const nv=[];for(let y=0;y<5;y++)for(let x=0;x<=40;x++)nv.push(x/40,y/4);const ni=[];for(let y=0;y<4;y++)for(let x=0;x<40;x++){const a=y*41+x;ni.push(a,a+1,a+41,a+1,a+42,a+41)}
+    const nv=[];for(let y=0;y<5;y++)for(let x=0;x<=160;x++)nv.push(x/160,y/4);const ni=[];for(let y=0;y<4;y++)for(let x=0;x<160;x++){const a=y*161+x;ni.push(a,a+1,a+161,a+1,a+162,a+161)}
     this.net={vao:gl.createVertexArray(),n:ni.length};gl.bindVertexArray(this.net.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(nv),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ni),gl.STATIC_DRAW);
     // Ball
     {const N=28,H=18,pv=new DataView(new ArrayBuffer((N+1)*(H+1)*16)),ix=[];let k=0;for(let j=0;j<=H;j++)for(let i=0;i<=N;i++){const a=i/N*6.28319,b=j/H*Math.PI,d=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];d.forEach((x,c)=>{pv.setInt16(k+c*2,Math.round(x*32767),true);pv.setInt8(k+6+c,Math.round(x*127))});k+=16;if(i<N&&j<H){const s=j*(N+1)+i;ix.push(s,s+1,s+N+1,s+1,s+N+2,s+N+1)}}this.ball=this.mesh(new Uint8Array(pv.buffer),new Uint32Array(ix),.02)}
@@ -170,7 +170,8 @@ class Renderer{
     this.shT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.shT);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,1024,1024);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
     this.shF=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.shF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
     this.shVP=mat4.mul(mat4.ortho(-2.3,2.3,-3.4,3.4,.1,7),mat4.look([.35,5.2,.25],[0,.4,0],[0,0,-1]));
-    this.hit=[0,0,0,0];this.T=0;this.pulse=0;this.tA=[0,0,0,-1];this.tB=[0,0,0,0];this.tL=[.8,.8,.8];this.netC=[.012,.02,.03,0];this.netT=[.86,.86,.86,0];
+    this.hit=[0,0,0,0];this.dell=[0,0,0]; // Delle, wo der Ball gerade auf der Netzkante liegt: x, Tiefe, Schub in z
+    this.T=0;this.pulse=0;this.tA=[0,0,0,-1];this.tB=[0,0,0,0];this.tL=[.8,.8,.8];this.netC=[.012,.02,.03,0];this.netT=[.86,.86,.86,0];
   }
   mesh(vb,ib,ext){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer(),e=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,vb,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.SHORT,true,16,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,16,6);gl.enableVertexAttribArray(2);gl.vertexAttribIPointer(2,1,gl.UNSIGNED_BYTE,16,9);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.UNSIGNED_SHORT,true,16,10);
@@ -214,7 +215,7 @@ class Renderer{
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);gl.viewport(0,0,this.w,this.h);gl.clearColor(.01,.01,.012,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     this.drawStatic(m,vp,sc.eye,false);this.drawDyn(sc.dyn,vp,sc.eye,D);
     gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
-    {const{p,u}=this.pN;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);const k=this.hit;gl.uniform4f(u.uHit,k[0],k[1],k[2]*Math.cos(k[3]*26)*Math.exp(-k[3]*5),0);gl.uniform3fv(u.uSky,D.sky);gl.uniform1f(u.uK,D.netK||1);gl.uniform1f(u.uT,this.T);gl.uniform4fv(u.uNc,this.netC);gl.uniform4fv(u.uNt,this.netT);gl.bindVertexArray(this.net.vao);gl.drawElements(gl.TRIANGLES,this.net.n,gl.UNSIGNED_SHORT,0)}
+    {const{p,u}=this.pN;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);const k=this.hit;gl.uniform4f(u.uHit,k[0],k[1],k[2]*Math.cos(k[3]*26)*Math.exp(-k[3]*5),0);const dl=this.dell;gl.uniform3f(u.uDell,dl[0],dl[1],dl[2]);gl.uniform3fv(u.uSky,D.sky);gl.uniform1f(u.uK,D.netK||1);gl.uniform1f(u.uT,this.T);gl.uniform4fv(u.uNc,this.netC);gl.uniform4fv(u.uNt,this.netT);gl.bindVertexArray(this.net.vao);gl.drawElements(gl.TRIANGLES,this.net.n,gl.UNSIGNED_SHORT,0)}
     // Effekte
     gl.depthMask(false);const{p,u}=this.pF;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform1f(u.uH,this.h/Math.tan(sc.fov/2)*.5);gl.bindVertexArray(this.fxV);gl.bindBuffer(gl.ARRAY_BUFFER,this.fxB);
     for(const[a,tri,add]of[[sc.triA,1,1],[sc.pt,0,0],[sc.ptA,0,1]]){if(!a||!a.length)continue;const n=Math.min(this.fxMax*9,a.length);for(let i=0;i<n;i++)this.fx[i]=a[i];gl.bufferSubData(gl.ARRAY_BUFFER,0,this.fx,0,n);gl.uniform1i(u.uTri,tri);gl.blendFuncSeparate(gl.SRC_ALPHA,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);gl.drawArrays(tri?gl.TRIANGLES:gl.POINTS,0,n/9)}

@@ -221,6 +221,9 @@ const hideM=new Set;function showDyn(dyn){hideM.clear();if(!show)return;const t=
 function showTri(tri){if(show?.id!='w_loch'||show.t>3.4)return;const k=sm(show.t/.9)*(1-sm((show.t-3.1)/.3));for(let i=0;i<5;i++)ring(tri,{p:[0,1.35+Math.sin(show.t*3+i)*.01,-.3],t:.5,l:1,r:(.30+i*.09)*k,c:[[7,4,1.6],[5,2,.6],[4,1.3,.4],[2,.6,.2],[1,.3,.1]][i],a:1.6})}
 
 // ---- Zeitlupe bei knappen Punkten: Kante, Seite, hauchdünn im Aus, Netzroller ----
+// Liegt der Ball auf der Netzkante, gibt sie unter ihm leicht nach. ri = Flugrichtung in z
+function netzDelle(p,ri){const k=Math.abs(p[0])<NETX?sm((1.7-Math.abs(p[2])/R)/1.5):0;return[p[0],.0065*k,.006*ri*k]}
+const aufNetz=(p,d)=>{const z=p[2]-d[2];return Math.abs(z)<R?Math.max(p[1],TY+NETH-d[1]+Math.sqrt(R*R-z*z)):p[1]};
 let WH=null,whN=9;const whText=r=>{const m=r.mm+' mm';return r.art=='kante'?['Kante',m+' drauf',1]:r.art=='seite'?['Aus','nur die Seite getroffen',0]:r.art=='aus'?['Aus','um '+m,0]:r.art=='roller'?['Netzroller','geht rüber',1]:['Netz','bleibt hängen',0]};
 // Ablauf: warte (Punkt steht) -> vor (abblenden) -> lauf (Zeitlupe) -> nach (wieder aufblenden)
 const ZT=[0,2.0,3.5,4.5,6.1],ZEND=6.1,blende=x=>$('#zf').style.opacity=x;
@@ -234,7 +237,7 @@ function whBau(){const r=knapp(M.spur,WH.why,WH.wichtig);if(!r||!M.net&&!WH.wich
 function whLauf(){WH={...WH.neu,ph:'lauf',m:WH.m,l:M.spur.l,u:0,i:0,p:WH.neu.r.p.slice(),ton:0};M.spur.l=[];
   $('#msg').classList.remove('on');hint('');$('#shot').style.opacity=0;const[a,b,g]=whText(WH.r),w=$('#wh');w.textContent='';w.append(el('b',a),el('span',b),el('small',touch?'Tippen zum Überspringen':'Klicken zum Überspringen'));w.className=g?'gut':'';document.body.classList.add('zl');snd.spiel('schwung',.2,{k:.55,nass:2});snd.spiel('wind',.16,{k:.6,t:.1})}
 // sofort weg (Menü, Matchende, nächster Punkt)
-function whWeg(){const war=WH;WH=null;blende(0);document.body.classList.remove('zl');$('#wh').className='';if(war?.l){trail.length=0;if(M&&!M.net&&M.phase=='dead')M.t0=Math.min(M.t0,M.time-1.1)}}
+function whWeg(){const war=WH;WH=null;R3.dell=[0,0,0];blende(0);document.body.classList.remove('zl');$('#wh').className='';if(war?.l){trail.length=0;if(M&&!M.net&&M.phase=='dead')M.t0=Math.min(M.t0,M.time-1.1)}}
 function whEnde(){if(!WH)return;const l=WH.l;whWeg();if(l){blende(1);WH={ph:'nach',z:.45,m:M}}}
 // true = das Spiel steht (nur ohne Netz)
 function whTick(dt){if(!WH)return false;const w=WH;if(w.m!=M||mode!='game'){whWeg();return false}
@@ -242,14 +245,14 @@ function whTick(dt){if(!WH)return false;const w=WH;if(w.m!=M||mode!='game'){whWe
   w.u+=dt;const u=Math.min(w.u,ZEND);let k=0;while(k<3&&u>ZT[k+1])k++;
   const h=ZT[k+1]-ZT[k],s=(u-ZT[k])/h,s2=s*s,s3=s2*s,g=(2*s3-3*s2+1)*w.g[k]+(s3-2*s2+s)*h*w.dg[k]+(3*s2-2*s3)*w.g[k+1]+(s3-s2)*h*w.dg[k+1],t=w.r.t+g,l=w.l;
   let i=Math.min(w.i,l.length-2);while(i<l.length-2&&l[i+1][0]<t)i++;w.i=i;const a=l[i],b=l[i+1],f=clamp((t-a[0])/Math.max(1e-6,b[0]-a[0]),0,1);
-  w.p=[1,2,3].map(k=>lerp(a[k],b[k],f));const v=Math.abs(g-(w.gg??g));w.gg=g;spinBall([a[4],a[5],a[6]],Math.min(.01,v));
+  w.p=[1,2,3].map(k=>lerp(a[k],b[k],f));if(w.r.art=='roller'){const ri=Math.sign(b[3]-a[3])||1;R3.dell=netzDelle(w.p,ri);w.p[1]=aufNetz(w.p,R3.dell);const n=Math.max(0,g);R3.hit=[w.r.q[0],w.r.q[1]-.03,ri*.022*Math.min(1,n/.02),n]}const v=Math.abs(g-(w.gg??g));w.gg=g;spinBall([a[4],a[5],a[6]],Math.min(.01,v));
   if(u>=ZT[2]&&!w.ton){w.ton=1;$('#wh').classList.add('da');if(w.r.art=='kante'||w.r.art=='seite')snd.spiel('tisch',.6,{k:.42,hell:2600,nass:2});else if(w.netz)snd.spiel('netz',.5,{k:.5,hell:2600,nass:2})}
   blende(u<.45?1-u/.45:clamp((u-ZEND+.35)/.35,0,1));if(w.u>=ZEND)whEnde();return !M.net&&!!WH?.l}
 // Kamera: erst mit Abstand auf Tisch und anfliegenden Ball, dann in einem Zug ganz nah an die Stelle
 function whKamera(){const w=WH,q=w.r.q,k=sm((w.u-1.25)/2.1),pt=innerWidth<innerHeight*.9,ab=Math.exp(lerp(Math.log(len(w.weit)*(pt?1.25:1)),Math.log(len(w.nah)),k)),d=norm([0,1,2].map(i=>lerp(w.weit[i]/len(w.weit),w.nah[i]/len(w.nah),k))),dr=(w.u-ZT[2])*.012*w.zu;
   const eye=[0,1,2].map(i=>q[i]+d[i]*ab);eye[w.seite?2:0]-=dr;return{eye,at:[0,1,2].map(i=>lerp(lerp(q[i],w.p[i],.6),q[i]+(i==1?(w.netz?.004:.008):0),k)),fov:lerp(pt?.95:.72,pt?.62:.40,k),ox:0,oy:pt?.05:.04}}
 // Marken: getroffene Stelle leuchtet, im Aus zeigt ein Strich den Abstand
-function whBild(tri){const w=WH,r=w.r,c=whText(r)[2]?[.3,3,1]:[4,.7,.4],i0=Math.max(0,w.i-90),sp=w.l.slice(i0,w.i+1).filter((_,i)=>i%2==0).map(a=>a.slice(1,4));sp.push(w.p);strip(tri,sp,lerp(.010,.0035,sm((w.u-1.25)/2.1)),[1.5,1.4,1.2]);
+function whBild(tri){const w=WH,r=w.r,c=whText(r)[2]?[.3,3,1]:[4,.7,.4],i0=Math.max(0,w.i-90),sp=w.l.slice(i0,w.i+1).filter((_,i)=>i%2==0).map(a=>{const p=a.slice(1,4);if(r.art=='roller')p[1]=aufNetz(p,netzDelle(p,Math.sign(r.p[2]-w.l[0][3])||1));return p});sp.push(w.p);strip(tri,sp,lerp(.010,.0035,sm((w.u-1.25)/2.1)),[1.5,1.4,1.2]);
   if(w.u<ZT[2]||w.netz)return;const f=sm((w.u-ZT[2])*3),q=r.q,o=[q[0],q[1]+.0015,q[2]];
   const linie=(a,b,h)=>{const n=norm(cross(sub(b,a),sub(cam.eye,b))),p=(x,k)=>{const v=addS(x,n,k*h);tri.push(v[0],v[1],v[2],...c,f,0,0)};p(a,-1);p(a,1);p(b,-1);p(b,-1);p(a,1);p(b,1)};
   if(r.art=='kante'){for(const g of[.010,.018])ring(tri,{p:o,t:.3,l:1,r:g*(1.7-.7*f)*1.9,c,a:1.5*f})}
@@ -554,6 +557,7 @@ function tick(dt){MUS.takt();
     if(M.doubles)turn();if(T-lastHit>2.5)$('#shot').style.opacity=0}
   if(!paused)showTick(dt);boxTick(dt);
   for(const a of[pts,rings,bolts])for(let i=a.length-1;i>=0;i--){const q=a[i];if(q.d>0){q.d-=dt;continue}q.t+=dt;if(q.t>q.l){a.splice(i,1);continue}if(q.w){const h=q.w[1],r=.08+h*.55,t=q.w[0]+q.t*(9-h*4);q.p=[q.o[0]+Math.cos(t)*r,TY+h*1.5*Math.min(1,q.t*2),q.o[2]+Math.sin(t)*r];continue}if(q.hole){const f=q.t/q.l,t=q.hole[0]+f*f*9,r=q.hole[1]*(1-f);q.p=[Math.cos(t)*r,1.35+q.hole[2]*(1-f),-.3+Math.sin(t)*r];continue}if(q.v){const k=Math.exp(-q.dr*dt);q.v[0]*=k;q.v[1]=q.v[1]*k-q.g*dt;q.v[2]*=k;q.p=addS(q.p,q.v,dt);if(q.p[1]<TY+.01&&q.v[1]<0&&onTable(q.p)&&q.p[1]>TY-.06){q.p[1]=TY+.01;q.v[1]*=-.35;q.v[0]*=.6;q.v[2]*=.6}}}
+  if(!WH?.l&&M?.b){const p=M.b.p,v=M.b.v[2];R3.dell=Math.abs(p[2])<.04&&p[1]>TY+NETH&&p[1]<TY+NETH+R*1.25&&M.spur.m.some(m=>m.k=='net'&&m.s==1)?netzDelle(p,Math.sign(v)||1):[0,0,0]}
   // Kamera
   const pt=innerWidth<innerHeight*.9;let e,a;
   if(mode=='game'||mode=='end'){const sx=clamp(me.pos[0],-1.6,1.6)*.24;cam.fov=pt?1.06:.76;e=[lerp(cam.eye[0],sx,1-Math.exp(-dt*3.5)),pt?1.82:1.62,pt?4.15:3.78];a=[e[0]*.45,pt?.62:.74,-.55];if(mode=='end'){const t=T-endT,k=sm(t/1.4),q=calm?0:t*.16,o=[Math.sin(q)*3.6,1.9,Math.cos(q)*3.6];e=e.map((v,i)=>lerp(v,o[i],k));a=[lerp(a[0],0,k),lerp(a[1],1.05,k),lerp(a[2],-.3,k)]}if(shake>0){e[0]+=Math.sin(T*70)*.006*shake;e[1]+=Math.cos(T*83)*.006*shake}cam.ox=0;cam.oy=0}

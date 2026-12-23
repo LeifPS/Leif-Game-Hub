@@ -39,6 +39,8 @@ function amRand(b,a,ev){
     for(let k=0;k<3;k++)b.p[k]=q[k]+m[k]*R;const w=rand(c),oben=c[1]>=TY,sp=impact(b,m,[0,0,0],w>0?.78:.925-.012*Math.min(8,-dot(v,m)),.25,0),s=c[2]>0?1:-1;
     if(oben){if(w>0)ev&&ev('kante',s,sp,w);ev&&ev('table',s,sp)}else ev&&ev('seite',s,sp,w);return}
 }
+// Kleinste Höhe des Ballmittelpunkts, bei der er die Netzkante gerade berührt
+const ueberNetz=p=>Math.abs(p[2])<R?Math.max(p[1],TY+NETH+Math.sqrt(R*R-p[2]*p[2])):p[1];
 // Ein Zeitschritt. Ereignisse: table (Seite ±1), kante (vor table), seite, net, floor, wall
 function step(b,dt,room,ev){
   const a=b.p.slice(),y0=a[1],z0=a[2];fly(b,dt);const p=b.p,v=b.v;
@@ -49,10 +51,12 @@ function step(b,dt,room,ev){
     const top=TY+NETH,d=p[1]-top;
     if(d<R){ const s=Math.sign(z0)||-Math.sign(v[2]);
       if(d>-R*.75){ // Netzkante: Ball wird gebremst und springt hoch
-        const f=(R-d)/(1.75*R);v[2]*=1-.75*f;v[1]=Math.max(v[1]*.4,.35)+Math.abs(v[2])*.09*f;v[0]*=1-.3*f;b.w=b.w.map(a=>a*.5);p[1]=Math.max(p[1],top+R*.4);ev&&ev('net',1,Math.abs(v[2]),d);
+        const f=(R-d)/(1.75*R);v[2]*=1-.75*f;v[1]=Math.max(v[1]*.4,.35)+Math.abs(v[2])*.09*f;v[0]*=1-.3*f;b.w=b.w.map(a=>a*.5);p[1]=ueberNetz(p);ev&&ev('net',1,Math.abs(v[2]),d);
       }else{p[2]=s*(R+.002);v[2]=-v[2]*.08;v[0]*=.35;v[1]*=.4;b.w=b.w.map(a=>a*.2);ev&&ev('net',0,1,d)}
     }
   }
+  // Nach dem Netzroller rollt der Ball über die Kante ab, statt hindurchzusinken
+  else if(Math.abs(p[2])<R&&p[2]*v[2]>0&&Math.abs(p[0])<NETX+R&&p[1]>TY+NETH-R*.3){const y=ueberNetz(p);if(y>p[1]){p[1]=y;if(v[1]<0)v[1]=0}}
   if(p[1]<R&&v[1]<0){p[1]=R;const s=impact(b,[0,1,0],[0,0,0],.72,.4,0);ev&&ev('floor',0,s)}
   if(room){
     if(Math.abs(p[0])>room.x-R){const s=Math.sign(p[0]);p[0]=s*(room.x-R);impact(b,[-s,0,0],[0,0,0],.6,.3,0);ev&&ev('wall',0,1)}
@@ -342,4 +346,4 @@ class Match{
     this.strike(p,nrm(r.p+this.gauss()*err,r.y+this.gauss()*err*1.2,d),q.u,Math.min(.8,Math.abs(this.gauss())*(1-L)*.6));
   }
 }
-if(typeof module!='undefined')module.exports={Spur,knapp,rand,NH,NTS,clamp,norm3:a=>{const l=len(a);return a.map(x=>x/l)},setERR,Match,wrist,racketHit,nrm,land,path,step,fly,impact,cl,STROKE,R,TY,TZ,TX,len};
+if(typeof module!='undefined')module.exports={ueberNetz,NETH,Spur,knapp,rand,NH,NTS,clamp,norm3:a=>{const l=len(a);return a.map(x=>x/l)},setERR,Match,wrist,racketHit,nrm,land,path,step,fly,impact,cl,STROKE,R,TY,TZ,TX,len};
