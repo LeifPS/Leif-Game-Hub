@@ -1065,6 +1065,41 @@
       "icon": "screens/christmasclicker-icon.webp",
       "wallpaper": "screens/christmasclicker-wallpaper.webp",
       "schrift": {"familie": "fredoka", "versalien": true, "abstand": 0.01, "fuell": "#ffffff", "rand": "#7a1420", "randbreite": 0.2}
+    },
+    {
+      "id": "heisserasphalt",
+      "name": "Heißer Asphalt",
+      "text": "Offene 3D-Welt mit Autos, Rennen, Bahn, Booten und Polizeiverfolgung. Allein oder online mit bis zu acht Leuten.",
+      "beschreibung": "Schnapp dir ein Auto und fahr los: durch die Großstadt Asterburg, über Autobahnen und Landstraßen, in die Berge im Nordland, die Savanne im Südland und die Wüste im Fernwest. Fahr Rennen und Rallyes, liefere Pakete aus, steuere Busse, Boote und Hubschrauber oder steig am Hauptbahnhof Marienthal in einen der drei Regionalexpresse. Unterwegs gibt es Freizeitpark, Safari und Seilbahn, und wer ein fremdes Auto nimmt, hat bald die Polizei hinter sich. Beulen bleiben sichtbar, bis du in die Werkstatt fährst. Das Spiel startet immer im Kindermodus: keine Waffen, keine Gewalt, die Polizei verfolgt und verhaftet nur. Das volle Spiel öffnet sich nur mit einem Code von Leif. Läuft am PC und auf dem iPad mit Touch-Steuerung.",
+      "url": "https://heisserasphalt.leifps.workers.dev",
+      "repo": "LeifPS/heisserasphalt",
+      "phase": "alpha",
+      "farbe": "#d8432a",
+      "kategorien": [
+        "Action",
+        "Erkunden",
+        "Online"
+      ],
+      "icon": "screens/heisserasphalt-icon.webp",
+      "wallpaper": "screens/heisserasphalt-wallpaper.webp",
+      "screenshots": [
+        "screens/shots/heisserasphalt/1.webp",
+        "screens/shots/heisserasphalt/2.webp",
+        "screens/shots/heisserasphalt/3.webp",
+        "screens/shots/heisserasphalt/4.webp",
+        "screens/shots/heisserasphalt/5.webp",
+        "screens/shots/heisserasphalt/6.webp",
+        "screens/shots/heisserasphalt/7.webp",
+        "screens/shots/heisserasphalt/8.webp"
+      ],
+      "schrift": {
+        "familie": "bungee",
+        "versalien": true,
+        "abstand": 0,
+        "fuell": "#fff1d6",
+        "rand": "#0a1f24",
+        "randbreite": 0.13
+      }
     }
   ]
 }
