@@ -51,7 +51,7 @@ function step(b,dt,room,ev){
   if(z0*p[2]<=0&&z0!==p[2]&&Math.abs(p[0])<NETX+R&&p[1]>TY-.1){
     const top=TY+NETH,d=p[1]-top;
     if(d<R){ const s=Math.sign(z0)||-Math.sign(v[2]);
-      if(d>-R*.75){ // Netzkante: Ball wird gebremst und springt hoch
+      if(d>-R*.2){ // Netzkante: nur wenn die Ballmitte praktisch über der Kante ist, sonst hält das Netz ihn
         const f=(R-d)/(1.75*R);v[2]*=1-.75*f;v[1]=Math.max(v[1]*.4,.35)+Math.abs(v[2])*.09*f;v[0]*=1-.3*f;b.w=b.w.map(a=>a*.5);p[1]=ueberNetz(p);ev&&ev('net',1,Math.abs(v[2]),d);
       }else{p[2]=s*(R+.002);v[2]=-v[2]*.08;v[0]*=.35;v[1]*=.4;b.w=b.w.map(a=>a*.2);ev&&ev('net',0,1,d)}
     }
