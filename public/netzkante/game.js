@@ -117,7 +117,7 @@ let ac,master,hallN,hallG,klangB,klangT0=0,klangRoh=null;const snd={
  box:{fall(){snd.spiel('landen',.75);snd.spiel('ruettel',.2,{t:.05})},ruck(i){snd.spiel('ruettel',.16+.045*i,{k:.92+i*.02,pan:i%2?.2:-.2})},
   auf(r){snd.spiel('riegel',.5);snd.spiel('deckel',.55,{t:.05});snd.spiel('ding',.24+.05*r,{i:[0,0,1,2,2][r],t:.2,k:[.88,1,1,1,.94][r]});if(r>1)snd.spiel('knister',.1+.06*r,{t:.15});if(r>2){snd.spiel('ding',.28,{i:1,t:.42,k:1.19});snd.spiel('applaus',.4+.12*(r-3),{t:.3,i:0});snd.spiel('feuer',.35,{t:.12})}if(r>3){snd.spiel('gong',.4,{t:.1});snd.spiel('feuer',.35,{t:.7,pan:.5});snd.spiel('feuer',.35,{t:1.05,pan:-.5})}}}};
 // Menümusik (eigene Komposition, musik.py): läuft nur außerhalb des Matches und macht da weiter, wo sie aufgehört hat
-const MUS={von:.55,lang:83.47825,buf:null,roh:null,q:null,g:null,pos:0,t0:0,ziel:0,
+const MUS={von:.55,lang:76.8,buf:null,roh:null,q:null,g:null,pos:0,t0:0,ziel:0,
  laden(){return this.roh??=fetch('./musik.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((y,n)=>{const p=ac.decodeAudioData(a,y,n);p?.catch?.(n)})).then(b=>{const d=b.getChannelData(0),n=Math.round(b.sampleRate*.2);let m=0,i0=0;for(let i=0;i<n;i++)if(Math.abs(d[i])>m){m=Math.abs(d[i]);i0=i}this.a=i0/b.sampleRate-.00009+this.von;this.buf=b}).catch(()=>{setTimeout(()=>this.roh=null,20000)})},
  takt(){if(!ac||ac.state!='running')return;const laut=P.mus??50,an=laut>0&&P.vol>0&&(mode=='menu'||mode=='end'&&!$('#dlg').hidden);if(an&&!this.buf){this.laden();return}
   const z=an?(laut/100)**1.6*(BX?.4:1):0;if(z==this.ziel)return;const n=ac.currentTime;
