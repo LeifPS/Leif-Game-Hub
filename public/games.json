@@ -1105,11 +1105,11 @@
     {
       "id": "klingentakt",
       "name": "Klingentakt",
-      "text": "Fechte im Takt der Musik: Pariere jeden Stich genau auf den Ton, gegen vier Gegner in einem barocken Papiertheater.",
-      "beschreibung": "Zwei Tasten oder zwei Daumen, eine Klinge und ein Gegner, der immer im Takt zusticht: In Klingentakt parierst du jeden Stich genau auf den Ton. Goldene Doppelschläge sind dein Gegenstoß, Bänder hältst du gedrückt, violette Noten wechseln die Seite, und bei der Sonnenscheibe trommelst du so schnell du kannst. Vier Duelle warten: der Maskierte zu „Babaroque“ von cYsmix, der Gefallene zu „Stalemate“ von KzX, die Morgenritterin zu „Glorious Morning“ von Waterflame und der Alchimist zu „Flamewall“ von Camellia. Jeder Gegner verwandelt sich im Lauf des Songs, und die Kulissen wechseln mit der Musik, vom Garten bis zur Flammenwand. Jedes Duell hat fünf Schwierigkeiten mit Sternen von 1 bis 10, von 2,0 zum Reinkommen bis 8,5 für Könner. Mit Kopfhörern gleicht das Spiel die Verzögerung nach und nach selbst aus. Läuft am PC, Tablet und Handy.",
+      "text": "Fechte im Takt der Musik: Pariere jeden Stich genau auf den Ton, gegen sechs Gegner in einem barocken Papiertheater.",
+      "beschreibung": "Zwei Tasten oder zwei Daumen, eine Klinge und ein Gegner, der immer im Takt zusticht: In Klingentakt parierst du jeden Stich genau auf den Ton. Goldene Doppelschläge sind dein Gegenstoß, Bänder hältst du gedrückt, violette Noten wechseln die Seite, und bei der Sonnenscheibe trommelst du so schnell du kannst. Sechs Duelle warten: der Maskierte zu „Babaroque“ von cYsmix, der Gefallene zu „Stalemate“ von KzX, die Morgenritterin zu „Glorious Morning“ von Waterflame, der Alchimist zu „Flamewall“ von Camellia, die Lichtgestalt zu „At the Speed of Light“ von Dimrain47 und die Strömung zu „Flow“ von Creo. Jeder Gegner verwandelt sich im Lauf des Songs, und die Kulissen wechseln mit der Musik, vom Garten über die Flammenwand bis zum Laternenfest. Jedes Duell hat fünf Schwierigkeiten mit Sternen von 1 bis 10, von 1,8 zum Reinkommen bis 9,0 für Könner. Im Spielplan siehst du alle Gegner und deinen Fortschritt auf einen Blick. Mit Kopfhörern gleicht das Spiel die Verzögerung nach und nach selbst aus. Läuft am PC, Tablet und Handy.",
       "url": "https://lgh.leifps.workers.dev/klingentakt/",
       "phase": "alpha",
-      "version": "0.1",
+      "version": "0.2",
       "aktualisiert": "2026-12-25",
       "release": "2026-12-25T01:00:00+01:00",
       "farbe": "#b3142c",
@@ -1129,6 +1129,8 @@
       },
       "screenshots": [
         "screens/shots/klingentakt/1.webp",
+        "screens/shots/klingentakt/10.webp",
+        "screens/shots/klingentakt/11.webp",
         "screens/shots/klingentakt/2.webp",
         "screens/shots/klingentakt/3.webp",
         "screens/shots/klingentakt/4.webp",
@@ -1136,7 +1138,9 @@
         "screens/shots/klingentakt/6.webp",
         "screens/shots/klingentakt/7.webp",
         "screens/shots/klingentakt/8.webp",
-        "screens/shots/klingentakt/9.webp"
+        "screens/shots/klingentakt/9.webp",
+        "screens/shots/klingentakt/12.webp",
+        "screens/shots/klingentakt/13.webp"
       ]
     }
   ]

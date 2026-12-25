@@ -156,6 +156,7 @@ const Stage = (() => {
   function enemyBlades(t, q, E, col, tr = 1) {
     for (const s of [0, 1]) { const g = E.G[s]; // Schwungspur
       const n = 14; let pv = null; for (let i = 0; i < n; i++) { const tt = t - i * .0075, B = enemyAt(tt, q, E.bn), a = armGeo(s, tt, q, B); if (pv) { const f = (1 - i / n) ** 1.6 * .62 * tr, wd = lerp(.92, .62, 1 - i / n), mid = p => [lerp(p.hp[0], p.tip[0], wd), lerp(p.hp[1], p.tip[1], wd)], m0 = mid(pv), m1 = mid(a), c = add(col[s][0], col[s][1], col[s][2], f), z = add(0, 0, 0, 0); if (Math.hypot(pv.tip[0] - a.tip[0], pv.tip[1] - a.tip[1]) > 2) { buf.set([pv.tip[0], pv.tip[1], a.tip[0], a.tip[1], m1[0], m1[1], m0[0], m0[1]]); GL.quad4(T.white, buf, [.3, .3, .7, .7], c, z); } } pv = a; }
+      const pk = Stage.puppen[en.kind]; if (pk && pk.klinge) { pk.klinge(g, s, E, t, q); continue; } // eigene Waffe statt Klinge und Griff
       px(T[(Stage.puppen[en.kind] || {}).blade] || T.blade, g.hp, g.tip, S * lerp(.02, .024, g.r), S * lerp(.017, .028, g.r), WHITE, WHITE); const hz_ = E.B.z; spr(T[(Stage.puppen[en.kind] || {}).hilt] || T.hilt, g.hd[0], g.hd[1], hz_, .22, .3, { ay: .76, rot: g.an, sh: .3, flip: s ? 1 : -1 }); }
   }
 

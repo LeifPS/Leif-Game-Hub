@@ -264,6 +264,7 @@ Musik-Ratespiel für mehrere Handys unter `https://lieder.leifps.de` (auch `hub.
 Das Rhythmusspiel Klingentakt liegt wie Matchball ohne eigenes Repo in `public/klingentakt/` und läuft über `https://lgh.leifps.workers.dev/klingentakt/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`.
 
 - `game.js`: Ablauf, Steuerung, Wertung und die Liste `DUELLE` (Song, Gegner, Szenen). `chart*.js`: Noten je Duell. `rating.js`: feste Sterne-Formel, `node public/klingentakt/rating.js` zeigt die Sterne aller Maps. `gl.js`, `stage*.js`: Bühne in WebGL. `art.js`, `fencer.js`, `daemon.js`, `ritter.js`, `art4.js`, `faces.js`: alle Zeichnungen, sie entstehen beim Laden. `sound.js`: Song-Uhr und Klingenklänge.
+- Neuere Duelle stecken in je vier Dateien mit eigener Kennung (`chart_`, `art_`, `stage_`, `duell_<id>.js`) plus `song_<id>.mp3` und Porträt `gegner_<id>.webp` für den Spielplan. Neue Duelle immer hinten anhängen, weil Spielstände nach Position gespeichert sind.
 - `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `klingentakt`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
 - Banner, Icon und Screenshots sind aus dem Spiel gerendert.
 
@@ -273,6 +274,8 @@ Musik (steht auch im Spiel hinter dem Notensymbol):
 - „Stalemate“ von KzX, Newgrounds 482872, Nutzung mit Namensnennung erlaubt
 - „Glorious Morning“ von Waterflame, Newgrounds 91476, CC BY-NC-SA 3.0 (nicht kommerziell)
 - „Flamewall“ von Camellia aus „Tera I/O“, vom Künstler für Rhythmusspiele freigegeben, Titel und Name müssen genannt werden
+- „At the Speed of Light“ von Dimrain47, Newgrounds 467339, gekürzt; dass es unter CC BY steht, sagt nur ein Fan-Wiki, beim Künstler selbst ist es nicht bestätigt
+- „Flow (Cut Ver.)“ von Creo, laut http://faq.creo-music.com/ für kostenlose Spiele ohne Werbung und Käufe mit Nennung erlaubt
 
 ## Matchball (liegt direkt im Hub-Repo)
 
