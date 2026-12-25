@@ -93,7 +93,16 @@ export function devModul(h) {
   }
 
   // Meine Spiele (Besitzer oder zugestimmter Mitentwickler) und offene Einladungen an mich
-  async function meine(db, s, jetzt) {
+  // Dazu die Spiele aus games.json, bei denen das Konto als Entwickler steht (nur Statistik, bearbeitet werden sie im Repo)
+  async function hubSpiele(db, s, games, ohne) {
+    const lc = s.name.toLowerCase();
+    const l = [...games.spiele.values()].filter((g) => g.entwickler.includes(lc) && !ohne.has(g.id));
+    if (!l.length) return [];
+    const z = new Map((await db.prepare('SELECT game, COUNT(*) AS n, SUM(seconds) AS s FROM playtime GROUP BY game').all()).results.map((r) => [r.game, r]));
+    return l.map((g) => ({ id: g.id, name: g.name, banner: g.banner, spieler: (z.get(g.id) || {}).n || 0, spielzeit: (z.get(g.id) || {}).s || 0 }))
+      .sort((a, b) => b.spielzeit - a.spielzeit || a.name.localeCompare(b.name, 'de'));
+  }
+  async function meine(db, s, jetzt, games) {
     const gs = (await db.prepare('SELECT g.* FROM dev_games g WHERE g.owner_id = ?1 OR EXISTS (SELECT 1 FROM dev_co c WHERE c.game = g.id AND c.user_id = ?1 AND c.accepted = 1) ORDER BY g.created').bind(s.id).all()).results;
     const einl = (await db.prepare('SELECT g.id, g.title, g.owner_id, c.invited FROM dev_co c JOIN dev_games g ON g.id = c.game WHERE c.user_id = ? AND c.accepted = 0').bind(s.id).all()).results;
     const spiele = [];
@@ -107,7 +116,7 @@ export function devModul(h) {
       });
     }
     const n2 = await namenZu(db, einl.map((e) => e.owner_id));
-    return antwort({ spiele, einladungen: einl.map((e) => ({ spiel: e.id, titel: e.title, von: (n2.get(e.owner_id) || {}).name })), max: MAX_SPIELE });
+    return antwort({ spiele, hub: await hubSpiele(db, s, games, new Set(gs.map((g) => g.id))), einladungen: einl.map((e) => ({ spiel: e.id, titel: e.title, von: (n2.get(e.owner_id) || {}).name })), max: MAX_SPIELE });
   }
 
   /* ---------- Prüfen der Eingaben ---------- */
@@ -118,7 +127,7 @@ export function devModul(h) {
     const text = ohneBreaks(sauber(b.text, 300));
     if ([...text].length < 5 || [...text].length > 160) return { fehler: 'text' };
     const beschr = sauber(b.beschreibung, 4100).replace(/\r/g, '');
-    if (beschr.length > 4000) return { fehler: 'beschreibung' };
+    if (beschr.length < 20 || beschr.length > 4000) return { fehler: 'beschreibung' };
     const tags = [];
     for (const t of Array.isArray(b.tags) ? b.tags : []) {
       const x = ohneBreaks(sauber(t, 40));
@@ -156,8 +165,9 @@ export function devModul(h) {
       if (!t) return { fehler: 'release' };
       release = Math.floor(t / 1000);
     }
-    const version = b.version == null ? null : ohneBreaks(sauber(b.version, 30)) || null;
-    if (version && version.length > 12) return { fehler: 'version' };
+    // Version wie bei den anderen Spielen im Hub: 1 bis 4 Zahlen mit Punkten (Major.Großes.Kleines.Patch), ein "v" davor fällt weg
+    const version = typeof b.version === 'string' ? b.version.trim().replace(/^v\s*/i, '') : '';
+    if (!/^\d{1,4}(\.\d{1,4}){0,3}$/.test(version)) return { fehler: 'version' };
     let farbe = typeof b.farbe === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.farbe) ? b.farbe.toLowerCase() : null;
     const mit = [];
     for (const n of Array.isArray(b.mitentwickler) ? b.mitentwickler : []) {
@@ -166,7 +176,7 @@ export function devModul(h) {
       if (!mit.includes(x)) mit.push(x);
     }
     if (mit.length > MAX_MIT) return { fehler: 'mitentwickler' };
-    return { w: { titel, text, beschr: beschr || null, tags, banner, url, repo, shots, trailer, release, version, farbe, mit } };
+    return { w: { titel, text, beschr, tags, banner, url, repo, shots, trailer, release, version, farbe, mit } };
   }
 
   async function freieId(db, env, request, titel, gamesIds) {
@@ -251,10 +261,12 @@ export function devModul(h) {
 
   /* ---------- Statistik (nur Summen, nie einzelne Konten) ---------- */
   const tagStr = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
-  async function statistik(db, s, id, jetzt) {
-    const g = await db.prepare('SELECT owner_id, created, release FROM dev_games WHERE id = ?').bind(id).first();
-    if (!g) return fehler(404, 'unbekannt');
-    const darf = g.owner_id === s.id || await db.prepare('SELECT 1 AS x FROM dev_co WHERE game = ? AND user_id = ? AND accepted = 1').bind(id, s.id).first();
+  async function statistik(db, s, id, jetzt, games) {
+    let g = await db.prepare('SELECT owner_id, created, release FROM dev_games WHERE id = ?').bind(id).first();
+    const h = g ? null : games.spiele.get(id);   // nicht hier eingereicht, sondern in games.json: es zählen die dort eingetragenen Entwickler
+    if (!g && !h) return fehler(404, 'unbekannt');
+    if (h) g = { owner_id: null, release: 0 };
+    const darf = h ? h.entwickler.includes(s.name.toLowerCase()) : g.owner_id === s.id || await db.prepare('SELECT 1 AS x FROM dev_co WHERE game = ? AND user_id = ? AND accepted = 1').bind(id, s.id).first();
     if (!darf) return fehler(403, 'nicht_beteiligt');
     const tag = Math.floor(jetzt / 86400);
     const p = await db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(seconds), 0) AS s, COALESCE(SUM(seconds >= 900), 0) AS ab15, COALESCE(SUM(seconds < 900), 0) AS u15, COALESCE(SUM(seconds >= 900 AND seconds < 3600), 0) AS b1, COALESCE(SUM(seconds >= 3600 AND seconds < 18000), 0) AS b2, COALESCE(SUM(seconds >= 18000), 0) AS b3, COALESCE(SUM(last >= ?), 0) AS a7, COALESCE(SUM(last >= ?), 0) AS a30 FROM playtime WHERE game = ?')
@@ -328,9 +340,10 @@ export function devModul(h) {
       .bind(spiel, Math.floor(jetzt / 86400), uid, sekunden);
   }
 
-  async function route(request, env, db, s, jetzt, m, pfad, gamesIds, f) {
+  async function route(request, env, db, s, jetzt, m, pfad, games, f) {
+    const gamesIds = games.ids;
     if (pfad === '/api/dev/spiele' && m === 'GET') return await oeffentlich(db, s, jetzt);
-    if (pfad === '/api/dev/meine' && m === 'GET') return await meine(db, s, jetzt);
+    if (pfad === '/api/dev/meine' && m === 'GET') return await meine(db, s, jetzt, games);
     if (pfad === '/api/dev/spiel' && m === 'POST') return await speichern(request, env, db, s, jetzt, null, gamesIds);
     if (pfad === '/api/dev/pruefen' && m === 'POST') return await pruefen(request, db, s, jetzt, f || fetch);
     const x = /^\/api\/dev\/spiel\/([a-z0-9_-]{1,40})(?:\/(einladung|austreten|statistik))?$/.exec(pfad);
@@ -340,7 +353,7 @@ export function devModul(h) {
       if (!u && m === 'DELETE') return await loeschen(db, s, id);
       if (u === 'einladung' && m === 'POST') { const { b } = await lies(request); return await einladung(db, s, id, !!(b && b.an)); }
       if (u === 'austreten' && m === 'POST') return await einladung(db, s, id, false);
-      if (u === 'statistik' && m === 'GET') return await statistik(db, s, id, jetzt);
+      if (u === 'statistik' && m === 'GET') return await statistik(db, s, id, jetzt, games);
     }
     return fehler(404, 'unbekannt');
   }

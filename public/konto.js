@@ -598,6 +598,7 @@
     pw: '<circle cx="8" cy="15" r="3.6"/><path d="M10.6 12.4L19 4M16 7l2.5 2.5"/>',
     sicht: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     stand: '<rect x="3.5" y="4.5" width="17" height="5" rx="1.5"/><path d="M5 9.5V18a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 18V9.5M10 13.5h4"/>',
+    dev: '<path d="M12 15.5V5M8 8.8L12 4.8l4 4M5 14.5v3A2.5 2.5 0 007.5 20h9a2.5 2.5 0 002.5-2.5v-3"/>',
     aus: '<path d="M10 4.5H7A2.5 2.5 0 004.5 7v10A2.5 2.5 0 007 19.5h3M14 8l4 4-4 4M18 12H9.5"/>',
     weg: '<path d="M5 7h14M10 7V5h4v2M7 7l.8 11.2a1.8 1.8 0 001.8 1.6h4.8a1.8 1.8 0 001.8-1.6L17 7M10.5 11v5M13.5 11v5"/>'
   };
@@ -616,7 +617,7 @@
       '<div class="dlg-ueber">Profil</div><div class="dlg-gruppe">' +
       menueZeile('profil', 'Mein Profil') + menueZeile('bild', 'Profilbild ändern') + menueZeile('anz', 'Anzeigename ändern') + menueZeile('sicht', 'Sichtbarkeit', 'Wer Online-Status und Spiele sieht') +
       '</div><div class="dlg-ueber">Konto</div><div class="dlg-gruppe">' +
-      menueZeile('bn', 'Benutzernamen ändern') + menueZeile('pw', 'Passwort ändern') + menueZeile('stand', 'Spielstände', 'Sichern und zurückholen') +
+      menueZeile('bn', 'Benutzernamen ändern') + menueZeile('pw', 'Passwort ändern') + menueZeile('stand', 'Spielstände', 'Sichern und zurückholen') + menueZeile('dev', 'Eigenes Spiel einreichen', 'Öffnet dev.leifps.de') +
       '</div><div class="dlg-gruppe dlg-ende">' +
       menueZeile('aus', 'Abmelden', 'Nur auf diesem Gerät') + menueZeile('weg', 'Konto löschen', '', true) +
       '</div></div><form class="dlg-teil" id="dlg-form" hidden novalidate></form><div class="dlg-teil" id="dlg-stand" hidden></div><div class="dlg-teil" id="dlg-bild" hidden></div><div class="dlg-teil" id="dlg-sicht" hidden></div>',
@@ -632,6 +633,7 @@
         }
         menue.addEventListener('click', function (e) {
           var za = e.target.closest ? e.target.closest('[data-a]') : null, a = za && za.getAttribute('data-a');
+          if (a === 'dev') { window.open('https://dev.leifps.de/', '_blank', 'noopener'); zu(); return; }
           if (a === 'aus') { zu(); abmelden(); }
           if (a === 'profil') { zu(); location.hash = '#profil'; }
           if (a === 'stand') standAnsicht(el, menue);

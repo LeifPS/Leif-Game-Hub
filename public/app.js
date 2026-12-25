@@ -293,7 +293,7 @@
     bibliothek.innerHTML = s;
     if (window.LghKonto) LghKonto.abzeichen();
     var n = spielbar().length;
-    document.getElementById('side-fuss').innerHTML = n + (n === 1 ? ' Spiel' : ' Spiele') + ' spielbar · <a href="kontakt.html">Kontakt</a> · <a href="credits.html">Quellen</a>';
+    document.getElementById('side-fuss').innerHTML = n + (n === 1 ? ' Spiel' : ' Spiele') + ' spielbar · <a href="kontakt.html">Kontakt</a> · <a href="credits.html">Quellen</a><br><a href="https://dev.leifps.de/" target="_blank" rel="noopener">Eigenes Spiel einreichen</a>';
   }
 
   /* ---------- Weiterspielen: die zuletzt gespielten Spiele, gemerkt auf dem Gerät (sofort) und im Konto (Spielzeit-Tabelle, geräteübergreifend) ---------- */
@@ -817,6 +817,8 @@
     for (var i = 0; i < abgehende.length; i++) if (e.source === abgehende[i].fenster) return { id: abgehende[i].id, url: abgehende[i].url, abgang: true, el: abgehende[i].el };
     return null;
   }
+  // Über dev.leifps.de eingereichte Spiele werden vorher nicht geprüft: sie bekommen weder Freundesliste noch Konto-Ausweis
+  function istEingereicht(id) { return spiele.some(function (s) { return s.id === id && s.dev; }); }
   // Die Anbindung ans Konto darf nie das Speichern oder Spielen stören
   function ausKonto(f) { try { if (window.LghKonto) f(window.LghKonto); } catch (x) { } }
   window.addEventListener('message', function (e) {
@@ -842,6 +844,7 @@
     // Spiel fragt nach dem Hub-Konto (z. B. Casino mit Online-Chips): Einmal-Ausweis nur an genau dieses Spiel-Fenster
     if (d.lgh === 'ausweis') {
       if (d.spiel !== q.id || q.abgang) return;
+      if (istEingereicht(q.id)) { try { e.source.postMessage({ lgh: 'ausweis', token: null }, e.origin); } catch (x) { } return; }
       var quelle2 = e.source, herkunft = e.origin;
       var ohne = function () { try { quelle2.postMessage({ lgh: 'ausweis', token: null }, herkunft); } catch (x) { } };
       if (!window.LghKonto || !window.LghKonto.angemeldet()) return ohne();
@@ -851,6 +854,7 @@
     // Spiel fragt nach den Hub-Freunden (Namen, Anzeigename, online) – nur an genau dieses Spiel-Fenster
     if (d.lgh === 'freunde') {
       if (d.spiel !== q.id || q.abgang) return;
+      if (istEingereicht(q.id)) { try { e.source.postMessage({ lgh: 'freunde', liste: null }, e.origin); } catch (x) { } return; }
       var quelle3 = e.source, herkunft3 = e.origin;
       var leer = function () { try { quelle3.postMessage({ lgh: 'freunde', liste: null }, herkunft3); } catch (x) { } };
       if (!window.LghKonto || !window.LghKonto.angemeldet()) return leer();
@@ -2005,6 +2009,7 @@
     var sp = null;
     if (m) { var id = decodeURIComponent(m[1]); sp = spiele.filter(function (s) { return s.id === id && (s.url || s.wartung); })[0] || null; }
     if (m && !sp && neueId(id) !== id) { location.replace('#spiel/' + encodeURIComponent(neueId(id)) + (m[2] || '')); return; }
+    if (m && !sp && !devGeladen) devZiel = location.hash;   // vielleicht ein eingereichtes Spiel: die Liste kommt erst nach der Anmeldung (devLaden öffnet es dann)
     if (m && !sp) { location.replace('#'); return; }
     if (m && m[2] && !sp.url) { location.replace('#spiel/' + encodeURIComponent(sp.id)); return; }   // in Wartung: nur die Detailseite
 
@@ -2159,6 +2164,7 @@
     spiele = spiele.filter(function (sp) { return !sp.dev; });
     liste.forEach(function (sp) {
       sp.dev = true;
+      if (!sp.icon && sp.screenshots && sp.screenshots[0]) sp.bild = sp.screenshots[0];   // ohne Icon: der erste Screenshot auf der Kachel
       if (sp.teaser) {   // noch nicht veröffentlicht: nur Name und Datum, mit Countdown
         var t = Date.parse(sp.release);
         sp.releaseMs = t > jetztMs() ? t : jetztMs() + 5000; sp.cd = true; sp.wartung = true; sp.url = ''; sp.text = 'Erscheint am ' + datumZeitText(sp.release) + '.'; sp.kategorien = [];
@@ -2171,12 +2177,16 @@
     ansichtSpeicher = {}; ansichtKey = null; seiteFertig = false;
     if (body.getAttribute('data-view') !== 'play') route();
   }
+  var devGeladen = false, devZiel = null;   // devZiel: direkter Link auf ein Spiel, das beim Öffnen noch nicht in der Liste stand
   function devLaden() {
     if (!window.LghKonto || !LghKonto.devSpiele) return;
     LghKonto.bereit().then(function () { return LghKonto.devSpiele(); }).then(function (res) {
       if (!res || !res.ok) return;
       if (res.j.jetzt) zeitVersatz = res.j.jetzt * 1000 - Date.now();
+      devGeladen = true;
       devAnwenden(res.j.spiele || []);
+      var ziel = devZiel; devZiel = null;
+      if (ziel && !location.hash.replace('#', '')) location.replace(ziel);
     });
   }
   var BILD_V = '5';

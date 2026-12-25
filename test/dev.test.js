@@ -43,7 +43,7 @@ test('Einreichen, Eingaben prüfen, bearbeiten, löschen', async () => {
   assert.equal((await call(e, 'POST', '/api/dev/spiel', gut(), t)).j.id, 'idle-fisch-2');
   for (const [feld, wert, code] of [['titel', 'x', 'titel'], ['text', 'kurz', 'text'], ['tags', [], 'tags'], ['banner', 'http://a.de/b.png', 'banner'],
     ['website', 'https://hub.leifps.de', 'website_hub'], ['website', 'ftp://x', 'website'], ['screenshots', ['https://a.de/1.png'], 'screenshots'],
-    ['trailer', ['https://a.de/v'], 'trailer'], ['repo', 'kein repo', 'repo'], ['release', 'kein datum', 'release'], ['mitentwickler', ['niemand'], 'mitentwickler_unbekannt']]) {
+    ['version', '', 'version'], ['version', 'beta', 'version'], ['version', '1.2.3.4.5', 'version'], ['beschreibung', '', 'beschreibung'], ['trailer', ['https://a.de/v'], 'trailer'], ['repo', 'kein repo', 'repo'], ['release', 'kein datum', 'release'], ['mitentwickler', ['niemand'], 'mitentwickler_unbekannt']]) {
     const x = await call(e, 'POST', '/api/dev/spiel', gut({ [feld]: wert }), t);
     assert.equal(x.status, 400, feld); assert.equal(x.j.fehler, code, feld);
   }
@@ -144,4 +144,20 @@ test('Anfragen ohne Anmeldung und Begrenzung auf 10 Spiele', async () => {
   const t = await konto(e, 'Anna');
   for (let i = 0; i < 10; i++) assert.equal((await call(e, 'POST', '/api/dev/spiel', gut({ titel: 'Spiel ' + i }), t)).status, 200);
   assert.equal((await call(e, 'POST', '/api/dev/spiel', gut({ titel: 'Elftes' }), t)).j.fehler, 'zu_viele_spiele');
+});
+
+test('Statistik auch für Spiele aus games.json, nur für die eingetragenen Entwickler', async () => {
+  const e = env();
+  e.ASSETS = { fetch: async () => new Response(JSON.stringify({ games: [{ id: 'altspiel', name: 'Altspiel', wallpaper: 'screens/a.webp', entwickler: ['Anna'] }, { id: 'ohne', name: 'Ohne Eintrag' }] })) };
+  const t = await konto(e, 'anna'); const b = await konto(e, 'Ben'); const l = await konto(e, 'Leif');
+  await call(e, 'POST', '/api/praesenz', { spiel: 'altspiel' }, b); uhr += 45000; await call(e, 'POST', '/api/praesenz', { spiel: 'altspiel' }, b);
+  const m = (await call(e, 'GET', '/api/dev/meine', undefined, t)).j;
+  assert.deepEqual(m.hub.map((g) => [g.id, g.banner, g.spieler]), [['altspiel', '/screens/a.webp', 1]]); assert.equal(m.spiele.length, 0);
+  const st = await call(e, 'GET', '/api/dev/spiel/altspiel/statistik', undefined, t);
+  assert.equal(st.status, 200); assert.equal(st.j.spieler, 1); assert.equal(st.j.veroeffentlicht, true);
+  assert.equal((await call(e, 'GET', '/api/dev/spiel/altspiel/statistik', undefined, b)).status, 403);
+  assert.deepEqual((await call(e, 'GET', '/api/dev/meine', undefined, b)).j.hub, []);
+  assert.deepEqual((await call(e, 'GET', '/api/dev/meine', undefined, l)).j.hub.map((g) => g.id), ['ohne']);
+  assert.equal((await call(e, 'GET', '/api/dev/spiel/gibtsnicht/statistik', undefined, t)).status, 404);
+  assert.equal((await call(e, 'PUT', '/api/dev/spiel/altspiel', gut(), t)).status, 404, 'Bearbeiten geht dort nicht');
 });

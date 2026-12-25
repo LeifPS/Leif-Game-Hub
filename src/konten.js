@@ -663,10 +663,10 @@ async function praesenz(request, db, s, jetzt) {
 const entwCache = new WeakMap();
 async function gamesDaten(env, request) {
   const quelle = env && env.ASSETS;
-  if (!quelle) return { set: new Set(), ids: new Set() };
+  if (!quelle) return { set: new Set(), ids: new Set(), spiele: new Map() };
   const z = entwCache.get(quelle);
   if (z && Date.now() - z.t < 300000) return z;
-  const set = new Set(), ids = new Set();
+  const set = new Set(), ids = new Set(), spiele = new Map();   // spiele: Angaben und Entwickler je Spiel (für die Statistik auf dev.leifps.de)
   try {
     const r = await quelle.fetch(new Request(new URL('/games.json', request.url)));
     const j = await r.json();
@@ -674,9 +674,10 @@ async function gamesDaten(env, request) {
       if (typeof g.id === 'string') ids.add(g.id);
       if (Array.isArray(g.entwickler) && g.entwickler.length) g.entwickler.forEach((n) => set.add(String(n).toLowerCase()));
       else set.add('leif');
+      if (typeof g.id === 'string') spiele.set(g.id, { id: g.id, name: String(g.name || g.id), banner: g.wallpaper ? '/' + g.wallpaper : null, entwickler: (Array.isArray(g.entwickler) && g.entwickler.length ? g.entwickler : ['leif']).map((n) => String(n).toLowerCase()) });
     });
-  } catch (e) { return z || { set, ids }; }
-  const neu = { t: Date.now(), set, ids };
+  } catch (e) { return z || { set, ids, spiele }; }
+  const neu = { t: Date.now(), set, ids, spiele };
   entwCache.set(quelle, neu);
   return neu;
 }
@@ -829,7 +830,7 @@ export async function handle(request, env, jetztMs = Date.now()) {
     if (pfad === '/api/favoriten' && m === 'GET') return await favoritenListe(db, s);
     if (pfad === '/api/favoriten' && m === 'POST') return await favoritSetzen(request, db, s, jetzt);
     if (pfad === '/api/ungelesen' && m === 'GET') return await chatUngelesen(db, s, jetzt);
-    if (pfad.startsWith('/api/dev/')) return await V.route(request, env, db, s, jetzt, m, pfad, (await gamesDaten(env, request)).ids, env.FETCH);
+    if (pfad.startsWith('/api/dev/')) return await V.route(request, env, db, s, jetzt, m, pfad, await gamesDaten(env, request), env.FETCH);
     if (pfad === '/api/kosmetik' && m === 'GET') return await A.liste(db, s);
     const dm = /^\/api\/dlc(?:\/([a-z]+))?$/.exec(pfad);
     if (dm) return await D.route(request, db, s, jetzt, m, dm[1] || '');
