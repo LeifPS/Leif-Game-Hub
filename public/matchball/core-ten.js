@@ -129,10 +129,11 @@ function deute({s,dx,dy,hoehe,tief,ein=0,streck=0,auf=0,dbl=false,sx=0,dir=-1,B=
 // ===== Match-Logik =====
 // Teams: 0 = du (z>0, spielt Richtung -1), 1 = Gegner. Spieler: {team,i,bot,level,name,..., k:{x,z,vx,vz} Körper, pos Schlägerkopf}
 // score = Spiele im Satz, pk = Punkte im Spiel (oder im Tie-Break), target = Spiele bis zum Satz
-const HOCH=3.05, REICH=2.05, NAHR=1.05;
+const HOCH=3.15, REICH=2.05, WEIT=2.75, NAHR=1.4; // REICH gilt für Bots, WEIT und NAHR für dich
+const VORLAUF=.30; // so viel zu früh darf ein Schwung sein: er zählt, sobald der Ball da ist
 const PUNKTE=['0','15','30','40'];
 class Match{
-  constructor(o){Object.assign(this,{doubles:false,bestOf:3,target:3,room:{x:9,z0:18,z1:18,belag:BELAG.hart},on(){},assist:1,rnd:Math.random},o);
+  constructor(o){Object.assign(this,{doubles:false,bestOf:1,target:6,room:{x:9,z0:18,z1:18,belag:BELAG.hart},on(){},assist:1,rnd:Math.random},o);
     this.pl=[];const n=this.doubles?2:1;
     for(let t=0;t<2;t++)for(let i=0;i<n;i++){const p={team:t,i,bot:true,level:.5,name:'Bot',hand:1,...(o.players?.[t*n+i]||{}),pos:[0,1.2,0],vel:[0,0,0],plan:null,lean:[0,0]};p.k={x:0,z:(t?-1:1)*4,vx:0,vz:0};this.pl.push(p)}
     this.spur=new Spur;this.score=[0,0];this.pk=[0,0];this.tb=0;this.sets=[0,0];this.setNo=0;this.nr=0;this.zwei=0;this.b={p:[0,1,3],v:V(),w:V()};this.time=0;this.stats={longest:0,fast:0,smash:0,asse:0};this.over=false;this.fx=0;
@@ -213,22 +214,32 @@ class Match{
     if(this.cool||this.phase!='toss'&&this.phase!='rally')return;const h=this.dran,b=this.b,s=h.team?-1:1,toss=this.phase=='toss';
     if(toss){if(b.v[1]>(h.bot?-.3:2.2)||!h.bot&&b.p[1]<2.05)return}else if(b.p[2]*s<.05||this.rally==1&&!this.bn)return; // der Aufschlag muss erst aufspringen
     if(h.bot)return this.botHit(h);
-    if(!h.eye)return;const f=toss?0:this.fern(h);if(f>1)return;
-    const D=this.gap(h),RC=[.17,.25,.32][this.assist]*(toss?1.3:1),k=h.pk,swing=k&&k.s>(toss?1.6:1.15)&&this.time-k.t<.11;
+    if(!h.eye)return;const f=toss?0:this.fern(h),D=this.gap(h),RC=[.20,.33,.46][this.assist]*(toss?1.25:1),k=h.pk,swing=k&&k.s>(toss?1.6:1.15)&&this.time-k.t<.11;
+    if(!toss){if(h.vor&&(h.vor.k_!=this.k||this.time-h.vor.t>VORLAUF+.12))h.vor=null;
+      if(f>1||this.springt(h)){ // noch nicht schlagbar: Ein Schwung durch den Ball wird gemerkt
+        if(swing&&k.s>2.2&&D<RC*1.4&&this.bald(h)<VORLAUF&&(!h.vor||D<h.vor.D||k.s>h.vor.k.s*1.3)){const hi=h.hi||[];h.vor={t:this.time,k_:this.k,D,k:{...k},hi:hi.length?[{...hi[0]},{...hi[hi.length-1]}]:[],tp:this.versatz(h,RC*1.4)}}
+        h.dm=null;return}}
     if(swing&&D<RC){ // im nächsten Punkt der Schwungbahn treffen; wer beim Hinfahren am Ball stehen bleibt, spielt ihn sanft
       if(h.dm==null||D<h.dm-.004){h.dm=D;h.dt0=this.time;h.tp=this.versatz(h,RC)}
       if(toss?D==h.dm&&D>.03:D-h.dm<.05&&this.time-h.dt0<.06)return;return this.playerHit(h,h.dm/RC,k,f)}
     if(h.dm!=null&&k)return this.playerHit(h,h.dm/RC,k,f);
-    // Ruhig hingehalten = Block. Hohe Bälle fallen dafür erst auf eine gute Höhe, damit Zeit zum Ausholen bleibt
-    if(!toss&&D<.09+.03*this.assist&&this.bn&&b.p[1]<1.4){h.tp=this.versatz(h,RC);this.playerHit(h,D/RC,null,f)}
+    // Der zu früh begonnene Schwung trifft jetzt, sobald der Ball bequem liegt oder schon wieder wegfliegt
+    if(!toss&&h.vor&&!swing){const u=h.vor;if(f<=.3||f>(u.f??9)){h.hi=u.hi;h.tp=u.tp;h.vor=null;return this.playerHit(h,Math.min(1,u.D/RC/1.4+.08),u.k,f)}u.f=f;return}
+    // Ruhig hingehalten = Block. Er wartet, bis der Ball am Körper vorbeizieht oder tief wird: So geht ein eigener Schwung immer vor
+    if(!toss&&this.bn){const d=(b.p[0]-h.k.x)**2+(b.p[2]-h.k.z)**2;if(D<.10+.05*this.assist)h.bl={t:this.time,k_:this.k,D,tp:this.versatz(h,RC)};const u=h.bl;
+      if(u&&u.k_==this.k&&this.time-u.t<.16&&!swing&&(d>(u.d??99)||b.p[1]<.42&&b.v[1]<0||f>.8&&this.time-u.t>.08)){h.tp=u.tp;h.bl=null;return this.playerHit(h,Math.min(1,u.D/RC),null,f)}if(u)u.d=d}
   }
   // Wie weit ist der Ball vom Körper weg? 0 = bequem, 1 = gerade noch erreichbar, mehr = zu weit
-  fern(h){const b=this.b.p;if(b[1]>HOCH)return 9;const d=Math.sqrt((b[0]-h.k.x)**2+(b[2]-h.k.z)**2);return d<=NAHR?0:(d-NAHR)/(REICH-NAHR)}
+  fern(h){const b=this.b.p;if(b[1]>HOCH)return 9;const d=Math.sqrt((b[0]-h.k.x)**2+(b[2]-h.k.z)**2);return d<=NAHR?0:(d-NAHR)/(WEIT-NAHR)}
+  // Springt der Ball gleich noch vor dem Spieler auf? Dann wartet der Schlag darauf (außer am Netz, dort ist es ein Volley). Rückgabe: Zeit bis dahin oder 0
+  springt(h){const b=this.b;if(this.bn||Math.abs(h.k.z)<7.2)return 0;const t=(b.v[1]+Math.sqrt(b.v[1]*b.v[1]+2*G*Math.max(0,b.p[1])))/G,x=b.p[0]+b.v[0]*t,z=b.p[2]+b.v[2]*t;return t<.42&&Math.abs(z)<CZ+.5&&Math.abs(x)<this.B+.4?Math.max(.001,t):0}
+  // Zeit, bis der Ball schlagbar ist
+  bald(h){const b=this.b,d=Math.sqrt((b.p[0]-h.k.x)**2+(b.p[2]-h.k.z)**2),v=Math.sqrt(b.v[0]*b.v[0]+b.v[2]*b.v[2]);return Math.max(this.springt(h),(d-WEIT)/Math.max(4,v))}
   gap(h){const r=[0,1,2].map(i=>this.b.p[i]-h.eye[i]),t=dot(r,h.ray);return t<.3?9:len(cross(r,h.ray))*2.1/t}
   // Wo der Ball auf dem Blatt sitzt, vom Spieler aus gesehen: rechts/oben, 1 = Schlägerrand
   versatz(h,RC){const r=[0,1,2].map(i=>this.b.p[i]-h.eye[i]),t=dot(r,h.ray),f=2.1/t/RC,rt=h.rechts||[1,0,0],up=h.oben||[0,1,0];return[dot(r,rt)*f,dot(r,up)*f]}
   playerHit(h,off,k,streck=0){
-    h.dm=null;off=clamp(off,0,1);const b=this.b,d=this.dir(h.team),serve=this.phase=='toss',a=this.assist,ein=serve?0:len(b.v);
+    h.dm=null;h.vor=null;off=clamp(off,0,1);const b=this.b,d=this.dir(h.team),serve=this.phase=='toss',a=this.assist,ein=serve?0:len(b.v);
     // Es zählt das Tempo im Treffmoment (Mittel der letzten 45 ms). Schnell hinfahren und dann bremsen ist ein sanfter Schlag.
     const hi=h.hi||[],l=hi[hi.length-1],o=hi[0],T=l&&o?l.t-o.t:0,mx=T>.004?(l.x-o.x)/T:0,my=T>.004?(l.y-o.y)/T:0,ms=Math.sqrt(mx*mx+my*my);
     const s=Math.min(20,k?ms*.88+Math.min(k.s,ms*2)*.12:Math.min(ms,1)),dx=ms>.4?mx/ms:0,dy=ms>.4?my/ms:0;
@@ -300,11 +311,11 @@ class Match{
     if(netz&&!this.doubles&&R()<.22+.25*druck||druck>.75&&R()<.45)return{n:'lob',art:'e',e:.74+R()*.2,x:weg(.7),z:9.4+L*1.5,m:.9,w:[.3,0,0]};
     if(!druck&&!netz&&tief<10.5&&oz>10&&R()<.03+.11*L)return{n:'stopp',art:'n',x:weg(.95),z:1.9+R()*1.6,m:.18+.2*(1-L),lo:-.2,w:[-.6,0,0]};
     if(druck>.55||R()<.14+.08*(1-L))return{n:'slice',art:'v',v:19+6*L,x:weg(.85),z:9+L*1.6,m:.24,w:[-.6,0,0]};
-    const an=tief<9&&h>.8?1:0,v=(20+20*L)*(.86+.20*R())*(1-.18*druck)*(an?1.12:1),t=.35+.6*R();return{n:t>.55?'top':'flach',art:'v',v,x:weg(an?1.05:1),z:8.3+L*2.1+R()*.5,m:.24+.35*t,w:[t,0,0]}}
+    const an=tief<9&&h>.8?1:0,v=Math.max(16.5,(16+24*L)*(.86+.20*R()))*(1-.18*druck)*(an?1.12:1),t=.35+.6*R();return{n:t>.55?'top':'flach',art:'v',v,x:weg(an?1.05:1),z:8.3+L*2.1+R()*.5,m:.24+.35*t,w:[t,0,0]}}
   gauss(){let s=0;for(let i=0;i<4;i++)s+=this.rnd();return(s-2)*1.2}
   botHit(p){
     const b=this.b,d=this.dir(p.team),L=p.level,R=this.rnd;
-    if(this.phase=='toss'){if(b.v[1]>0||b.p[1]>2.86)return;const sx=-this.sx,z=this.zwei,v=z?31+9*L:36+20*L+R()*3,w=[z?.8:.18+.15*R(),0,0],o={art:'v',v,x:sx*(R()<.5?.45+.4*(1-L):CX-.45-.7*(1-L))+this.gauss()*.12,z:d*(z?5.0+.5*L:5.3+.45*L),m:.09,w};
+    if(this.phase=='toss'){if(b.v[1]>0||b.p[1]>2.86)return;const sx=-this.sx,z=this.zwei,v=z?25+15*L:29+27*L+R()*3,w=[z?.8:.18+.15*R(),0,0],o={art:'v',v,x:sx*(R()<.5?.45+.4*(1-L):CX-.45-.7*(1-L))+this.gauss()*.12,z:d*(z?5.0+.5*L:5.3+.45*L),m:.09,w};
       let r=loese(b,d,o);for(let n=0;n<10&&(Math.abs(r.l.z)>SL-.15||r.l.net<.05);n++){o.v*=.95;w[0]=Math.min(1,w[0]+.07);r=loese(b,d,o)}
       const e=ERR*(.0045+(1-L)*.007)*(z?.62:1);b.v=abflug(r,d,this.gauss()*e*1.4,this.gauss()*e*1.8,1+this.gauss()*e*.8);b.w=w;return this.struck(p,{n:z?'auf2':'auf'})}
     const q=p.plan;if(!q||this.time<q.at-.010||q.done)return;q.done=1;

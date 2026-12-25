@@ -122,7 +122,7 @@ export class TennisRaum {
     if (q === 2) g = [g[0], g[3], g[1], g[2]]; // Stärkster mit Schwächstem
     const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, fx: e.fx, sieg: e.sieg, spur: e.spur, ball: e.ball, tab: e.tab, net: e.net, out: e.out, figur: e.figur, mmr: e.mmr }));
     try {
-      const a = await this.env.TENNIS.get(this.env.TENNIS.idFromName('raum:' + code)).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code, q, r, sets: 1, punkte: 4, spieler }) });
+      const a = await this.env.TENNIS.get(this.env.TENNIS.idFromName('raum:' + code)).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code, q, r, sets: 1, punkte: 6, spieler }) });
       if (!a.ok) throw new Error('raum');
       g.forEach((e, i) => senden(e.ws, { t: 'raum', c: code, k: spieler[i].tok }));
     } catch (x) { g.forEach((e) => senden(e.ws, { t: 'fehler', g: 'voll' })); }
@@ -136,8 +136,8 @@ const schliessen = (ws) => { try { ws && ws.close(1000); } catch (e) { /* schon 
 export class Raum {
   constructor(o) {
     this.code = o.code; this.q = Number(o.q) === 2 ? 2 : 1; this.n = this.q * 2; this.r = !!o.r;
-    this.sets = [1, 3, 5].includes(Number(o.sets)) ? Number(o.sets) : 3;
-    this.punkte = [2, 3, 4, 6].includes(Number(o.punkte)) ? Number(o.punkte) : 3; // Spiele je Satz
+    this.sets = [1, 3, 5].includes(Number(o.sets)) ? Number(o.sets) : 1;
+    this.punkte = [2, 3, 4, 6].includes(Number(o.punkte)) ? Number(o.punkte) : 6; // Spiele je Satz
     this.map = MAPS.includes(o.map) ? o.map : MAPS[Math.floor(Math.random() * MAPS.length)];
     this.fest = !!o.spieler; // aus der Gegnersuche: nur diese Spieler, keine Revanche
     this.sp = (o.spieler || []).map((s) => ({ ...s, ws: null, rtt: 80, weg: null }));

@@ -68,9 +68,9 @@ def handL():
     F = [ell((.775, 1.42, 0), (.040, .016, .036))]
     for z, l in ((-.027, .060), (-.009, .072), (.009, .068), (.026, .054)): F += [kap((.800, 1.42, z), (.800 + l * .5, 1.417, z * 1.12), .0095, .0088), kap((.800 + l * .5, 1.417, z * 1.12), (.800 + l, 1.403, z * 1.15), .0088, .0074)]
     F += [kap((.755, 1.418, -.026), (.792, 1.408, -.056), .0115, .0088)]; return ver(.010, *F)
-def arme(N, r=1., m=HAUT, hand=True, h=.007):
+def arme(N, r=1., m=HAUT, hand=True, h=.007, ab=0.):
     f = ver(.03, kap((.20, 1.42, 0), (.45, 1.42, 0), .047 * r, .039 * r), kap((.47, 1.42, 0), (.70, 1.42, 0), .040 * r, .0265 * r), ell((.545, 1.42, .003), (.095, .043 * r, .041 * r)), kap((.70, 1.42, 0), (.76, 1.42, 0), .0265 * r, .027 * r))
-    netz(N, f, (.17, 1.34, -.08), (.80, 1.50, .08), m, h, 1000, (3, 4, 5)); netz(N, spiegel(f), (-.80, 1.34, -.08), (-.17, 1.50, .08), m, h, 1000, (6, 7, 8))
+    f = schnitt(f, eb((-1, 0, 0), -ab)) if ab else f; netz(N, f, (.17, 1.34, -.08), (.80, 1.50, .08), m, h, 1000, (3, 4, 5)); netz(N, spiegel(f), (-.80, 1.34, -.08), (-.17, 1.50, .08), m, h, 1000, (6, 7, 8))
     if hand: netz(N, faust(), (.72, 1.35, -.06), (.86, 1.50, .06), m, .0042, 1700, (5,)); netz(N, spiegel(handL()), (-.90, 1.36, -.09), (-.72, 1.46, .06), m, .0042, 1000, (8,))
 def beine(N, m=HAUT, oben=2.):
     f = ver(.03, kap((.100, .88, 0), (.105, .52, 0), .080, .054), kap((.105, .47, 0), (.105, .10, 0), .050, .034), ell((.105, .365, .020), (.046, .115, .046)), ell((.105, .49, -.012), (.047, .050, .046))); f = schnitt(f, eb((0, 1, 0), oben)); beide(N, f, (.0, .10, -.11), (.20, .92, .11), m, (9, 10, 11), (12, 13, 14), h=.0085, ziel=900)
@@ -93,7 +93,7 @@ def figur(n, **mk):
     return g
 @figur('std')
 def _():
-    N = Netz(); kopf(N); arme(N); beine(N, oben=.76); socken(N); schuhe(N); hose(N); trikot(N); schweissband(N); return N
+    N = Netz(); kopf(N); arme(N, ab=.31); beine(N, oben=.76); socken(N); schuhe(N); hose(N); trikot(N); schweissband(N); return N
 @figur('astro', haut='#f2f4f6', trikot='#eef1f4', hose='#e4e8ec', band='#ff7a1c', auge='#1a2438', schuh='#c9ced6', sohle='#4a5260', kragen='#aab2bd')
 def _():
     N = Netz(); beine(N, HOSE); arme(N, 1.55, TRI, h=.008); schuhe(N); trikot(N, aermel=.30, saum=.90); hose(N, lang=.50, weit=1.08)

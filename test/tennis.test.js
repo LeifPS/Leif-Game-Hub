@@ -104,10 +104,19 @@ test('Tennis: Gegnersuche mit MMR-Abstand, Räume nur für die Richtigen', async
   c.h.close(); assert.equal(l.wartend.length, 1);
 });
 
+test('Tennis: ein Satz bis 6, bei 5 : 5 bis 7, bei 6 : 6 Tie-Break, danach ist Schluss', () => {
+  const m = new Match({ net: 1, players: [{ bot: false }, { bot: false }] }), spiel = (w) => { const n = m.nr; while (m.nr === n && !m.over) { m.point(w, 'Punkt', true); m.next(); } };
+  for (const w of [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]) spiel(w); assert.deepEqual(m.score, [5, 5]);
+  spiel(0); assert.deepEqual(m.score, [6, 5]); assert.equal(m.over, false, '6 : 5 reicht nicht');
+  spiel(1); assert.deepEqual(m.score, [6, 6]); assert.equal(m.tb, 1);
+  for (let i = 0; i < 6; i++) { m.point(0, 'Punkt', true); m.next(); } assert.equal(m.over, false); m.point(0, 'Punkt', true); m.next();
+  assert.equal(m.over, true); assert.deepEqual(m.sets, [1, 0], 'kein zweiter Satz');
+});
+
 test('Tennis: Eingaben und Herkunft', async () => {
   assert.equal(mmrVon('x'), 250); assert.equal(mmrVon(1e9), 4000);
   const r = new Raum({ q: 1, punkte: 99 }), w = new Ws(); r.beitreten(w, { n: '  <b>\u202e\nViel zu langer Name', k: 'a', s: '../x', f: '9999' });
-  assert.equal(r.punkte, 3); assert.ok(r.sp[0].name.length <= 14 && !/[\n\u202e]/.test(r.sp[0].name)); assert.equal(r.sp[0].skin, 'r_klassik'); assert.equal(r.sp[0].figur, '200');
+  assert.equal(r.punkte, 6); assert.ok(r.sp[0].name.length <= 14 && !/[\n\u202e]/.test(r.sp[0].name)); assert.equal(r.sp[0].skin, 'r_klassik'); assert.equal(r.sp[0].figur, '200');
   const env = { TENNIS: { idFromName() {}, get() { throw new Error('darf nicht erreicht werden'); } } };
   assert.equal(await tennisWeiche(new Request('https://hub.leifps.de/api/netzkante/status'), env), null);
   assert.equal((await tennisWeiche(new Request('https://hub.leifps.de/api/tennis/suche'), env)).status, 426);
