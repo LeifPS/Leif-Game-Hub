@@ -1100,6 +1100,43 @@
         "rand": "#0a1f24",
         "randbreite": 0.13
       }
+    },
+    {
+      "id": "klingentakt",
+      "name": "Klingentakt",
+      "text": "Fechte im Takt der Musik: Pariere jeden Stich genau auf den Ton, gegen vier Gegner in einem barocken Papiertheater.",
+      "beschreibung": "Zwei Tasten oder zwei Daumen, eine Klinge und ein Gegner, der immer im Takt zusticht: In Klingentakt parierst du jeden Stich genau auf den Ton. Goldene Doppelschläge sind dein Gegenstoß, Bänder hältst du gedrückt, violette Noten wechseln die Seite, und bei der Sonnenscheibe trommelst du so schnell du kannst. Vier Duelle warten: der Maskierte zu „Babaroque“ von cYsmix, der Gefallene zu „Stalemate“ von KzX, die Morgenritterin zu „Glorious Morning“ von Waterflame und der Alchimist zu „Flamewall“ von Camellia. Jeder Gegner verwandelt sich im Lauf des Songs, und die Kulissen wechseln mit der Musik, vom Garten bis zur Flammenwand. Jedes Duell hat fünf Schwierigkeiten mit Sternen von 1 bis 10, von 2,0 zum Reinkommen bis 8,5 für Könner. Mit Kopfhörern gleicht das Spiel die Verzögerung nach und nach selbst aus. Läuft am PC, Tablet und Handy.",
+      "url": "https://lgh.leifps.workers.dev/klingentakt/",
+      "phase": "alpha",
+      "version": "0.1",
+      "aktualisiert": "2026-12-25",
+      "release": "2026-12-25T01:00:00+01:00",
+      "farbe": "#b3142c",
+      "kategorien": [
+        "Musik",
+        "Action"
+      ],
+      "icon": "screens/klingentakt-icon.webp",
+      "wallpaper": "screens/klingentakt-wallpaper.webp",
+      "schrift": {
+        "familie": "cinzel",
+        "versalien": false,
+        "abstand": 0,
+        "fuell": "linear-gradient(180deg,#fffbe6 18%,#ffdf8a 52%,#e39a34 88%)",
+        "rand": "#3a0713",
+        "randbreite": 0.16
+      },
+      "screenshots": [
+        "screens/shots/klingentakt/1.webp",
+        "screens/shots/klingentakt/2.webp",
+        "screens/shots/klingentakt/3.webp",
+        "screens/shots/klingentakt/4.webp",
+        "screens/shots/klingentakt/5.webp",
+        "screens/shots/klingentakt/6.webp",
+        "screens/shots/klingentakt/7.webp",
+        "screens/shots/klingentakt/8.webp",
+        "screens/shots/klingentakt/9.webp"
+      ]
     }
   ]
 }

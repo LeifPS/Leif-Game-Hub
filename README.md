@@ -259,6 +259,21 @@ Musik-Ratespiel für mehrere Handys unter `https://lieder.leifps.de` (auch `hub.
 
 **Einmalig einzurichten (Cloudflare-Dashboard):** Workers & Pages → `lgh` → Domains und Routen → Benutzerdefinierte Domain → `lieder.leifps.de`.
 
+## Klingentakt (liegt direkt im Hub-Repo)
+
+Das Rhythmusspiel Klingentakt liegt wie Netzkante ohne eigenes Repo in `public/klingentakt/` und läuft über `https://lgh.leifps.workers.dev/klingentakt/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`.
+
+- `game.js`: Ablauf, Steuerung, Wertung und die Liste `DUELLE` (Song, Gegner, Szenen). `chart*.js`: Noten je Duell. `rating.js`: feste Sterne-Formel, `node public/klingentakt/rating.js` zeigt die Sterne aller Maps. `gl.js`, `stage*.js`: Bühne in WebGL. `art.js`, `fencer.js`, `daemon.js`, `ritter.js`, `art4.js`, `faces.js`: alle Zeichnungen, sie entstehen beim Laden. `sound.js`: Song-Uhr und Klingenklänge.
+- `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `klingentakt`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
+- Banner, Icon und Screenshots sind aus dem Spiel gerendert.
+
+Musik (steht auch im Spiel hinter dem Notensymbol):
+
+- „Babaroque (Short Ver.)“ von cYsmix, das Stück steht auf Bandcamp unter CC BY-ND 4.0, deshalb ungekürzt lassen
+- „Stalemate“ von KzX, Newgrounds 482872, Nutzung mit Namensnennung erlaubt
+- „Glorious Morning“ von Waterflame, Newgrounds 91476, CC BY-NC-SA 3.0 (nicht kommerziell)
+- „Flamewall“ von Camellia aus „Tera I/O“, vom Künstler für Rhythmusspiele freigegeben, Titel und Name müssen genannt werden
+
 ## Netzkante (liegt direkt im Hub-Repo)
 
 Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/netzkante/` und wird mit dem Hub ausgeliefert. Der Hub öffnet es über `https://lgh.leifps.workers.dev/netzkante/`: Damit läuft es unter einer anderen Adresse als `hub.leifps.de`, hat also einen eigenen Browser-Speicher und kommt nicht an die Hub-Daten. Wird die Adresse `lgh.leifps.workers.dev` einmal ganz abgeschaltet, braucht das Spiel vorher eine andere (z. B. ein eigenes Repo mit eigenem Worker).
