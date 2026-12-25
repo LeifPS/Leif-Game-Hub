@@ -145,13 +145,13 @@ void main(){float nx=(u.x-.5)*1.83;int qi=(nx<0.?2:0)+(abs(nx)<.4575?1:0);vec4 u
 //>
  c=mix(c,tc*.9*lt,tape)+ex;a=max(a,max(tape,bot));o=vec4(c,a*.96);}`;
 const MAPS={
- halle:{name:'Sporthalle',room:{x:9.3,z0:13,z1:10.5},ex:.92,lm:1,sky:[.92,.94,1.0],gnd:[.46,.34,.24],vig:.35,mirror:1,schatt:.55,dyn:.27,feld:[-1,0,0],netK:1,sonne:[.8,.5,-.2],
+ halle:{name:'Sporthalle',room:{x:9.3,z0:13,z1:10.5},netz:['#2a1c14','#f2f2ee'],ex:.92,lm:1,sky:[.92,.94,1.0],gnd:[.46,.34,.24],vig:.35,mirror:1,schatt:.55,dyn:.27,feld:[-1,0,0],netK:1,sonne:[.8,.5,-.2],
   L:[[0,8,-4],[0,8,4],[-5,8,0],[9,6,-3]],C:[[17,16.5,15.5],[17,16.5,15.5],[9,8.8,8.4],[20,21,23]],tex:{},rect:{9:[3.13,4.27,3.3,1.76]},accent:[1.2,.9,.2]},
- arena:{name:'Turnierarena',room:{x:16,z0:19,z1:16},ex:1.0,lm:1,sky:[.42,.48,.60],gnd:[.10,.16,.15],vig:.65,mirror:1,schatt:.62,dyn:.42,feld:[.018,.150,.112],netK:1.3,sonne:[0,1,0],
+ arena:{name:'Turnierarena',room:{x:16,z0:19,z1:16},netz:['#0a1410','#f2f2ee'],ex:1.0,lm:1,sky:[.42,.48,.60],gnd:[.10,.16,.15],vig:.65,mirror:1,schatt:.62,dyn:.42,feld:[.018,.150,.112],netK:1.3,sonne:[0,1,0],
   L:[[-3.6,9.8,-3],[3.6,9.8,-3],[-9,7,-6],[9,7,-6]],C:[[30,30,29],[30,30,29],[26,10,3],[3,16,28]],tex:{9:'screen_arena'},rect:{9:[-6.2,5.85,12.4,5]},accent:[1.5,1.1,.25]},
- garten:{name:'Sommergarten',room:{x:9.6,z0:14,z1:13},ex:.98,lm:1.9,lin:1.9,sky:[.70,.60,.80],gnd:[.24,.26,.12],vig:.45,mirror:0,schatt:.50,dyn:.42,feld:[-1,0,0],netK:.9,sonne:[-.585,.259,-.765],
+ garten:{name:'Sommergarten',room:{x:9.6,z0:14,z1:13},netz:['#2c2016','#f4ead2'],ex:.98,lm:1.9,lin:1.9,sky:[.70,.60,.80],gnd:[.24,.26,.12],vig:.45,mirror:0,schatt:.50,dyn:.42,feld:[-1,0,0],netK:.9,sonne:[-.585,.259,-.765],
   L:[[-14,7,-18],[-3,5,-7],[4,5,2],[0,12,6]],C:[[70,36,15],[8,5.2,2.4],[8,5.2,2.4],[12,13,20]],tex:{},rect:{},accent:[1.4,.8,.3]},
- dach:{name:'Dachterrasse',room:{x:9,z0:13,z1:12},ex:1.05,lm:1,sky:[.34,.30,.52],gnd:[.10,.10,.17],vig:.6,mirror:1,schatt:.55,dyn:.36,feld:[.030,.075,.200],netK:1.2,sonne:[0,1,0],
+ dach:{name:'Dachterrasse',room:{x:9,z0:13,z1:12},netz:['#130d24','#f2b8dc'],ex:1.05,lm:1,sky:[.34,.30,.52],gnd:[.10,.10,.17],vig:.6,mirror:1,schatt:.55,dyn:.36,feld:[.030,.075,.200],netK:1.2,sonne:[0,1,0],
   L:[[-7.2,6.2,8.6],[7.2,6.2,8.6],[-7.3,6.2,-8.2],[4,5,-11.5]],C:[[24,24.5,26],[24,24.5,26],[22,22.5,24],[20,4,14]],tex:{30:'graffiti'},rect:{30:[-5.78,1.0,1.16,1.5]},accent:[1.4,.25,.8]}
 };
 const SPORT={id:'bad',kugel:.05,sch:[1024,2048],schO:[-4.6,4.6,-8.8,8.8,.1,14],schL:[[.5,12,.4],[0,0,0],[0,0,-1]],abfall:.03};

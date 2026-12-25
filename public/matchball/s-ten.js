@@ -157,13 +157,13 @@ void main(){float nx=(u.x-.5)*1.83;int qi=(nx<0.?2:0)+(abs(nx)<.4575?1:0);vec4 u
 //>
  c=mix(c,tc*.9*lt,tape)+ex;a=max(a,max(tape,bot));o=vec4(c,a*.96);}`;
 const MAPS={
- sand:{name:'Sandplatz',belag:'sand',room:{x:9.1,z0:18.4,z1:18.4},ex:.92,lm:1,lin:1.12,sky:[.80,.90,1.08],gnd:[.50,.26,.16],vig:.32,mirror:0,schatt:.42,dyn:.62,feld:[-1,0,0],netK:1,sonne:[-.627,.723,.289],
+ sand:{name:'Sandplatz',belag:'sand',room:{x:9.1,z0:18.4,z1:18.4},netz:['#14110f','#f4f1e8'],ex:.92,lm:1,lin:1.12,sky:[.80,.90,1.08],gnd:[.50,.26,.16],vig:.32,mirror:0,schatt:.42,dyn:.62,feld:[-1,0,0],netK:1,sonne:[-.627,.723,.289],
   L:[[-19,22,9],[0,14,0],[8,8,14],[-6,9,-16]],C:[[70,64,52],[8,9.6,12],[7,7,7.6],[7,7,7.6]],tex:{},rect:{},accent:[1.3,.6,.2]},
- rasen:{name:'Rasenplatz',belag:'rasen',room:{x:9.8,z0:18.8,z1:18.8},ex:.94,lm:1,lin:1.12,sky:[.78,.90,1.06],gnd:[.20,.32,.12],vig:.32,mirror:0,schatt:.42,dyn:.62,feld:[-1,0,0],netK:1,sonne:[.537,.830,-.146],
+ rasen:{name:'Rasenplatz',belag:'rasen',room:{x:9.8,z0:18.8,z1:18.8},netz:['#0d1610','#f7f7f2'],ex:.94,lm:1,lin:1.12,sky:[.78,.90,1.06],gnd:[.20,.32,.12],vig:.32,mirror:0,schatt:.42,dyn:.62,feld:[-1,0,0],netK:1,sonne:[.537,.830,-.146],
   L:[[16,25,-4.4],[0,14,0],[-8,8,14],[6,9,-16]],C:[[68,64,54],[8,9.6,12],[7,7,7.6],[7,7,7.6]],tex:{},rect:{9:[-20,4.6,40,2.2]},accent:[.5,1.1,.4]},
- stadion:{name:'Nachtstadion',belag:'hart',room:{x:9.7,z0:18.6,z1:18.6},ex:.95,lm:.68,sky:[.44,.48,.66],gnd:[.08,.12,.26],vig:.55,mirror:0,schatt:.55,dyn:.52,feld:[.018,.115,.33],netK:1.25,sonne:[0,1,0],
+ stadion:{name:'Nachtstadion',belag:'hart',room:{x:9.7,z0:18.6,z1:18.6},netz:['#090d18','#f2f6ff'],ex:.95,lm:.68,sky:[.44,.48,.66],gnd:[.08,.12,.26],vig:.55,mirror:0,schatt:.55,dyn:.52,feld:[.018,.115,.33],netK:1.25,sonne:[0,1,0],
   L:[[-13,12,-8],[13,12,-8],[-13,12,8],[13,12,8]],C:[[34,35,38],[34,35,38],[34,35,38],[34,35,38]],tex:{9:'screen_arena'},rect:{9:[-4.15,9.38,8.3,3.24]},accent:[.5,.9,1.6]},
- kueste:{name:'Küstenplatz',belag:'hart',room:{x:9.4,z0:18.4,z1:18.4},ex:.88,lm:1,lin:1.15,sky:[.72,.60,.78],gnd:[.36,.24,.16],vig:.42,mirror:0,schatt:.42,dyn:.55,feld:[.022,.225,.265],netK:1,sonne:[.589,.258,-.766],
+ kueste:{name:'Küstenplatz',belag:'hart',room:{x:9.4,z0:18.4,z1:18.4},netz:['#10222a','#fff3e2'],ex:.88,lm:1,lin:1.15,sky:[.72,.60,.78],gnd:[.36,.24,.16],vig:.42,mirror:0,schatt:.42,dyn:.55,feld:[.022,.225,.265],netK:1,sonne:[.589,.258,-.766],
   L:[[21,9.2,-27],[0,12,2],[-8,7,12],[8,7,12]],C:[[95,50,24],[10,9,12],[8,7,8],[8,7,8]],tex:{},rect:{},accent:[1.4,.6,.3]}
 };
 for(const m of Object.values(MAPS))m.room.belag=BELAG[m.belag];

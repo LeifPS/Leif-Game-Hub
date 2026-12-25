@@ -19,7 +19,7 @@ const vek = (a, max) => Array.isArray(a) && a.length === 3 && a.every((x) => typ
 const nameVon = (s) => String(s ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Spieler';
 const teil = (s, a, ersatz) => (new RegExp('^' + a + '_[a-z0-9]{1,24}$').test(s) ? s : ersatz);
 // Schläger, Punkteffekt, Sieganimation, Ballspur, Ball, Tisch, Netz, Outfit und Figur (Hautton, Frisur, Haarfarbe) aus der Anmeldung
-const aussehen = (m) => ({ skin: teil(m.s, 'r', 'r_klassik'), fx: teil(m.x, 'e', 'e_funken'), sieg: teil(m.g, 'w', 'w_regen'), spur: teil(m.u, 's', 's_std'), ball: teil(m.b, 'b', 'b_weiss'), tab: teil(m.l, 't', 't_map'), net: teil(m.e, 'n', 'n_std'), out: teil(m.o, 'o', 'o_rot'), figur: /^[0-5][0-7]\d$/.test(m.f) ? String(m.f) : '200' });
+const aussehen = (m) => ({ skin: teil(m.s, 'r', 'r_klassik'), fx: teil(m.x, 'e', 'e_funken'), sieg: teil(m.g, 'w', 'w_regen'), spur: teil(m.u, 's', 's_std'), ball: teil(m.b, 'b', 'b_weiss'), out: teil(m.o, 'o', 'o_rot'), figur: /^[0-5][0-7]\d$/.test(m.f) ? String(m.f) : '200' });
 export const mmrVon = (x) => Math.round(zahl(x, 0, 4000, 250));
 
 const HOSTS = /^(lgh\.leifps\.workers\.dev|([a-z]+\.)?leifps\.de|localhost|127\.0\.0\.1)$/;
@@ -117,7 +117,7 @@ export class NetzkanteRaum {
   async zusammen(g, q, r) {
     this.wartend = this.wartend.filter((e) => !g.includes(e));
     if (q === 2) g = [g[0], g[3], g[1], g[2]]; // Stärkster mit Schwächstem
-    const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, fx: e.fx, sieg: e.sieg, spur: e.spur, ball: e.ball, tab: e.tab, net: e.net, out: e.out, figur: e.figur, mmr: e.mmr }));
+    const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, fx: e.fx, sieg: e.sieg, spur: e.spur, ball: e.ball, out: e.out, figur: e.figur, mmr: e.mmr }));
     try {
       const a = await this.env.NETZKANTE.get(this.env.NETZKANTE.idFromName('raum:' + code)).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code, q, r, sets: 3, spieler }) });
       if (!a.ok) throw new Error('raum');
@@ -202,7 +202,7 @@ export class Raum {
 
   // ---- Ablauf ----
   startText(s) {
-    return { t: 'start', i: this.sp.indexOf(s), q: this.q, r: this.r, z: this.sets, p: this.punkte, map: this.map, f: this.m.firstServer, fr: !this.fest, k: s.tok, c: this.code, sp: this.sp.map((x) => ({ n: x.name, s: x.skin, x: x.fx, g: x.sieg, u: x.spur, b: x.ball, l: x.tab, e: x.net, o: x.out, f: x.figur, m: x.mmr })) };
+    return { t: 'start', i: this.sp.indexOf(s), q: this.q, r: this.r, z: this.sets, p: this.punkte, map: this.map, f: this.m.firstServer, fr: !this.fest, k: s.tok, c: this.code, sp: this.sp.map((x) => ({ n: x.name, s: x.skin, x: x.fx, g: x.sieg, u: x.spur, b: x.ball, o: x.out, f: x.figur, m: x.mmr })) };
   }
   beginnen() {
     if (this.m && !this.erg && this.stand !== 'aus' || this.sp.length !== this.n) return;

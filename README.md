@@ -285,7 +285,7 @@ Matchball vereint Tischtennis (früher Netzkante), Badminton (früher Federleich
 | `core-tt.js`, `core-bad.js`, `core-ten.js` | Physik, Regeln, Laufwege und Bots je Sportart, ohne Grafik |
 | `s-tt.js`, `s-bad.js`, `s-ten.js` | Maps, Netz, Feldlinien und Maße je Sportart (`SPORT`) |
 | `sporten.js` | Namen, Texte, Satzlängen und Feinwerte je Sportart (`SPORTEN`) |
-| `kosmetik.js` | alle 269 Teile (`RK` Schläger, `BL` Bälle, `TB` Felder, `NT` Netze, `TR` Outfits, `FX` Punkteffekte, `WN` Siege, `SP` Ballspuren), `ALIAS` für zusammengelegte Teile aus den alten Spielen |
+| `kosmetik.js` | alle 208 Teile (`RK` Schläger, `BL` Bälle, `TR` Outfits, `FX` Punkteffekte, `WN` Siege, `SP` Ballspuren), `ALIAS` für zusammengelegte Teile aus den alten Spielen |
 | `figuren.js` | Spielfiguren mit Beinen, Armen und Schlagbewegungen |
 | `render.js` | WebGL-Darstellung, für alle Sportarten gleich |
 | `game.js` | Steuerung, Menü, Ranked, Boxen, Shop, Online, Zeitlupe und Ton |
@@ -296,7 +296,7 @@ Matchball vereint Tischtennis (früher Netzkante), Badminton (früher Federleich
 - **Spielstand:** ein Schlüssel `matchball`. Münzen, Boxen, Sammlung, Figur und Ausrüstung gelten überall, unter `S.tt`, `S.bad` und `S.ten` liegen Map, Einstellungen und Ränge je Sportart. Beim ersten Start übernimmt `game.js` die Schlüssel `netzkante` und `federleicht` und lässt sie unverändert liegen.
 - **Alte Adressen:** `public/netzkante/` und `public/federleicht/` leiten nur noch weiter. Im Hub sorgt `"vorher": ["netzkante", "federleicht"]` in `games.json` dafür, dass alte Links, Favoriten und Bibliothekseinträge auf Matchball zeigen und die im Hub gesicherten Spielstände beim ersten Start mitgehen. Das geht mit jedem Spiel, das in einem anderen aufgeht. Spielzeit und Bewertungen der alten Spiele werden nicht umgerechnet.
 - **Tennis:** Immer ein Satz bis 6 (bei 5 : 5 bis 7, bei 6 : 6 Tie-Break), festgelegt über `fest` und `std` in `sporten.js`. Damit der Ball gut zu treffen ist, zählt ein Schwung bis zu 0,3 s zu früh (`VORLAUF` in `core-ten.js`), und du erreichst weitere Bälle als die Bots (`WEIT`).
-- **Kosmetik:** `c` legt die Seltenheit fest: bis 200 gewöhnlich, bis 400 selten, bis 700 episch, bis 1200 legendär, darüber mythisch. Richtschnur: gewöhnlich = Farbe, selten = Muster, episch = besondere Form oder kleine Animation, legendär = große Animation oder bewegte Teile, mythisch = beides. Jedes Teil funktioniert in allen Sportarten. Sonderformen der Schläger gibt es je Sportart als eigenes Modell (`m/tt_*`, `m/bad_*`, `m/ten_*`). Bewegte Teile dreht der Shader: Bewegungsart im siebten Materialwert, Drehpunkt in den UV-Daten.
+- **Kosmetik:** `c` legt die Seltenheit fest: bis 200 gewöhnlich, bis 400 selten, bis 700 episch, bis 1200 legendär, darüber mythisch. Richtschnur: gewöhnlich = Farbe, selten = Muster, episch = besondere Form oder kleine Animation, legendär = große Animation oder bewegte Teile, mythisch = beides. Jedes Teil funktioniert in allen Sportarten. Feld und Netz sind keine Kosmetik, sie gehören zur Map (`netz` in `s-*.js`). Sonderformen der Schläger gibt es je Sportart als eigenes Modell (`m/tt_*`, `m/bad_*`, `m/ten_*`). Bewegte Teile dreht der Shader: Bewegungsart im siebten Materialwert, Drehpunkt in den UV-Daten.
 - `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `matchball`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
 
 Alle Quellskripte liegen in `grafik/matchball/`:
