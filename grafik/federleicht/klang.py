@@ -16,12 +16,14 @@ CL = [lies(p) for p in sorted(glob.glob(V + '/Percussion/Claves1_Hit*'))]; LO = 
 def bett(d, f, hart):  # Saitenbett: gespannte ovale Membran, Grundton je nach Bespannung, stark gedämpft durch den Kork
     V_ = [(1, 1, .013), (1.42, .55, .010), (1.63, .5, .009), (2.05, .42, .008), (2.31, .34, .007), (2.74, .27, .006), (3.3, .22, .005), (4.1, .16, .004), (5.2, .11, .003)]
     return modi(d, [(f * k * (1 + R.normal() * .012), a * k ** (.35 * hart) * (1 + R.normal() * .12), z * (1.15 - .2 * hart), R.uniform(0, .5)) for k, a, z in V_])
+ECHT = []  # aufgenommene Schlägertreffer aus der CC0-Klangdatei von Netzkante
 def treffer(hart):
     d = .16; y = np.zeros(int(d * SR)); f = R.uniform(1010, 1160) * (1.08 if hart else 1); t = T(d)
-    rein(y, bett(d, f, hart), .9); rein(y, bp(R.normal(size=len(t)), 1800, 11000 if hart else 6500) * np.exp(-t / (.0022 if hart else .0014)), .55 + .55 * hart)  # Kork auf Saite
+    rein(y, bett(d, f, hart), .6); rein(y, bp(R.normal(size=len(t)), 1800, 11000 if hart else 6500) * np.exp(-t / (.0022 if hart else .0014)), .55 + .55 * hart)  # Kork auf Saite
     c = CL[R.integers(len(CL))]; rein(y, bp(c, 700, 6000) / np.abs(bp(c, 700, 6000)).max() * np.exp(-np.arange(len(c)) / SR / .010), .35)
     z = PZ[R.integers(len(PZ))]; z = bp(z, 900, 9000); rein(y, z / np.abs(z[:8000]).max() * np.exp(-np.arange(len(z)) / SR / .022), .22)  # Nachsirren der Saiten
     rein(y, modi(d, [(R.uniform(255, 300), 1, .016, 0), (R.uniform(520, 600), .5, .012, .3)]), .32 + .30 * hart)  # Rahmen und Schaft
+    e = ECHT[R.integers(len(ECHT))]; e = bp(np.interp(np.arange(0, len(e), 1.12 if hart else 1.0), np.arange(len(e)), e), 500, 9000); rein(y, e / np.abs(e).max() * np.exp(-np.arange(len(e)) / SR / .020), .85)
     if hart: k = bp(R.normal(size=len(t)), 500, 3200) * np.exp(-t / .006); rein(y, k / np.abs(k).max(), .6); y = np.tanh(y * 1.5)
     return fertig(y, .92 if hart else .8, .04)
 def boden():  # Kork tippt auf, dann rasseln die Federn kurz nach
@@ -36,6 +38,7 @@ def quietsch():  # Haftgleiten: rauer, kurz hochgezogener Ton mit Obertönen
     y = sum(np.sin(k * ph + k) / k ** .85 for k in range(1, 7)); am = 1 + .55 * lp(R.normal(size=len(t)), 160) / .08; y = y * np.clip(am, .1, 2.5) + .5 * bp(R.normal(size=len(t)), 1500, 6000); y = bp(y, 900, 6500); h = np.minimum(1, t / .010) * np.minimum(1, (d - t) / .030) ** 1.3; return fertig(y * h, .55, .006)
 def main():
     alt = json.loads(re.search(r'const KLANG=(\{.*?\});', open(P + '/netzkante/game.js', encoding='utf8').read())[1]); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', P + '/netzkante/klang.mp3', '-ac', '1', '-ar', str(SR), '/tmp/alt.wav'], check=True); _, a = wf.read('/tmp/alt.wav'); a = a / 32768.; t0 = np.argmax(np.abs(a[:int(.25 * SR)])) - 4
+    ECHT[:] = [x[max(0, np.argmax(np.abs(x) > .1 * np.abs(x).max()) - 15):] for n in ('hit', 'hart') for v, d in alt[n] for x in [a[t0 + int(v * SR):t0 + int((v + d) * SR)]]]
     K = {'hit': [treffer(0) for _ in range(7)], 'hart': [treffer(1) for _ in range(6)], 'boden': [boden() for _ in range(5)], 'schritt': [schritt() for _ in range(6)], 'quietsch': [quietsch() for _ in range(7)]}
     for n, L in alt.items():
         if n not in K and n != 'tisch': K[n] = [a[t0 + int(v * SR):t0 + int((v + d + .02) * SR)] for v, d in L]

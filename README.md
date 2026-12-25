@@ -274,6 +274,28 @@ Musik (steht auch im Spiel hinter dem Notensymbol):
 - „Glorious Morning“ von Waterflame, Newgrounds 91476, CC BY-NC-SA 3.0 (nicht kommerziell)
 - „Flamewall“ von Camellia aus „Tera I/O“, vom Künstler für Rhythmusspiele freigegeben, Titel und Name müssen genannt werden
 
+## Federleicht (liegt direkt im Hub-Repo)
+
+Das Badmintonspiel Federleicht liegt wie Netzkante ohne eigenes Repo in `public/federleicht/` und läuft über `https://lgh.leifps.workers.dev/federleicht/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`. Das Grundgerüst (Menü, Ranked, Boxen, Shop, Online, Renderer) stammt aus Netzkante.
+
+- `core.js`: Federball-Physik, Badmintonregeln, Laufwege und Bots (ohne Grafik). Aus Schwungrichtung, Schwungtempo und Ballhöhe wird der Schlag (`deute()`). `figuren.js`: Spielfiguren mit Beinen, Armen und Schlagbewegungen. `render.js`: WebGL-Darstellung und Maps. `game.js`: Steuerung, Menü, Ranked, Kosmetik und Ton.
+- Die `*.json` sind 3D-Modelle aus Blender (Base64), `halle.jpg`, `arena.jpg`, `garten.jpg` und `dach.jpg` das gebackene Licht, `rang_<Rang>_<Stufe>.webp` die Abzeichen, `vorschau.webp` die Bilder für Shop und Sammlung (16 je Zeile, Reihenfolge `VS` in `game.js`).
+- `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `federleicht`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
+- **Kosmetik** steht in `game.js` wie bei Netzkante (`RK`, `BL`, `TB`, `NT`, `FX`, `WN`, `SP`), dazu `TR` für Outfits. Hautton, Frisur, Haarfarbe und Rückennummer sind frei in den Optionen.
+
+Alle Quellskripte liegen in `grafik/federleicht/`:
+
+- Modelle und Maps (Blender als Python-Modul `bpy`): `schlaeger.py`, `baelle.py`, `figur.py`, `karten.py <map> <samples> <größe>` (backt auch das Licht), `laub.py garten 12000` (Blätter, direkt nach `karten.py garten`), `abzeichen.py`, `bilder.py`, `hub.py` (Icon).
+- Aus dem laufenden Spiel gefilmt (Playwright): `vorschau.cjs` und `vorschau.py` (Shop-Bilder), `banner.cjs`, `film.cjs` und `schnitt.sh` (Trailer und Screenshots).
+
+### Federleicht: Ton
+
+`klang.py` baut `klang.mp3`, `musik.py` baut `musik.mp3`. Schläger, Ballaufprall und Schritte mischen kurze echte Aufnahmen (Klanghölzer, Trommeln, gezupfte Geige aus „VSCO 2 Community Edition“ von Versilian Studios, CC0, und Schlägertreffer aus Netzkante) mit berechneten Schwingungen der Besaitung, das Schuhquietschen ist ganz berechnet. Alle übrigen Klänge stammen aus der CC0-Klangdatei von Netzkante (Quellen siehe dort). Der Knacks am Dateianfang ist die gleiche Marke wie dort: nicht wegschneiden. Die Musik ist eine eigene Komposition, 32 Takte als nahtlose Schleife, gespielt mit Instrumenten aus VSCO 2 CE (Harfe, Flöte, Marimba, Geigen, Kontrabass, Glockenspiel, Schlagwerk).
+
+### Federleicht online
+
+`src/federleicht.js` läuft als Durable Object `FederleichtRaum` (Bindung `FEDERLEICHT` in `wrangler.jsonc`). Adressen: `/api/federleicht/suche`, `/neu`, `/raum?c=CODE` (alle WebSocket) und `/status`. Ablauf, Verzögerung, Zeitlupe und Abbruch arbeiten wie bei Netzkante online. Unterschiede: Punkte je Satz sind wählbar (7, 11, 15, 21), der Server prüft Aufschlagort und Schlagtempo (höchstens 95 m/s), und im Doppel ergibt sich aus der Flugbahn, wer dran ist. In Ranked springt unter 1150 MMR nach 6 bis 14 Sekunden ein Bot ein, er ist im Spiel als Bot gekennzeichnet. `src/federleicht-core.js` ist eine Kopie von `public/federleicht/core.js`; `npm test` schlägt an, wenn beide auseinanderlaufen.
+
 ## Netzkante (liegt direkt im Hub-Repo)
 
 Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/netzkante/` und wird mit dem Hub ausgeliefert. Der Hub öffnet es über `https://lgh.leifps.workers.dev/netzkante/`: Damit läuft es unter einer anderen Adresse als `hub.leifps.de`, hat also einen eigenen Browser-Speicher und kommt nicht an die Hub-Daten. Wird die Adresse `lgh.leifps.workers.dev` einmal ganz abgeschaltet, braucht das Spiel vorher eine andere (z. B. ein eigenes Repo mit eigenem Worker).

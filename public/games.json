@@ -1137,6 +1137,48 @@
         "screens/shots/klingentakt/8.webp",
         "screens/shots/klingentakt/9.webp"
       ]
+    },
+    {
+      "id": "federleicht",
+      "name": "Federleicht",
+      "text": "Realistisches 3D-Badminton: Schwing den Schläger mit der Maus oder per Wischen und smashe dich durch Einzel, Doppel und Ranked, gegen Bots oder online.",
+      "beschreibung": "Dein Schläger klebt an der Maus oder am Finger, deine Beine laufen von selbst: Schwing durch den Federball und spiel Smash, Clear, Drop, Netzdrop, Lob und Drive. Der Ball fliegt wie ein echter Federball, startet beim Smash mit über 300 km/h und bremst dann in der Luft stark ab. Spiel 1 gegen 1 oder 2 gegen 2 gegen Bots in fünf Stärken oder steig in Ranked auf, mit eigener MMR für Einzel und Doppel. Ist es knapp, zeigt eine Zeitlupe millimetergenau, ob der Ball auf der Linie war. Vier Maps warten: Sporthalle, Turnierarena mit Publikum, Sommergarten und Dachterrasse bei Nacht. Mit erspielten Münzen öffnest du Boxen oder holst dir Einzelteile aus dem täglich wechselnden Shop: 215 Schläger, Bälle, Outfits, Felder, Netze, Effekte, Siege und Ballspuren in fünf Seltenheiten, alles reine Optik. Online spielst du Einzel und Doppel gegen echte Spieler, per Gegnersuche oder mit einem Raum-Code für Freunde. Läuft am PC, Tablet und Handy.",
+      "url": "https://lgh.leifps.workers.dev/federleicht/",
+      "phase": "alpha",
+      "version": "0.1.0",
+      "aktualisiert": "2026-12-25",
+      "release": "2026-12-25T12:00:00+01:00",
+      "farbe": "#0b5a49",
+      "kategorien": [
+        "Sport",
+        "Action",
+        "Online"
+      ],
+      "icon": "screens/federleicht-icon.webp",
+      "wallpaper": "screens/federleicht-wallpaper.webp",
+      "schrift": {
+        "familie": "anton",
+        "versalien": false,
+        "abstand": 0.006,
+        "fuell": "linear-gradient(180deg,#ffffff 38%,#ffe28a 100%)",
+        "rand": "#04211b",
+        "randbreite": 0.16
+      },
+      "screenshots": [
+        "screens/shots/federleicht/1.webp",
+        "screens/shots/federleicht/2.webp",
+        "screens/shots/federleicht/3.webp",
+        "screens/shots/federleicht/4.webp",
+        "screens/shots/federleicht/5.webp",
+        "screens/shots/federleicht/6.webp",
+        "screens/shots/federleicht/7.webp",
+        "screens/shots/federleicht/8.webp",
+        "screens/shots/federleicht/9.webp"
+      ],
+      "trailer": {
+        "video": "screens/shots/federleicht/trailer.mp4",
+        "poster": "screens/shots/federleicht/trailer-poster.webp"
+      }
     }
   ]
 }
