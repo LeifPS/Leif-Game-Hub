@@ -7,7 +7,7 @@ const [, , art, ziel, nur] = process.argv, FPS = 30;
 const P0 = { v: 1, sport: 'tt', S: { tt: { seen: 1 }, bad: { seen: 1 }, ten: { seen: 1 } }, wh: 0, vol: 70, mus: 0, gfx: 'hoch', nr: 7, haut: 2, fris: 1 };
 // je Szene: Sportart, Map, Modus, Stärke, Teile, Dauer
 const SZ = [
-  { k: 'tt', s: 'tt', map: 'arena', mode: '1', lvl: 1, d: 4.6, racket: 'r_eq', out: 'o_neon', fx: 'e_blitz', spur: 's_komet' },
+  { k: 'tt', s: 'tt', map: 'arena', mode: '1', lvl: 0, d: 4.6, racket: 'r_eq', out: 'o_neon', fx: 'e_blitz', spur: 's_komet' },
   { k: 'bad', s: 'bad', map: 'dach', mode: '1', lvl: 3, d: 4.8, racket: 'r_klassik', out: 'o_rot', fx: 'e_konfetti' },
   { k: 'ten', s: 'ten', map: 'sand', mode: '1', lvl: 1, d: 5.4, racket: 'r_klassik', out: 'o_blau', fx: 'e_funken' },
   { k: 'doppel', s: 'ten', map: 'stadion', mode: '2', lvl: 2, d: 5.2, racket: 'r_seraph', out: 'o_galaxie', fx: 'e_licht' },
@@ -24,7 +24,7 @@ async function seite(b, sp, w, h, dsf = 1) {
   });
   return pg;
 }
-const auf = (pg, s, saat) => pg.evaluate(async ([s, saat]) => { MB.menu(); const P = MB.P; Object.assign(P, { map: s.map, mode: s.mode, lvl: s.lvl, racket: s.racket, out: s.out, fx: s.fx, spur: s.spur || 's_std', wh: s.lupe ? 1 : 0, win: 'w_pokal', ball: s.ball || 'b_weiss' }); window.ZLTEST = s.lupe; await MB.toMap(s.map); MB.rk(s.racket); MB.figO(s.out, '210'); saat != null && window.saat(saat); MB.start(); MB.kamSofort(); MB.tick(1 / 60); MB.kamSofort(); MB.tick(1 / 60); Object.assign(MB.ctrl, { tx: 0, ty: -.3, px: 0, py: -.3 }); if (MB.S == 'tt') { const q = Math.random; window.saat(saat * 7 + 3); MB.M.rnd = Math.random; window.saat(saat * 11 + 5); window.st = mensch({ un: .03 }); Math.random = q; } else window.st = mensch({ un: .03 }); }, [s, saat]);
+const auf = (pg, s, saat) => pg.evaluate(async ([s, saat]) => { MB.menu(); const P = MB.P; Object.assign(P, { map: s.map, mode: s.mode, lvl: s.lvl, racket: s.racket, out: s.out, fx: s.fx, spur: s.spur || 's_std', wh: s.lupe ? 1 : 0, win: 'w_pokal', ball: s.ball || 'b_weiss' }); window.ZLTEST = s.lupe; await MB.toMap(s.map); MB.rk(s.racket); MB.figO(s.out, '210'); saat != null && window.saat(saat); MB.start(); MB.kamSofort(); MB.tick(1 / 60); MB.kamSofort(); MB.tick(1 / 60); Object.assign(MB.ctrl, { tx: 0, ty: -.3, px: 0, py: -.3 }); if (MB.S == 'tt' || MB.M.doubles) { const q = Math.random; window.saat(saat * 7 + 3); MB.M.rnd = Math.random; window.saat(saat * 11 + 5); window.st = mensch({ un: .03 }); Math.random = q; } else window.st = mensch({ un: .03 }); }, [s, saat]);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   if (art == 'suche') {
