@@ -5,6 +5,8 @@ import { handschriftWeiche } from './handschrift.js';
 import { logicWeiche } from './logic.js';
 import { liederWeiche } from './lieder.js';
 import { netzkanteWeiche } from './netzkante.js';
-export { NetzkanteRaum } from './netzkante.js'; // Durable Object: Cloudflare braucht die Klasse hier als Export
+import { federleichtWeiche } from './federleicht.js';
+export { NetzkanteRaum } from './netzkante.js'; // Durable Objects: Cloudflare braucht die Klassen hier als Export
+export { FederleichtRaum } from './federleicht.js';
 
-export default { fetch: async (request, env) => altAdresseWeiterleiten(request) || (await netzkanteWeiche(request, env)) || (await logicWeiche(request, env)) || (await handschriftWeiche(request, env)) || (await liederWeiche(request, env)) || handle(request, env) };
+export default { fetch: async (request, env) => altAdresseWeiterleiten(request) || (await netzkanteWeiche(request, env)) || (await federleichtWeiche(request, env)) || (await logicWeiche(request, env)) || (await handschriftWeiche(request, env)) || (await liederWeiche(request, env)) || handle(request, env) };
