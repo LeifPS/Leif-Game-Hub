@@ -1142,6 +1142,51 @@
         "screens/shots/klingentakt/12.webp",
         "screens/shots/klingentakt/13.webp"
       ]
+    },
+    {
+      "id": "riffherz",
+      "name": "Riffherz",
+      "text": "Führe einen Schwarm Lichtfische durch die Strömung, befreie Meerestiere und lass dein Korallenriff wachsen. Nachts beschützt du sein leuchtendes Herz.",
+      "beschreibung": "Die Große Bleiche hat dem Riff alle Farbe genommen, nur ein einziges Korallenherz leuchtet noch. Am Tag lenkst du Glimm und den Lichtschwarm durch die Strömung: Du schwimmst durch Zahlentore, damit der Schwarm wächst, reinigst das Wasser, wählst Gaben, die sich zu stärkeren verschmelzen lassen, und befreist am Ende ein gefangenes Tier. Am Abend steckst du deine Perlen in Korallen, Muscheln und Lichter, und nachts verteidigst du das Riffherz gegen die Trübe und die Großen Schatten. Die Reise führt in 15 Tagen durch fünf Gewässer, vom Sonnenriff über den Tangwald und die Versunkene Stadt bis in die Leuchtende Tiefe, danach geht es im weiten Meer endlos weiter. Unterwegs findest du sieben Gefährten, 22 Tierarten fürs Album und acht besondere Orte. Dazu gibt es vier Wege mit eigener Lichtkunst, eine Garderobe für Glimm und einen Modus nur zum Anschauen des Riffs. Fürs iPad gemacht, läuft auch am PC mit Maus oder Tastatur.",
+      "url": "https://alva-van-wilk.de/riffherz/",
+      "phase": "beta",
+      "erschienen": "2026-12-25",
+      "version": "0.1",
+      "aktualisiert": "2026-12-25",
+      "entwickler": [
+        "Alva"
+      ],
+      "farbe": "#e8447e",
+      "kategorien": [
+        "Action",
+        "Aufbau",
+        "Sammeln"
+      ],
+      "icon": "screens/riffherz-icon.webp",
+      "wallpaper": "screens/riffherz-wallpaper.webp",
+      "schrift": {
+        "familie": "fraunces",
+        "versalien": false,
+        "abstand": -0.03,
+        "fuell": "#fff4ee",
+        "rand": "#7a1d4a",
+        "randbreite": 0.1
+      },
+      "screenshots": [
+        "screens/shots/riffherz/1.webp",
+        "screens/shots/riffherz/2.webp",
+        "screens/shots/riffherz/3.webp",
+        "screens/shots/riffherz/4.webp",
+        "screens/shots/riffherz/5.webp",
+        "screens/shots/riffherz/6.webp",
+        "screens/shots/riffherz/7.webp",
+        "screens/shots/riffherz/8.webp",
+        "screens/shots/riffherz/9.webp",
+        "screens/shots/riffherz/10.webp",
+        "screens/shots/riffherz/11.webp",
+        "screens/shots/riffherz/12.webp",
+        "screens/shots/riffherz/13.webp"
+      ]
     }
   ]
 }
