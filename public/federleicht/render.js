@@ -166,7 +166,7 @@ const VS_FIGS=`#version 300 es
 layout(location=0)in vec3 aP;layout(location=3)in vec2 aU;uniform mat4 uVP,uBo[15];uniform float uExt;void main(){int k=int(aU.x*65535.+.5);gl_Position=uVP*((uBo[k/16]*aU.y+uBo[k%16]*(1.-aU.y))*vec4(aP*uExt,1));}`;
 const FS_DYN=`#version 300 es
 precision highp float;precision highp int;in vec3 vP,vN,vL;flat in int vI;flat in vec2 vQ;out vec4 o;
-uniform vec4 uA[10],uB[10];uniform int uArt,uNr;uniform float uFade,uT,uSatt;uniform vec3 uBc,uBd;
+uniform vec4 uA[10],uB[10];uniform int uArt,uNr;uniform float uFade,uT,uSatt;uniform vec4 uWeg;uniform vec3 uBc,uBd;
 ${NOISE}${PBR}
 // Animierte Beläge. s = Ort auf dem Blatt (Rand etwa bei 1), xe = Leuchten
 vec3 belag(int t,vec2 s,vec3 v,vec3 n,vec3 al,inout float r,inout float m,out vec3 xe){xe=vec3(0);float d=length(s),a=atan(s.y,s.x),T=uT;vec3 B=uBc;
@@ -238,7 +238,7 @@ void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);if(dot(n,v)<0.)n=-n;vec4 A
  for(int i=0;i<4;i++){vec3 d=uLp[i]-vP;vec3 l=normalize(d);float k=1./(1.+dot(d,d)*.03);float dl=uArt==1?max(dot(n,l)*.6+.4,0.):max(dot(n,l),0.);c+=(al*(1.-m)*dl*.62+ggx(n,v,l,f0,max(r,.09))*.8)*uLc[i]*k;}
  vec3 rd=reflect(-v,n);float fr=pow(1.-max(dot(n,v),0.),5.);c+=mix(uGnd,uSky,smoothstep(-.25,.5,rd.y))*(f0+(1.-r)*fr)*(m>.5?1.6:.6);if(t==65)c=min(c,vec3(1.))*.62;
  if(uArt==2)c+=uSky*fr*.35*(1.-r*.5);
- o=vec4(c+ec,uFade*al4);}`;
+ if(uWeg.w>0.){float d=1.-smoothstep(uWeg.w*.30,uWeg.w,distance(vP,uWeg.xyz));al4*=d*d*sqrt(d);if(al4<.002)discard;}o=vec4(c+ec,uFade*al4);}`;
 const VS_NET=`#version 300 es
 layout(location=0)in vec2 a;uniform mat4 uVP;uniform vec4 uHit;uniform vec3 uDell;out vec2 u;out vec3 p;
 void main(){u=a;float q=a.x*2.-1.;p=vec3(q*3.04,.79+a.y*(.734+.026*q*q),0);float hx=abs(p.x-uHit.x),ht=uHit.w,fest=1.-pow(abs(q),6.),an=smoothstep(0.,.018,ht);
@@ -365,7 +365,7 @@ class Renderer{
     gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}
   // Objekt: {mesh,A,B,M | bo (Knochen),art 0 Schläger/sonstiges 1 Ball 2 Figur,mark,mark2,muster,nr,fade}. Schläger mit Bespannung (mesh.s) kommen in zwei Teilen
   drawDyn(list,vp,eye,D,teil=0){const gl=this.gl;let q=null,u=null;const L=list.map(o=>{let k=o.mu;if(!k){k=[];for(let i=1;i<40;i+=4){const t=Math.round(o.B[i]);if(t>=34&&t<60&&!k.includes(t))k.push(t)}if(o.muster>=34&&o.art!=2&&!k.includes(o.muster))k.push(o.muster);k.sort((a,b)=>a-b);o.mu=k}return[this.wahl(o.bo?'G':'D',k),o]});
-    for(const[pr,o]of L){if(pr!=q){q=pr;u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,vp);this.lights(u,D,eye,D.dyn);gl.uniform1f(u.uT,this.T)}if(o.bo)gl.uniformMatrix4fv(u.uBo,false,o.bo);else gl.uniformMatrix4fv(u.uM,false,o.M);gl.uniform1f(u.uExt,o.mesh.ext);gl.uniform4fv(u.uA,o.A);gl.uniform4fv(u.uB,o.B);gl.uniform1i(u.uArt,o.art||0);gl.uniform1i(u.uNr,o.nr??-1);gl.uniform1f(u.uSatt,o.muster||0);gl.uniform1f(u.uFade,o.fade??1);gl.uniform3fv(u.uBc,o.mark||[.1,.2,.5]);gl.uniform3fv(u.uBd,o.mark2||[1,1,1]);gl.bindVertexArray(o.mesh.vao);
+    for(const[pr,o]of L){if(pr!=q){q=pr;u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,vp);this.lights(u,D,eye,D.dyn);gl.uniform1f(u.uT,this.T)}if(o.bo)gl.uniformMatrix4fv(u.uBo,false,o.bo);else gl.uniformMatrix4fv(u.uM,false,o.M);gl.uniform1f(u.uExt,o.mesh.ext);gl.uniform4fv(u.uA,o.A);gl.uniform4fv(u.uB,o.B);gl.uniform1i(u.uArt,o.art||0);gl.uniform1i(u.uNr,o.nr??-1);gl.uniform1f(u.uSatt,o.muster||0);gl.uniform1f(u.uFade,o.fade??1);gl.uniform4fv(u.uWeg,o.weg||[0,0,0,0]);gl.uniform3fv(u.uBc,o.mark||[.1,.2,.5]);gl.uniform3fv(u.uBd,o.mark2||[1,1,1]);gl.bindVertexArray(o.mesh.vao);
       const s=o.mesh.s,a=teil?s:0,n=teil?o.mesh.n-s:s??o.mesh.n;gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,a*4)}}
   // sc: {map,eye,at,fov,ox,dyn:[...],fx:Array,tri:Array}
   render(sc){
@@ -378,11 +378,13 @@ class Renderer{
     if(D.mirror){const mv=new Float32Array([1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1]),mvp=mat4.mul(vp,mv),me=[sc.eye[0],-sc.eye[1],sc.eye[2]];gl.bindFramebuffer(gl.FRAMEBUFFER,this.mir.f);gl.viewport(0,0,this.mir.w,this.mir.h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);this.drawStatic(m,mvp,me,true);this.drawDyn(sc.dyn.filter(o=>!o.noShadow&&o.fade==null),mvp,me,D);gl.bindTexture(gl.TEXTURE_2D,this.mir.t);gl.generateMipmap(gl.TEXTURE_2D)}
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);gl.viewport(0,0,this.w,this.h);gl.clearColor(.01,.01,.012,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     this.drawStatic(m,vp,sc.eye,false);this.drawDyn(sc.dyn.filter(o=>o.fade==null),vp,sc.eye,D);
-    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);{const f=sc.dyn.filter(o=>o.fade!=null);if(f.length)this.drawDyn(f,vp,sc.eye,D)}
+    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);{const f=sc.dyn.filter(o=>o.fade!=null&&!o.weg);if(f.length)this.drawDyn(f,vp,sc.eye,D)}
     // Durchsichtiges von hinten nach vorn: Bespannungen hinter dem Netz, Netz, Bespannungen davor
     const sa=sc.dyn.filter(o=>o.mesh.s!=null).sort((a,b)=>a.M[14]-b.M[14]),vorn=o=>(o.M[14]>0)==(sc.eye[2]>0);gl.depthMask(false);this.drawDyn(sa.filter(o=>!vorn(o)),vp,sc.eye,D,1);gl.depthMask(true);
     {const {p,u}=this.wahl('N',this.muster(this.netT,5));gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);const k=this.hit;gl.uniform4f(u.uHit,k[0],k[1],k[2],k[3]);const dl=this.dell;gl.uniform3f(u.uDell,dl[0],dl[1],dl[2]);gl.uniform3fv(u.uSky,D.sky);gl.uniform1f(u.uK,D.netK||1);gl.uniform1f(u.uT,this.T);gl.uniform4fv(u.uNca,this.netC);gl.uniform4fv(u.uNta,this.netT);gl.bindVertexArray(this.net.vao);gl.drawElements(gl.TRIANGLES,this.net.n,gl.UNSIGNED_SHORT,0)}
     gl.depthMask(false);this.drawDyn(sa.filter(vorn),vp,sc.eye,D,1);
+    // Der eigene Arm läuft weich aus: erst nur die Tiefe, dann die Farbe, damit keine Rückseiten durchscheinen. Nach dem Netz, sonst fehlt es dahinter
+    {const w=sc.dyn.filter(o=>o.weg);if(w.length){gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.colorMask(false,false,false,false);this.drawDyn(w,vp,sc.eye,D);gl.colorMask(true,true,true,true);this.drawDyn(w,vp,sc.eye,D);gl.depthFunc(gl.LESS)}}
     // Effekte
     gl.depthMask(false);const{p,u}=this.pF;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform1f(u.uH,this.h/Math.tan(sc.fov/2)*.5);gl.bindVertexArray(this.fxV);gl.bindBuffer(gl.ARRAY_BUFFER,this.fxB);
     for(const[a,tri,add]of[[sc.triA,1,1],[sc.pt,0,0],[sc.ptA,0,1]]){if(!a||!a.length)continue;const n=Math.min(this.fxMax*9,a.length);for(let i=0;i<n;i++)this.fx[i]=a[i];gl.bufferSubData(gl.ARRAY_BUFFER,0,this.fx,0,n);gl.uniform1i(u.uTri,tri);gl.blendFuncSeparate(gl.SRC_ALPHA,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);gl.drawArrays(tri?gl.TRIANGLES:gl.POINTS,0,n/9)}

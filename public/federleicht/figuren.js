@@ -51,9 +51,9 @@ class Figur{
     if(p.tp&&z.fern){P=plus(p.pos,this.hA,-GRIFF)} // Mitspieler im Netz: Hand folgt dem gemeldeten Schläger
     const weich=1-Math.exp(-dt*(a>-.2&&a<.2?70:16));this.hP=this.hP&&len(sub(this.hP,P))<1.6?mix3(this.hP,P,weich):P;this.hA=norm(mix3(this.hA,Ax,weich));
     // ---- Arme ----
-    const arm=(si,Sch,H,Ac,pol,b)=>{const[E,Hd]=knick(Sch,H,OA,UA,pol),u=norm(sub(E,Sch)),w=norm(sub(Hd,E));let n=cross(u,w);n=len(n)<1e-3?U:norm(n);if(si>0){const Z=cross(u,n);knochen(o,b,u,n,Z,Sch);knochen(o,b+1,w,n,cross(w,n),E)}else{const X=u.map(x=>-x),Y=n.map(x=>-x);knochen(o,b,X,Y,cross(X,Y),Sch);const X2=w.map(x=>-x);knochen(o,b+1,X2,Y,cross(X2,Y),E)}
-      const gel=plus(Hd,w,-.052);let X,Y,Z;if(Ac){Y=Ac;X=ortho(si>0?w:w.map(x=>-x),Y);Z=cross(X,Y)}else{X=si>0?w:w.map(x=>-x);Y=ortho(plus(U,F,.4),X);Z=cross(X,Y)}knochen(o,b+2,X,Y,Z,gel);return Hd};
-    const rb=hd>0?3:6,lb=hd>0?6:3,Hd=arm(hd,Sh,this.hP,this.hA,plus(plus(Sh,Rr,hd*(hoch?.7:.35)),U,hoch&&a<.02?.05:-.8),rb);
+    const arm=(si,Sch,H,Ac,pol,b)=>{const[E,Hd]=knick(Sch,H,OA,UA,pol),u=norm(sub(E,Sch)),w=norm(sub(Hd,E));let n=cross(u,w);n=len(n)<1e-3?U:norm(n);const na=b==3?1:-1,sp=si*na,mz=v=>v.map(x=>x*na),kr=(p,q)=>cross(p,q).map(x=>x*sp),Yn=n.map(x=>x*si);knochen(o,b,mz(u),Yn,kr(mz(u),Yn),Sch);knochen(o,b+1,mz(w),Yn,kr(mz(w),Yn),E); // Linkshänder: die Schlagarme der Modelle werden gespiegelt
+      const gel=plus(Hd,w,-.052);let X,Y,Z;if(Ac){Y=Ac;X=ortho(mz(w),Y)}else{X=mz(w);Y=ortho(plus(U,F,.4),X)}Z=kr(X,Y);knochen(o,b+2,X,Y,Z,gel);return Hd};
+    const rb=3,lb=6,Hd=arm(hd,Sh,this.hP,this.hA,plus(plus(Sh,Rr,hd*(hoch?.7:.35)),U,hoch&&a<.02?.05:-.8),rb);
     // Freier Arm: Ausgleich, bei hohen Bällen zeigt er zum Ball
     {const S2=loc(-.19*hd,1.42,0);let H=K(-.36,.34,1.06+.02*Math.sin(T*2.2+1));if(wa&&hoch)H=mix3(H,a<-.05?K(-.30,.42,1.92):K(-.34,.08,1.05),wa);else if(wa)H=mix3(H,K(rueck?.10:-.62,rueck?-.30:-.22,1.18),wa);if(z.serve!=null&&z.serve<0)H=plus(z.ball,U,-.03);
       if(g=='jubel')H=mix3(H,K(-.42,.05,1.95+.07*Math.sin(this.gt*10+2)),smo(this.gt/.4));else if(g=='trauer')H=mix3(H,K(-.22,.12,.78),smo(this.gt/.5));this.lH=this.lH&&len(sub(this.lH,H))<1.6?mix3(this.lH,H,1-Math.exp(-dt*13)):H;arm(-hd,S2,this.lH,null,plus(plus(S2,Rr,-hd*.5),U,-.7),lb)}
@@ -77,7 +77,7 @@ class Figur{
   kopfM(){const[X,Y,Z,p]=this.KM,g=GE[2];return mat4.basis(X,Y,Z,[0,1,2].map(r=>p[r]-(X[r]*g[0]+Y[r]*g[1]+Z[r]*g[2])))}
 }
 // Eigener Arm aus der Sicht über die Schulter: nur Ober-, Unterarm und Hand, alles andere liegt zusammengefaltet in der Schulter.
-// Die Schulter liegt unter dem Bildrand, der Arm wird bis dorthin gestreckt
-function eigenerArm(bo,S,kopf,achse,hd){const H=plus(kopf,achse,-GRIFF*1.3),D=len(sub(H,S)),q=Math.max(1,D/.565),U=[0,1,0],[E,Hd]=knick(S,H,OA*q,UA*q,plus(plus(S,U,-.9),[1,0,0],hd*.55)),u=norm(sub(E,S)),w=norm(sub(Hd,E));let n=norm(cross(u,w));const rb=hd>0?3:6;
+// Der Arm behält immer seine natürliche Länge und zeigt zur Schulter S unter dem Bildrand. Reicht er nicht bis dorthin, blendet game.js ihn zum Oberarm hin aus
+function eigenerArm(bo,S,kopf,achse,hd){const H=plus(kopf,achse,-GRIFF*1.3),U=[0,1,0],q=1.2,D=len(sub(H,S)),L=(OA+UA)*q*.965;if(D>L)S=plus(H,sub(S,H),L/D);const [E,Hd]=knick(S,H,OA*q,UA*q,plus(plus(S,U,-.9),[1,0,0],hd*.55)),u=norm(sub(E,S)),w=norm(sub(Hd,E));let n=norm(cross(u,w));const rb=3;
   for(let i=0;i<15;i++){const k=i*16;for(let j=0;j<16;j++)bo[k+j]=0;bo[k+12]=S[0];bo[k+13]=S[1];bo[k+14]=S[2];bo[k+15]=1}
-  const g=hd>0?1:-1,X=u.map(x=>x*g),Y=n.map(x=>x*g),X2=w.map(x=>x*g),d=1.12,mm=(x,f)=>x.map(v=>v*f);knochen(bo,rb,mm(X,q),mm(Y,d),mm(cross(X,Y),d),S);knochen(bo,rb+1,mm(X2,q),mm(Y,d),mm(cross(X2,Y),d),E);const Ya=achse,Xa=ortho(X2,Ya);knochen(bo,rb+2,Xa,Ya,cross(Xa,Ya),plus(Hd,w,-.052*1.2),1.2);return bo}
+  const g=hd>0?1:-1,X=u,Y=n.map(x=>x*g),X2=w,kr=(p,q)=>cross(p,q).map(x=>x*g),d=1.2,mm=(x,f)=>x.map(v=>v*f);knochen(bo,rb,mm(X,q),mm(Y,d),mm(kr(X,Y),d),S);knochen(bo,rb+1,mm(X2,q),mm(Y,d),mm(kr(X2,Y),d),E);const Ya=achse,Xa=ortho(X2,Ya);knochen(bo,rb+2,Xa,Ya,kr(Xa,Ya),plus(Hd,w,-.052*1.2),1.2);return bo}
