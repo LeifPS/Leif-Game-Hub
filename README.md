@@ -261,7 +261,7 @@ Musik-Ratespiel für mehrere Handys unter `https://lieder.leifps.de` (auch `hub.
 
 ## Klingentakt (liegt direkt im Hub-Repo)
 
-Das Rhythmusspiel Klingentakt liegt wie Netzkante ohne eigenes Repo in `public/klingentakt/` und läuft über `https://lgh.leifps.workers.dev/klingentakt/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`.
+Das Rhythmusspiel Klingentakt liegt wie Matchball ohne eigenes Repo in `public/klingentakt/` und läuft über `https://lgh.leifps.workers.dev/klingentakt/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`.
 
 - `game.js`: Ablauf, Steuerung, Wertung und die Liste `DUELLE` (Song, Gegner, Szenen). `chart*.js`: Noten je Duell. `rating.js`: feste Sterne-Formel, `node public/klingentakt/rating.js` zeigt die Sterne aller Maps. `gl.js`, `stage*.js`: Bühne in WebGL. `art.js`, `fencer.js`, `daemon.js`, `ritter.js`, `art4.js`, `faces.js`: alle Zeichnungen, sie entstehen beim Laden. `sound.js`: Song-Uhr und Klingenklänge.
 - `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `klingentakt`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
@@ -274,46 +274,38 @@ Musik (steht auch im Spiel hinter dem Notensymbol):
 - „Glorious Morning“ von Waterflame, Newgrounds 91476, CC BY-NC-SA 3.0 (nicht kommerziell)
 - „Flamewall“ von Camellia aus „Tera I/O“, vom Künstler für Rhythmusspiele freigegeben, Titel und Name müssen genannt werden
 
-## Federleicht (liegt direkt im Hub-Repo)
+## Matchball (liegt direkt im Hub-Repo)
 
-Das Badmintonspiel Federleicht liegt wie Netzkante ohne eigenes Repo in `public/federleicht/` und läuft über `https://lgh.leifps.workers.dev/federleicht/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`. Das Grundgerüst (Menü, Ranked, Boxen, Shop, Online, Renderer) stammt aus Netzkante.
+Matchball vereint Tischtennis (früher Netzkante), Badminton (früher Federleicht) und Tennis in einem Spiel. Es hat kein eigenes Repo, sondern liegt in `public/matchball/`. Der Hub öffnet es über `https://lgh.leifps.workers.dev/matchball/`: Damit läuft es unter einer anderen Adresse als `hub.leifps.de`, hat also einen eigenen Browser-Speicher und kommt nicht an die Hub-Daten. Wird `lgh.leifps.workers.dev` einmal ganz abgeschaltet, braucht das Spiel vorher eine andere Adresse. Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`).
 
-- `core.js`: Federball-Physik, Badmintonregeln, Laufwege und Bots (ohne Grafik). Aus Schwungrichtung, Schwungtempo und Ballhöhe wird der Schlag (`deute()`). `figuren.js`: Spielfiguren mit Beinen, Armen und Schlagbewegungen. `render.js`: WebGL-Darstellung und Maps. `game.js`: Steuerung, Menü, Ranked, Kosmetik und Ton.
-- Die `*.json` sind 3D-Modelle aus Blender (Base64), `halle.jpg`, `arena.jpg`, `garten.jpg` und `dach.jpg` das gebackene Licht, `rang_<Rang>_<Stufe>.webp` die Abzeichen, `vorschau.webp` die Bilder für Shop und Sammlung (16 je Zeile, Reihenfolge `VS` in `game.js`).
-- `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `federleicht`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
-- **Kosmetik** steht in `game.js` wie bei Netzkante (`RK`, `BL`, `TB`, `NT`, `FX`, `WN`, `SP`), dazu `TR` für Outfits. Hautton, Frisur, Haarfarbe und Rückennummer sind frei in den Optionen.
+**Eine Sportart je Seitenaufruf.** `index.html` liest `?s=tt|bad|ten` (sonst die zuletzt gespielte aus dem Spielstand, beim ersten Start fragt die Startauswahl) und lädt danach nur deren Dateien. Der Wechsel im Menü lädt die Seite neu.
 
-Alle Quellskripte liegen in `grafik/federleicht/`:
+| Datei | Inhalt |
+| --- | --- |
+| `core-tt.js`, `core-bad.js`, `core-ten.js` | Physik, Regeln, Laufwege und Bots je Sportart, ohne Grafik |
+| `s-tt.js`, `s-bad.js`, `s-ten.js` | Maps, Netz, Feldlinien und Maße je Sportart (`SPORT`) |
+| `sporten.js` | Namen, Texte, Satzlängen und Feinwerte je Sportart (`SPORTEN`) |
+| `kosmetik.js` | alle 269 Teile (`RK` Schläger, `BL` Bälle, `TB` Felder, `NT` Netze, `TR` Outfits, `FX` Punkteffekte, `WN` Siege, `SP` Ballspuren), `ALIAS` für zusammengelegte Teile aus den alten Spielen |
+| `figuren.js` | Spielfiguren mit Beinen, Armen und Schlagbewegungen |
+| `render.js` | WebGL-Darstellung, für alle Sportarten gleich |
+| `game.js` | Steuerung, Menü, Ranked, Boxen, Shop, Online, Zeitlupe und Ton |
+| `tt/`, `bad/`, `ten/` | Maps als Blender-Modelle (Base64) mit gebackenem Licht |
+| `m/` | Schläger, Bälle, Figuren, Frisuren und Siegmodelle, werden erst geladen, wenn sie gebraucht werden |
+| `rang/`, `vorschau-*.webp`, `karte-*.webp` | Abzeichen, Bilder für Shop und Sammlung, Bilder der Startauswahl |
 
-- Modelle und Maps (Blender als Python-Modul `bpy`): `schlaeger.py`, `baelle.py`, `figur.py`, `karten.py <map> <samples> <größe>` (backt auch das Licht), `laub.py garten 12000` (Blätter, direkt nach `karten.py garten`), `abzeichen.py`, `bilder.py`, `hub.py` (Icon).
-- Aus dem laufenden Spiel gefilmt (Playwright): `vorschau.cjs` und `vorschau.py` (Shop-Bilder), `banner.cjs`, `film.cjs` und `schnitt.sh` (Trailer und Screenshots).
+- **Spielstand:** ein Schlüssel `matchball`. Münzen, Boxen, Sammlung, Figur und Ausrüstung gelten überall, unter `S.tt`, `S.bad` und `S.ten` liegen Map, Einstellungen und Ränge je Sportart. Beim ersten Start übernimmt `game.js` die Schlüssel `netzkante` und `federleicht` und lässt sie unverändert liegen.
+- **Alte Adressen:** `public/netzkante/` und `public/federleicht/` leiten nur noch weiter. Im Hub sorgt `"vorher": ["netzkante", "federleicht"]` in `games.json` dafür, dass alte Links, Favoriten und Bibliothekseinträge auf Matchball zeigen und die im Hub gesicherten Spielstände beim ersten Start mitgehen. Das geht mit jedem Spiel, das in einem anderen aufgeht. Spielzeit und Bewertungen der alten Spiele werden nicht umgerechnet.
+- **Kosmetik:** `c` legt die Seltenheit fest: bis 200 gewöhnlich, bis 400 selten, bis 700 episch, bis 1200 legendär, darüber mythisch. Richtschnur: gewöhnlich = Farbe, selten = Muster, episch = besondere Form oder kleine Animation, legendär = große Animation oder bewegte Teile, mythisch = beides. Jedes Teil funktioniert in allen Sportarten. Sonderformen der Schläger gibt es je Sportart als eigenes Modell (`m/tt_*`, `m/bad_*`, `m/ten_*`). Bewegte Teile dreht der Shader: Bewegungsart im siebten Materialwert, Drehpunkt in den UV-Daten.
+- `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `matchball`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
 
-### Federleicht: Ton
+Alle Quellskripte liegen in `grafik/matchball/`:
 
-`klang.py` baut `klang.mp3`, `musik.py` baut `musik.mp3`. Schläger, Ballaufprall und Schritte mischen kurze echte Aufnahmen (Klanghölzer, Trommeln, gezupfte Geige aus „VSCO 2 Community Edition“ von Versilian Studios, CC0, und Schlägertreffer aus Netzkante) mit berechneten Schwingungen der Besaitung, das Schuhquietschen ist ganz berechnet. Alle übrigen Klänge stammen aus der CC0-Klangdatei von Netzkante (Quellen siehe dort). Der Knacks am Dateianfang ist die gleiche Marke wie dort: nicht wegschneiden. Die Musik ist eine eigene Komposition, 32 Takte als nahtlose Schleife, gespielt mit Instrumenten aus VSCO 2 CE (Harfe, Flöte, Marimba, Geigen, Kontrabass, Glockenspiel, Schlagwerk).
+- Modelle und Maps (Blender als Python-Modul `bpy`): `schlaeger.py [bad|ten|tt|alle]`, `baelle.py`, `figur.py`, `plaetze.py <sand|rasen|stadion|kueste> <samples> <größe>` (Tennisplätze samt Licht), `karten.py` (Werkzeuge dafür), `laub.py ten/<map> <anzahl>` und danach `laubputz.py ten/<map>` (Blätter), `leinwand.py`, `abzeichen.py`, `bilder.py`, `hub.py` (Icon). Die Maps für Tischtennis und Badminton sind unverändert übernommen, ihre Skripte stehen im Git-Verlauf unter `grafik/federleicht/`.
+- Aus dem laufenden Spiel aufgenommen (Playwright): `vorschau.cjs` und `vorschau.py` (Shop-Bilder), `hero.cjs` (Nahaufnahmen), `banner.cjs`, `titel.cjs`, `film.cjs` mit `testspieler.js` und `schnitt.sh` (Trailer und Screenshots).
 
-### Federleicht online
+### Matchball: Ton
 
-`src/federleicht.js` läuft als Durable Object `FederleichtRaum` (Bindung `FEDERLEICHT` in `wrangler.jsonc`). Adressen: `/api/federleicht/suche`, `/neu`, `/raum?c=CODE` (alle WebSocket) und `/status`. Ablauf, Verzögerung, Zeitlupe und Abbruch arbeiten wie bei Netzkante online. Unterschiede: Punkte je Satz sind wählbar (7, 11, 15, 21), der Server prüft Aufschlagort und Schlagtempo (höchstens 95 m/s), und im Doppel ergibt sich aus der Flugbahn, wer dran ist. In Ranked springt unter 1150 MMR nach 6 bis 14 Sekunden ein Bot ein, er ist im Spiel als Bot gekennzeichnet. `src/federleicht-core.js` ist eine Kopie von `public/federleicht/core.js`; `npm test` schlägt an, wenn beide auseinanderlaufen.
-
-## Netzkante (liegt direkt im Hub-Repo)
-
-Das Tischtennisspiel Netzkante hat kein eigenes Repo, sondern liegt in `public/netzkante/` und wird mit dem Hub ausgeliefert. Der Hub öffnet es über `https://lgh.leifps.workers.dev/netzkante/`: Damit läuft es unter einer anderen Adresse als `hub.leifps.de`, hat also einen eigenen Browser-Speicher und kommt nicht an die Hub-Daten. Wird die Adresse `lgh.leifps.workers.dev` einmal ganz abgeschaltet, braucht das Spiel vorher eine andere (z. B. ein eigenes Repo mit eigenem Worker).
-
-- `core.js`: Physik, Regeln und Bots (ohne Grafik), `render.js`: WebGL-Darstellung und Maps, `game.js`: Steuerung, Menü, Ranked, Kosmetik und Ton. Die `*.json` neben den Bildern sind die 3D-Modelle aus Blender (Base64), `halle.jpg`, `garage.jpg`, `keller.jpg` und `arena.jpg` das gebackene Licht, `rang_<Rang>_<Stufe>.webp` die Abzeichen.
-- `lgh-modul.js` ist angepasst: Es meldet und verpackt nur den Schlüssel `netzkante`. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
-- Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`), einen Update-Log gibt es ohne eigenes Repo nicht.
-- Banner und Icon sind in Blender aus den Modellen des Spiels gerendert, Screenshots und Trailer stammen aus dem laufenden Spiel.
-
-### Netzkante: Kosmetik
-
-- Alle Teile stehen in `game.js` (`RK` Schläger, `BL` Bälle, `TB` Tische, `NT` Netze, `FX` Punkteffekte, `WN` Siege, `SP` Ballspuren). `c` legt die Seltenheit fest: bis 200 gewöhnlich, bis 400 selten, bis 700 episch, bis 1200 legendär, darüber mythisch. Richtschnur: gewöhnlich = Farbe, selten = Muster, episch = besondere Form oder kleine Animation, legendär = große Animation oder bewegte Teile, mythisch = beides.
-- Schlägerformen (`racket_*.json`) und Siegmodelle (`sieg_*.json`) kommen aus Blender und werden erst geladen, wenn sie gebraucht werden. Bewegte Teile (Flügel, Zahnräder, Zeiger, Augen) dreht der Shader: Bewegungsart im siebten Materialwert, Drehpunkt in den UV-Daten.
-- `vorschau.webp` enthält die Bilder für Shop und Sammlung (16 je Zeile, Reihenfolge `VS` in `game.js`).
-
-### Netzkante: Ton
-
-Alle Klänge sind echte Aufnahmen, nichts ist synthetisch erzeugt (nur der Nachhall der vier Räume wird berechnet). Sie liegen geschnitten und gemischt hintereinander in `klang.mp3`, die Stellen stehen in `game.js` (`KLANG`). Der Knacks am Dateianfang ist eine Marke, an der das Spiel den Vorlauf des Browsers ausgleicht: nicht wegschneiden.
+Die Klänge liegen hintereinander in `klang.mp3`, die Stellen stehen in `game.js` (`KLANG`). Der Knacks am Dateianfang ist eine Marke, an der das Spiel den Vorlauf des Browsers ausgleicht: nicht wegschneiden. Tischtennis nutzt nur echte Aufnahmen. Badminton- und Tennisschläge, Ballaufprall und Schritte mischen kurze echte Aufnahmen (Klanghölzer, Trommeln, gezupfte Geige, Schlägertreffer) mit berechneten Schwingungen der Besaitung, das Schuhquietschen ist ganz berechnet, ebenso der Nachhall der Orte. `klang.py` baut die Datei aus den früheren Klangdateien von Netzkante und Federleicht (Git-Verlauf), `musik.py` die Musik.
 
 Quellen, alle CC0 (Namensnennung freiwillig):
 
@@ -323,15 +315,25 @@ Quellen, alle CC0 (Namensnennung freiwillig):
 - Stoff, Bücher, Riegel, Münzen, Karten: Kenney (kenney.nl), „RPG Sounds“ und „Casino Audio“
 - Schwung, Knöpfe, Klick, Metallklang, Blasen, Flamme, Wind, Beifall: „Swishes Sound Pack“, „16 Button Clicks“, „Click“, „4 Metal Dings/Rings“, „Bubble Sound Effects“, „Flare Ignition“, „25 Sounds from Avalanche Minigame“ und „Applause in a large hall or church“, OpenGameArt.org
 
-Die Musik (`musik.mp3`) ist eine eigene Komposition, 32 Takte als nahtlose Schleife, und läuft nur außerhalb der Matches. Gespielt mit echten Instrumentenaufnahmen (Klavier, Kontrabass, Marimba, Harfe, Geige, Glockenspiel, Trommeln) aus „VSCO 2 Community Edition“ von Versilian Studios (CC0), als Schlagzeug dienen dazu Ball, Schläger und Tisch aus `klang.mp3`.
+- Klanghölzer, Trommeln und gezupfte Geige: „VSCO 2 Community Edition“ von Versilian Studios
 
-### Netzkante online
+Die Musik (`musik.mp3`) ist eine eigene Komposition, 32 Takte als nahtlose Schleife, gespielt mit Instrumenten aus VSCO 2 CE (CC0). Sie läuft nur außerhalb der Matches.
 
-`src/netzkante.js` (Gegnersuche, Räume, Schiedsrichter) läuft als Durable Object `NetzkanteRaum` (Bindung `NETZKANTE` in `wrangler.jsonc`, im Dashboard ist nichts einzurichten). Adressen: `/api/netzkante/suche`, `/neu`, `/raum?c=CODE` (alle WebSocket) und `/status`.
+### Matchball online
+
+Jede Sportart hat ihren eigenen Raum-Dienst (Durable Object), im Dashboard ist nichts einzurichten:
+
+| Sportart | Datei | Klasse und Bindung | Adressen |
+| --- | --- | --- | --- |
+| Tischtennis | `src/netzkante.js` | `NetzkanteRaum`, `NETZKANTE` | `/api/netzkante/…` |
+| Badminton | `src/federleicht.js` | `FederleichtRaum`, `FEDERLEICHT` | `/api/federleicht/…` |
+| Tennis | `src/tennis.js` | `TennisRaum`, `TENNIS` | `/api/tennis/…` |
+
+Jeweils mit `suche`, `neu`, `raum?c=CODE` (alle WebSocket) und `status`. Die alten Namen bleiben, weil sie an den angelegten Durable Objects hängen.
 
 - **Ablauf:** Wer schlägt, schickt den Ballzustand direkt nach dem Treffer. Alle Geräte und der Server rechnen die Flugbahn mit derselben festen Schrittweite. Der Server prüft Reihenfolge, Ort, Zeit und Tempo des Treffers und vergibt allein die Punkte.
 - **Verzögerung:** Der wegfliegende Ball läuft beim Schlagenden etwas langsamer, damit er drüben ankommt, wenn auch die Antwort da ist. Der ankommende Ball läuft immer in normalem Tempo.
-- **Zeitlupe:** Entscheidet eine Kante, ein Netzroller oder ein hauchdünn ausgegangener Ball den Punkt, schickt der Server `zl: 1` mit und verlängert die Pause um 5,7 s. Beide Geräte zeigen dann die eigene, gleich gerechnete Bahn (`knapp()` und `Spur` in `core.js`). Höchstens alle vier Punkte, bei Satz und Match immer.
+- **Zeitlupe:** Entscheidet eine Kante, ein Netzroller oder ein hauchdünn ausgegangener Ball den Punkt, schickt der Server `zl: 1` mit und verlängert die Pause um 5,7 s. Beide Geräte zeigen dann die eigene, gleich gerechnete Bahn (`knapp()` und `Spur` in `core-*.js`). Höchstens alle vier Punkte, bei Satz und Match immer.
 - **Abbruch:** Nach einem Verbindungsabbruch bleiben 15 Sekunden zum Zurückkommen, danach gewinnt das andere Team. Ein neuer Deploy beendet laufende Matches ohne Wertung.
-- **Ranked:** Gesucht wird erst ein echter Gegner. Kommt in 6 bis 14 Sekunden (zufällig) keiner, springt unter 1150 MMR ein Bot ein, ohne Hinweis im Spiel; ab 1150 MMR (Platin) wird ohne Ende weitergesucht. Die MMR ist erst nach fünf Platzierungsmatches zu sehen. Die MMR liegt im Spielstand des Spielers, der Server übernimmt sie ungeprüft.
-- `src/netzkante-core.js` ist eine Kopie von `public/netzkante/core.js`; `npm test` schlägt an, wenn beide auseinanderlaufen.
+- **Ranked:** Gesucht wird erst ein echter Gegner. Kommt in 6 bis 14 Sekunden (zufällig) keiner, springt unter 1150 MMR ein Bot ein, er ist im Spiel als Bot gekennzeichnet; ab 1150 MMR (Platin) wird ohne Ende weitergesucht. Die MMR ist erst nach fünf Platzierungsmatches zu sehen. Die MMR liegt im Spielstand des Spielers, der Server übernimmt sie ungeprüft.
+- `src/netzkante-core.js`, `src/federleicht-core.js` und `src/tennis-core.js` sind Kopien von `public/matchball/core-tt.js`, `core-bad.js` und `core-ten.js`; `npm test` schlägt an, wenn sie auseinanderlaufen.

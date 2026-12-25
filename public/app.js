@@ -50,11 +50,15 @@
     if (sp.version) return { version: String(sp.version), datum: sp.aktualisiert ? sp.aktualisiert + 'T12:00:00+01:00' : null, offiziell: false, manuell: true };
     return null;
   }
+  /* Zusammengelegte Spiele: games.json "vorher": ["alteid", …] nennt die Spiele, die in diesem aufgegangen sind. Alte Links, Favoriten und
+     Bibliothekseinträge zeigen dann auf das neue Spiel, und beim ersten Start bekommt es die Hub-Spielstände der alten Spiele mit. */
+  function vorherVon(id) { var sp = spiele.filter(function (g) { return g.id === id; })[0]; return (sp && sp.vorher) || []; }
+  function neueId(id) { for (var i = 0; i < spiele.length; i++) if ((spiele[i].vorher || []).indexOf(id) >= 0) return spiele[i].id; return id; }
   function kategorien(sp) { return sp.kategorien || []; }
   function spielbar() { return spiele.filter(function (s) { return s.url; }); }
   /* Favoriten: pro Konto auf dem Server (/api/favoriten), zusätzlich pro Konto auf dem Gerät zwischengespeichert, damit sie sofort da sind. Sie stehen oben in Bibliothek und Spieleliste. */
   var favoriten = [];
-  function favIst(id) { return favoriten.indexOf(id) >= 0; }
+  function favIst(id) { return favoriten.indexOf(id) >= 0 || vorherVon(id).some(function (x) { return favoriten.indexOf(x) >= 0; }); }
   function favKey() { var n = window.LghKonto && LghKonto.name(); return n ? 'lgh.fav.' + String(n).toLowerCase() : null; }
   function favLokal() { var k = favKey(); try { var l = k && JSON.parse(localStorage.getItem(k)); return Array.isArray(l) ? l.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
   function favNachOben(l) { return l.filter(function (s) { return favIst(s.id); }).concat(l.filter(function (s) { return !favIst(s.id); })); }
@@ -308,7 +312,7 @@
   function bibKey() { var n = window.LghKonto && LghKonto.name(); return n ? 'lgh.bibl.' + String(n).toLowerCase() : null; }
   function bibLokal() { var k = bibKey(); try { var o = (k && JSON.parse(localStorage.getItem(k))) || {}; return { gespielt: o.gespielt || {}, aus: o.aus || {}, ein: o.ein || {} }; } catch (e) { return { gespielt: {}, aus: {}, ein: {} }; } }
   function bibSchreiben(o) { var k = bibKey(); if (!k) return; try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { } }
-  function bibGespielt(id) { var o = bibLokal(), z = zuletztLokal(); return Math.max(o.gespielt[id] || 0, z[id] || 0, weiterServer[id] || 0); }
+  function bibGespielt(id) { var o = bibLokal(), z = zuletztLokal(); return Math.max.apply(null, [id].concat(vorherVon(id)).map(function (x) { return Math.max(o.gespielt[x] || 0, z[x] || 0, weiterServer[x] || 0); })); }
   function bibIst(id) {
     if (favIst(id)) return true;
     var o = bibLokal(); if (o.ein[id]) return true;
@@ -322,8 +326,8 @@
   }
   function bibNeu() { seiteFertig = false; renderSide(aktivIdAusHash(), location.hash === '#freunde', location.hash === '#wikis'); }
   function weiterListe() {
-    var l = zuletztLokal(), alle = {}; Object.keys(weiterServer).forEach(function (i) { alle[i] = weiterServer[i]; });
-    Object.keys(l).forEach(function (i) { if (!(alle[i] > l[i])) alle[i] = l[i]; });
+    var l = zuletztLokal(), alle = {}; Object.keys(weiterServer).forEach(function (i) { var n = neueId(i); alle[n] = Math.max(alle[n] || 0, weiterServer[i]); });
+    Object.keys(l).forEach(function (i) { var n = neueId(i); if (!(alle[n] > l[i])) alle[n] = l[i]; });
     return Object.keys(alle).sort(function (a, b) { return alle[b] - alle[a]; }).map(function (i) {
       var sp = spiele.filter(function (g) { return g.id === i && g.url; })[0]; return sp ? { sp: sp, ts: alle[i] } : null;
     }).filter(Boolean).slice(0, WEITER_MAX);
@@ -789,6 +793,10 @@
   function standUebergabe(id, sp) {
     try {
       var j = localStorage.getItem(STAND + id);
+      if (!j) {   // zusammengelegtes Spiel beim ersten Start: die Stände der alten Spiele mitgeben, das Spiel übernimmt sie selbst
+        var d = {}; vorherVon(id).forEach(function (x) { try { var o = JSON.parse(localStorage.getItem(STAND + x)); if (o && o.d) for (var k in o.d) if (typeof o.d[k] === 'string') d[k] = o.d[k]; } catch (e2) { } });
+        if (Object.keys(d).length) j = JSON.stringify({ t: Date.now(), d: d });
+      }
       if (!j) return { hash: '', json: null };
       var h = bytesZuB64(new TextEncoder().encode(j));
       if (h.length <= HASH_MAX) return { hash: '#lgh=' + h, json: null };
@@ -965,7 +973,7 @@
     var h = Math.round(sek / 3600); if (h < 24) return 'vor ' + h + ' Std.';
     var t = Math.round(sek / 86400); return t === 1 ? 'gestern' : 'vor ' + t + ' Tagen';
   }
-  function spielName(id) { var sp = spiele.filter(function (x) { return x.id === id; })[0]; return sp ? sp.name : id; }
+  function spielName(id) { id = neueId(id); var sp = spiele.filter(function (x) { return x.id === id; })[0]; return sp ? sp.name : id; }
   function anz(f) { return f.anzeige || f.name; }
   function frItem(av, f, status, akt) {
     return '<div class="fr-item"><a class="fr-hl" href="#profil/' + encodeURIComponent(f.name) + '"' + (f.spiel ? ' data-fr="' + esc(f.name) + '"' : '') + ' aria-label="Profil von ' + esc(anz(f)) + '">' + LghKonto.avatar('avatar', f.name, anz(f), f.av) +
@@ -1745,9 +1753,10 @@
   }
   function favUmschalten(id) {
     var alt = favoriten.slice(), an = !favIst(id);
-    favAnwenden(an ? favoriten.concat([id]) : favoriten.filter(function (x) { return x !== id; }));
+    var alte = an ? [] : vorherVon(id).filter(function (x) { return favoriten.indexOf(x) >= 0; });
+    favAnwenden(an ? favoriten.concat([id]) : favoriten.filter(function (x) { return x !== id && alte.indexOf(x) < 0; }));
     if (!window.LghKonto) return;
-    LghKonto.favoriten.setzen(id, an).then(function (res) {
+    Promise.all(alte.map(function (x) { return LghKonto.favoriten.setzen(x, false); })).then(function () { return LghKonto.favoriten.setzen(id, an); }).then(function (res) {
       if (!res.ok) { favAnwenden(alt); return; }   // Server hat abgelehnt oder war nicht erreichbar: zurück zum alten Stand
       if (Array.isArray(res.j.favoriten) && JSON.stringify(res.j.favoriten) !== JSON.stringify(favoriten)) favAnwenden(res.j.favoriten);
     });
@@ -1995,6 +2004,7 @@
     var m = /^#spiel\/([^\/]+)(\/play)?$/.exec(location.hash);
     var sp = null;
     if (m) { var id = decodeURIComponent(m[1]); sp = spiele.filter(function (s) { return s.id === id && (s.url || s.wartung); })[0] || null; }
+    if (m && !sp && neueId(id) !== id) { location.replace('#spiel/' + encodeURIComponent(neueId(id)) + (m[2] || '')); return; }
     if (m && !sp) { location.replace('#'); return; }
     if (m && m[2] && !sp.url) { location.replace('#spiel/' + encodeURIComponent(sp.id)); return; }   // in Wartung: nur die Detailseite
 

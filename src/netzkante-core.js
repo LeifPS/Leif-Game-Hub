@@ -1,4 +1,4 @@
-// Kopie von public/netzkante/core.js für den Server (gleiche Physik und Regeln). Nicht von Hand ändern: test/netzkante.test.js prüft, dass beide gleich sind.
+// Kopie von public/matchball/core-tt.js für den Server (gleiche Physik und Regeln). Nicht von Hand ändern: test/netzkante.test.js prüft, dass beide gleich sind.
 // ===== Physik, Regeln und Bots (ohne Grafik, damit alles einzeln testbar bleibt) =====
 // Einheiten: Meter, Sekunden, rad/s. x = rechts, y = hoch, z = zum Spieler hin. Platte liegt bei y = 0.76.
 const R=.02, M=.0027, G=9.81, RHO=1.2, AREA=Math.PI*R*R, KD=.5*RHO*AREA*.42/M, KL=.5*RHO*AREA/M;
@@ -176,7 +176,7 @@ class Match{
     this.k=0;this.phase='ready';this.t0=this.time;this.rally=0;this.bn=0;this.netTouch=false;this.cool=0;
     for(const p of this.pl){p.plan=null;p.err=null;p.dm=null}
     const d=si.team?-1:1,sx=this.doubles?d*.38:0;this.server.pos=[sx,1.02,d*1.62];this.server.vel=[0,0,0];this.hold();this.on('ready',this.server)}
-  hold(){const s=this.server,d=s.team?-1:1;const b=this.b;if(!s.bot&&s.ray){const z=d*1.6,t=(z-s.eye[2])/s.ray[2];b.p=[clamp(s.eye[0]+s.ray[0]*t,this.doubles?.06:-.95,this.doubles?.8:.95),clamp(s.eye[1]+s.ray[1]*t,.86,1.12),z]}else b.p=[clamp(s.pos[0]-.02,-1,1),1.0,d*1.52];b.v=V();b.w=V()}
+  hold(){const s=this.server,d=s.team?-1:1;const b=this.b;if(!s.bot&&s.ray){const z=d*1.6,t=(z-s.eye[2])/s.ray[2];b.p=[clamp(s.eye[0]+s.ray[0]*t,this.doubles?.28:-.95,this.doubles?.8:.95),clamp(s.eye[1]+s.ray[1]*t,.86,1.12),z]}else b.p=[clamp(s.pos[0]-.02,-1,1),1.0,d*1.52];b.v=V();b.w=V()}
   get hitter(){const q=this.seq[this.k%this.seq.length];return this.P(q[0],q[1])}
   toss(){if(this.phase!='ready')return;this.phase='toss';this.b.v=[0,this.server.bot?2.35:2.85,0];this.b.w=V();this.on('toss',this.server)}
   // Online (net=1): Punkte vergibt nur der Server. Lokal bleibt es bei der Vorahnung 'fin', der Ball fliegt weiter.

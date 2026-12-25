@@ -28,9 +28,9 @@ function match(t, q = 1) {
 const h = (s) => ({ t: 'h', p: s.p, v: s.v, w: s.w, n: s.n, im: 4 });
 
 test('Federleicht: Kern und Maße stimmen mit dem Spiel überein', () => {
-  const spiel = lies('public/federleicht/core.js'), server = lies('src/federleicht-core.js');
+  const spiel = lies('public/matchball/core-bad.js'), server = lies('src/federleicht-core.js');
   assert.equal(server.slice(server.indexOf('\n') + 1, server.lastIndexOf('export {')).trim(), spiel.slice(0, spiel.indexOf("if(typeof module!='undefined')")).trim());
-  const maps = lies('public/federleicht/render.js');
+  const maps = lies('public/matchball/s-bad.js');
   for (const [k, m] of Object.entries(MASSE)) { const x = new RegExp('\\b' + k + ":\\{name:'[^']+',room:\\{x:([\\d.]+),z0:([\\d.]+),z1:([\\d.]+)\\}").exec(maps); assert.equal(m.x, +x[1]); assert.equal(m.z0, Math.min(+x[2], +x[3])); assert.equal(m.z1, m.z0); }
 });
 

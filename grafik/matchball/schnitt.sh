@@ -1,0 +1,5 @@
+#!/bin/bash
+# Setzt den Trailer aus den Bildern von film.cjs zusammen: schnitt.sh BILDORDNER TITELBILD.png
+D="$(cd "$(dirname "$0")" && pwd)"; Z="$D/../../public/screens/shots/matchball/trailer.mp4"; N=$(ls "$1"/f_*.jpg | wc -l)
+read O A E V T <<< $(awk -v n=$N 'BEGIN{d=n/30;print d-.5,d+1.35,d+.25,d+1.4,d+1.6}')
+ffmpeg -v error -y -framerate 30 -start_number 1 -i "$1/f_%05d.jpg" -loop 1 -framerate 30 -t 2.6 -i "$2" -f s16le -ar 48000 -ac 2 -i "$1/ton.raw" -ss ${MUSIK:-19.01} -i "$D/../../public/matchball/musik.mp3" -filter_complex "[0]format=yuv420p,settb=1/30[a];[1]scale=1280:720,format=yuv420p,settb=1/30[b];[a][b]xfade=transition=fade:duration=0.5:offset=$O,fade=t=out:st=$A:d=0.25[v];[2]apad,atrim=0:$V,volume=1.1[s];[3]atrim=0:$V,volume=0.62,afade=t=in:d=0.15,afade=t=out:st=$E:d=1.1[m];[s][m]amix=inputs=2:normalize=0,alimiter=limit=0.95[t]" -map "[v]" -map "[t]" -t $T -c:v libx264 -preset slow -crf 27 -maxrate 1900k -bufsize 3800k -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k "$Z"

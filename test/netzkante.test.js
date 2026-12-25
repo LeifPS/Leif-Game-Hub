@@ -25,9 +25,9 @@ function match(t) {
 const h = (s) => ({ t: 'h', p: s.p, v: s.v, w: s.w, q: s.p, a: [0, 0], m: 'top', im: 4 });
 
 test('Kern und Maße stimmen mit dem Spiel überein', () => {
-  const spiel = lies('public/netzkante/core.js'), server = lies('src/netzkante-core.js');
+  const spiel = lies('public/matchball/core-tt.js'), server = lies('src/netzkante-core.js');
   assert.equal(server.slice(server.indexOf('\n') + 1, server.lastIndexOf('export {')).trim(), spiel.slice(0, spiel.indexOf("if(typeof module!='undefined')")).trim());
-  const maps = lies('public/netzkante/render.js');
+  const maps = lies('public/matchball/s-tt.js');
   for (const [k, m] of Object.entries(MASSE)) { const x = new RegExp('\\b' + k + ":\\{name:'[^']+',room:\\{x:([\\d.]+),z0:([\\d.]+),z1:([\\d.]+)\\}").exec(maps); assert.equal(m.x, +x[1]); assert.equal(m.z0, Math.min(+x[2], +x[3])); assert.equal(m.z1, m.z0); }
 });
 

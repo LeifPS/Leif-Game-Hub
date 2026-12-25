@@ -866,22 +866,23 @@
       }
     },
     {
-      "id": "netzkante",
-      "name": "Netzkante",
-      "text": "Realistisches 3D-Tischtennis: Schwing den Schläger mit der Maus oder per Wischen, spiel Einzel, Doppel und Ranked gegen Bots oder online.",
-      "beschreibung": "Dein Schläger ist immer genau an der Maus oder am Finger: Schwing durch den Ball, um zu schlagen. Tempo, Richtung und Trefferpunkt bestimmen Härte, Ziel und Spin, und der Ball fliegt nach echter Physik mit Luftwiderstand, Topspin, Unterschnitt und Netzrollern. Spiel 1 gegen 1 oder 2 gegen 2 gegen Bots in fünf Stärken oder steig in Ranked auf, mit eigener MMR für Einzel und Doppel: In den unteren Rängen füllen Bots die Gegnersuche auf, ab Platin triffst du nur noch auf echte Spieler. Vier Maps warten: Turnierhalle, Garage, Partykeller und Esports-Arena. Mit erspielten Münzen öffnest du Boxen oder holst dir Einzelteile aus dem täglich wechselnden Shop: über 100 Schläger, Bälle, Tische, Netze, Punkt-Effekte und Sieg-Animationen in fünf Seltenheiten, alles reine Optik. Online spielst du Einzel und Doppel gegen echte Spieler, per Gegnersuche oder mit einem Raum-Code für Freunde.",
-      "url": "https://lgh.leifps.workers.dev/netzkante/",
+      "id": "matchball",
+      "name": "Matchball",
+      "vorher": ["netzkante", "federleicht"],
+      "text": "Tischtennis, Badminton und Tennis in einem Spiel: Schwing den Schläger mit der Maus oder per Wischen und steig in jeder Sportart im Rang auf, gegen Bots oder online.",
+      "beschreibung": "Drei Sportarten, eine Sammlung: Netzkante und Federleicht sind jetzt ein Spiel, und Tennis ist neu dazugekommen. Dein Schläger ist immer an der Maus oder am Finger, und mit einem Schwung durch den Ball schlägst du. Im Tischtennis zählen Spin und Unterschnitt, im Badminton Smash, Clear und Drop, im Tennis Topspin, Slice, Volley, Lob und der Aufschlag mit zwei Versuchen. Jeder Ball fliegt nach eigener Physik, und auf Sand, Rasen und Hartplatz springt er anders ab. Spiel 1 gegen 1 oder 2 gegen 2 gegen Bots in fünf Stärken oder in Ranked, mit eigenem Rang für jede Sportart. Ist es knapp, zeigt eine Zeitlupe den Ball ganz nah. Zwölf Orte warten, vom Partykeller über die Dachterrasse bis zum Nachtstadion. Münzen, Boxen und Sammlung gelten überall: 269 Schläger, Bälle, Outfits, Felder, Netze, Effekte, Siege und Ballspuren in fünf Seltenheiten, alles reine Optik und in allen drei Sportarten zu benutzen. Online spielst du Einzel und Doppel gegen echte Spieler, per Gegnersuche oder mit einem Raum-Code für Freunde. Wer schon Netzkante oder Federleicht gespielt hat, behält Münzen, Sammlung und Ränge.",
+      "url": "https://lgh.leifps.workers.dev/matchball/",
       "phase": "alpha",
-      "version": "0.10.1",
-      "aktualisiert": "2026-12-23",
-      "release": "2026-12-22T15:00:00+01:00",
-      "farbe": "#0d3b7c",
+      "version": "0.1.0",
+      "aktualisiert": "2026-12-25",
+      "release": "2026-12-25T13:00:00+01:00",
+      "farbe": "#b8492a",
       "kategorien": ["Sport", "Action", "Online"],
-      "icon": "screens/netzkante-icon.webp",
-      "wallpaper": "screens/netzkante-wallpaper.webp",
-      "schrift": {"familie": "anton", "versalien": false, "abstand": 0.012, "fuell": "linear-gradient(180deg,#ffffff 35%,#ffcfa6 100%)", "rand": "#0a1531", "randbreite": 0.16},
-      "screenshots": ["screens/shots/netzkante/1.webp", "screens/shots/netzkante/2.webp", "screens/shots/netzkante/3.webp", "screens/shots/netzkante/4.webp", "screens/shots/netzkante/5.webp", "screens/shots/netzkante/6.webp", "screens/shots/netzkante/7.webp", "screens/shots/netzkante/8.webp", "screens/shots/netzkante/9.webp"],
-      "trailer": {"video": "screens/shots/netzkante/trailer.mp4", "poster": "screens/shots/netzkante/trailer-poster.webp"}
+      "icon": "screens/matchball-icon.webp",
+      "wallpaper": "screens/matchball-wallpaper.webp",
+      "schrift": {"familie": "anton", "versalien": false, "abstand": 0.004, "fuell": "linear-gradient(180deg,#ffffff 40%,#ffd9c2 100%)", "rand": "#0a0d14", "randbreite": 0.16},
+      "screenshots": ["screens/shots/matchball/1.webp", "screens/shots/matchball/2.webp", "screens/shots/matchball/3.webp", "screens/shots/matchball/4.webp", "screens/shots/matchball/5.webp", "screens/shots/matchball/6.webp", "screens/shots/matchball/7.webp", "screens/shots/matchball/8.webp", "screens/shots/matchball/9.webp"],
+      "trailer": {"video": "screens/shots/matchball/trailer.mp4", "poster": "screens/shots/matchball/trailer-poster.webp"}
     },
     {
       "id": "billiard",
@@ -1137,48 +1138,6 @@
         "screens/shots/klingentakt/8.webp",
         "screens/shots/klingentakt/9.webp"
       ]
-    },
-    {
-      "id": "federleicht",
-      "name": "Federleicht",
-      "text": "Realistisches 3D-Badminton: Schwing den Schläger mit der Maus oder per Wischen und smashe dich durch Einzel, Doppel und Ranked, gegen Bots oder online.",
-      "beschreibung": "Dein Schläger klebt an der Maus oder am Finger, deine Beine laufen von selbst: Schwing durch den Federball und spiel Smash, Clear, Drop, Netzdrop, Lob und Drive. Der Ball fliegt wie ein echter Federball, startet beim Smash mit über 300 km/h und bremst dann in der Luft stark ab. Spiel 1 gegen 1 oder 2 gegen 2 gegen Bots in fünf Stärken oder steig in Ranked auf, mit eigener MMR für Einzel und Doppel. Ist es knapp, zeigt eine Zeitlupe millimetergenau, ob der Ball auf der Linie war. Vier Maps warten: Sporthalle, Turnierarena mit Publikum, Sommergarten und Dachterrasse bei Nacht. Mit erspielten Münzen öffnest du Boxen oder holst dir Einzelteile aus dem täglich wechselnden Shop: 215 Schläger, Bälle, Outfits, Felder, Netze, Effekte, Siege und Ballspuren in fünf Seltenheiten, alles reine Optik. Online spielst du Einzel und Doppel gegen echte Spieler, per Gegnersuche oder mit einem Raum-Code für Freunde. Läuft am PC, Tablet und Handy.",
-      "url": "https://lgh.leifps.workers.dev/federleicht/",
-      "phase": "alpha",
-      "version": "0.1.1",
-      "aktualisiert": "2026-12-25",
-      "release": "2026-12-25T12:00:00+01:00",
-      "farbe": "#0b5a49",
-      "kategorien": [
-        "Sport",
-        "Action",
-        "Online"
-      ],
-      "icon": "screens/federleicht-icon.webp",
-      "wallpaper": "screens/federleicht-wallpaper.webp",
-      "schrift": {
-        "familie": "anton",
-        "versalien": false,
-        "abstand": 0.006,
-        "fuell": "linear-gradient(180deg,#ffffff 38%,#ffe28a 100%)",
-        "rand": "#04211b",
-        "randbreite": 0.16
-      },
-      "screenshots": [
-        "screens/shots/federleicht/1.webp",
-        "screens/shots/federleicht/2.webp",
-        "screens/shots/federleicht/3.webp",
-        "screens/shots/federleicht/4.webp",
-        "screens/shots/federleicht/5.webp",
-        "screens/shots/federleicht/6.webp",
-        "screens/shots/federleicht/7.webp",
-        "screens/shots/federleicht/8.webp",
-        "screens/shots/federleicht/9.webp"
-      ],
-      "trailer": {
-        "video": "screens/shots/federleicht/trailer.mp4",
-        "poster": "screens/shots/federleicht/trailer-poster.webp"
-      }
     }
   ]
 }

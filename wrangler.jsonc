@@ -7,8 +7,8 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/", "/index.html", "/manifest.webmanifest", "/handschrift", "/handschrift/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "NETZKANTE", "class_name": "NetzkanteRaum" }, { "name": "FEDERLEICHT", "class_name": "FederleichtRaum" }] },
-  "migrations": [{ "tag": "netzkante-1", "new_sqlite_classes": ["NetzkanteRaum"] }, { "tag": "federleicht-1", "new_sqlite_classes": ["FederleichtRaum"] }],
+  "durable_objects": { "bindings": [{ "name": "NETZKANTE", "class_name": "NetzkanteRaum" }, { "name": "FEDERLEICHT", "class_name": "FederleichtRaum" }, { "name": "TENNIS", "class_name": "TennisRaum" }] },
+  "migrations": [{ "tag": "netzkante-1", "new_sqlite_classes": ["NetzkanteRaum"] }, { "tag": "federleicht-1", "new_sqlite_classes": ["FederleichtRaum"] }, { "tag": "tennis-1", "new_sqlite_classes": ["TennisRaum"] }],
   "ai": { "binding": "AI" },
   "d1_databases": [
     { "binding": "DB", "database_name": "lgh", "database_id": "9582193f-3ae1-48ad-b591-2e9ee2607f4d" }

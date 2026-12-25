@@ -1,10 +1,10 @@
-// Federleicht online (Badminton): Gegnersuche, Räume mit Code und Schiedsrichter.
+// Matchball online, Badminton (früher Federleicht): Gegnersuche, Räume mit Code und Schiedsrichter.
 // Eine Durable-Object-Klasse, zwei Rollen: das Objekt "suche" bringt Wartende zusammen, "raum:CODE" ist ein Match.
 // Der Schläger meldet den Ballzustand direkt nach seinem Treffer. Der Server rechnet die Flugbahn mit derselben Physik nach
 // (federleicht-core.js), prüft, ob der Treffer überhaupt möglich war, und vergibt die Punkte. Clients behaupten nie einen Punkt.
 import { Match, step, knapp, NH, NTS, SCHLAG } from './federleicht-core.js';
 
-// Maße wie MAPS in public/federleicht/render.js, vorn und hinten gleich tief (jeder sieht sich selbst vorn, also muss es gedreht passen)
+// Maße wie MAPS in public/matchball/s-bad.js, vorn und hinten gleich tief (jeder sieht sich selbst vorn, also muss es gedreht passen)
 const RAEUME = { halle: { x: 9.3, z0: 10.5, z1: 10.5 }, arena: { x: 16, z0: 16, z1: 16 }, garten: { x: 9.6, z0: 13, z1: 13 }, dach: { x: 9, z0: 12, z1: 12 } };
 export const MASSE = RAEUME;
 const MAPS = Object.keys(RAEUME);

@@ -1,10 +1,10 @@
-// Netzkante online: Gegnersuche, Räume mit Code und Schiedsrichter.
+// Matchball online, Tischtennis (früher Netzkante): Gegnersuche, Räume mit Code und Schiedsrichter.
 // Eine Durable-Object-Klasse, zwei Rollen: das Objekt "suche" bringt Wartende zusammen, "raum:CODE" ist ein Match.
 // Der Schläger meldet den Ballzustand direkt nach seinem Treffer. Der Server rechnet die Flugbahn mit derselben Physik nach
 // (netzkante-core.js), prüft, ob der Treffer überhaupt möglich war, und vergibt die Punkte. Clients behaupten nie einen Punkt.
 import { Match, step, knapp, NH, NTS } from './netzkante-core.js';
 
-// Maße wie MAPS in public/netzkante/render.js, vorn und hinten gleich tief (jeder sieht sich selbst vorn, also muss es gedreht passen)
+// Maße wie MAPS in public/matchball/s-tt.js, vorn und hinten gleich tief (jeder sieht sich selbst vorn, also muss es gedreht passen)
 const RAEUME = { halle: { x: 9.3, z0: 8.8, z1: 8.8 }, garage: { x: 3.2, z0: 4.6, z1: 4.6 }, keller: { x: 3.3, z0: 4.7, z1: 4.7 }, arena: { x: 7, z0: 9, z1: 9 } };
 export const MASSE = RAEUME;
 const MAPS = Object.keys(RAEUME);
@@ -17,8 +17,9 @@ const zufall = (n) => { const a = new Uint32Array(n); crypto.getRandomValues(a);
 const zahl = (x, a, b, s) => { x = Number(x); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : s; };
 const vek = (a, max) => Array.isArray(a) && a.length === 3 && a.every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= max);
 const nameVon = (s) => String(s ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Spieler';
-const skinVon = (s) => (/^r_[a-z0-9]{1,24}$/.test(s) ? s : 'r_klassik');
-const teil = (s, a, ersatz) => (new RegExp('^' + a + '_[a-z0-9]{1,24}$').test(s) ? s : ersatz), fxVon = (s) => teil(s, 'e', 'e_funken'), siegVon = (s) => teil(s, 'w', 'w_regen'), spurVon = (s) => teil(s, 's', 's_std'), rest = (m) => ({ ball: teil(m.b, 'b', 'b_weiss'), tab: teil(m.l, 't', 't_map'), net: teil(m.e, 'n', 'n_std') }); // Punkteffekt, Sieganimation, Ballspur, Ball, Tisch, Netz
+const teil = (s, a, ersatz) => (new RegExp('^' + a + '_[a-z0-9]{1,24}$').test(s) ? s : ersatz);
+// Schläger, Punkteffekt, Sieganimation, Ballspur, Ball, Tisch, Netz, Outfit und Figur (Hautton, Frisur, Haarfarbe) aus der Anmeldung
+const aussehen = (m) => ({ skin: teil(m.s, 'r', 'r_klassik'), fx: teil(m.x, 'e', 'e_funken'), sieg: teil(m.g, 'w', 'w_regen'), spur: teil(m.u, 's', 's_std'), ball: teil(m.b, 'b', 'b_weiss'), tab: teil(m.l, 't', 't_map'), net: teil(m.e, 'n', 'n_std'), out: teil(m.o, 'o', 'o_rot'), figur: /^[0-5][0-7]\d$/.test(m.f) ? String(m.f) : '200' });
 export const mmrVon = (x) => Math.round(zahl(x, 0, 4000, 250));
 
 const HOSTS = /^(lgh\.leifps\.workers\.dev|([a-z]+\.)?leifps\.de|localhost|127\.0\.0\.1)$/;
@@ -41,7 +42,7 @@ export async function netzkanteWeiche(request, env) {
   }
   if (was === 'neu') {
     for (let i = 0; i < 6; i++) {
-      const c = zufall(4), r = await objekt('raum:' + c).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code: c, q: u.searchParams.get('q'), sets: u.searchParams.get('z'), map: u.searchParams.get('k') }) });
+      const c = zufall(4), r = await objekt('raum:' + c).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code: c, q: u.searchParams.get('q'), sets: u.searchParams.get('z'), punkte: u.searchParams.get('p'), map: u.searchParams.get('k') }) });
       if (r.ok) return weiter('raum:' + c, 'raum');
     }
     return json({ fehler: 'voll' }, 503);
@@ -88,7 +89,7 @@ export class NetzkanteRaum {
   // ---- Gegnersuche ----
   suchen(ws, q, m) {
     if (this.wartend.length >= MAX_WARTENDE) { senden(ws, { t: 'fehler', g: 'voll' }); schliessen(ws); return null; }
-    const e = { ws, q: q.get('q') === '2' ? 2 : 1, r: q.get('r') === '1', name: nameVon(m.n), skin: skinVon(m.s), fx: fxVon(m.x), sieg: siegVon(m.g), spur: spurVon(m.u), ...rest(m), mmr: mmrVon(m.m), seit: Date.now() };
+    const e = { ws, q: q.get('q') === '2' ? 2 : 1, r: q.get('r') === '1', name: nameVon(m.n), ...aussehen(m), mmr: mmrVon(m.m), seit: Date.now() };
     this.wartend.push(e);
     this.paaren();
     this.takt();
@@ -116,7 +117,7 @@ export class NetzkanteRaum {
   async zusammen(g, q, r) {
     this.wartend = this.wartend.filter((e) => !g.includes(e));
     if (q === 2) g = [g[0], g[3], g[1], g[2]]; // Stärkster mit Schwächstem
-    const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, fx: e.fx, sieg: e.sieg, spur: e.spur, ball: e.ball, tab: e.tab, net: e.net, mmr: e.mmr }));
+    const code = zufall(10), spieler = g.map((e) => ({ tok: zufall(16), name: e.name, skin: e.skin, fx: e.fx, sieg: e.sieg, spur: e.spur, ball: e.ball, tab: e.tab, net: e.net, out: e.out, figur: e.figur, mmr: e.mmr }));
     try {
       const a = await this.env.NETZKANTE.get(this.env.NETZKANTE.idFromName('raum:' + code)).fetch('https://intern/anlegen', { method: 'POST', body: JSON.stringify({ code, q, r, sets: 3, spieler }) });
       if (!a.ok) throw new Error('raum');
@@ -133,6 +134,7 @@ export class Raum {
   constructor(o) {
     this.code = o.code; this.q = Number(o.q) === 2 ? 2 : 1; this.n = this.q * 2; this.r = !!o.r;
     this.sets = [1, 3, 5].includes(Number(o.sets)) ? Number(o.sets) : 3;
+    this.punkte = [7, 11, 21].includes(Number(o.punkte)) ? Number(o.punkte) : 11;
     this.map = MAPS.includes(o.map) ? o.map : MAPS[Math.floor(Math.random() * MAPS.length)];
     this.fest = !!o.spieler; // aus der Gegnersuche: nur diese Spieler, keine Revanche
     this.sp = (o.spieler || []).map((s) => ({ ...s, ws: null, rtt: 80, weg: null }));
@@ -149,7 +151,7 @@ export class Raum {
     if (!s) {
       const g = this.fest ? 'fremd' : this.sp.length >= this.n || this.m ? 'voll' : !tok ? 'code' : null;
       if (g) { senden(ws, { t: 'fehler', g }); schliessen(ws); return null; }
-      s = { tok, name: nameVon(m.n), skin: skinVon(m.s), fx: fxVon(m.x), sieg: siegVon(m.g), spur: spurVon(m.u), ...rest(m), mmr: mmrVon(m.m), rtt: 80, weg: null };
+      s = { tok, name: nameVon(m.n), ...aussehen(m), mmr: mmrVon(m.m), rtt: 80, weg: null };
       this.sp.push(s);
       if (this.erg) { this.erg = null; for (const x of this.sp) x.noch = 0; } // jemand rückt nach: zurück in die Raumliste
     } else if (s.ws) { const alt = s.ws; s.ws = null; schliessen(alt); }
@@ -166,7 +168,7 @@ export class Raum {
     return { nachricht: (x) => { if (s.ws === ws) this.nachricht(s, x); }, zu: () => { if (s.ws === ws) this.getrennt(s); } };
   }
 
-  liste() { this.sp.forEach((s, i) => senden(s.ws, { t: 'liste', c: this.code, i, q: this.q, map: this.map, z: this.sets, sp: this.sp.map((x) => x.name) })); }
+  liste() { this.sp.forEach((s, i) => senden(s.ws, { t: 'liste', c: this.code, i, q: this.q, map: this.map, z: this.sets, p: this.punkte, sp: this.sp.map((x) => x.name) })); }
 
   getrennt(s) {
     s.ws = null;
@@ -200,12 +202,12 @@ export class Raum {
 
   // ---- Ablauf ----
   startText(s) {
-    return { t: 'start', i: this.sp.indexOf(s), q: this.q, r: this.r, z: this.sets, map: this.map, f: this.m.firstServer, fr: !this.fest, k: s.tok, c: this.code, sp: this.sp.map((x) => ({ n: x.name, s: x.skin, x: x.fx, g: x.sieg, u: x.spur, b: x.ball, l: x.tab, e: x.net, m: x.mmr })) };
+    return { t: 'start', i: this.sp.indexOf(s), q: this.q, r: this.r, z: this.sets, p: this.punkte, map: this.map, f: this.m.firstServer, fr: !this.fest, k: s.tok, c: this.code, sp: this.sp.map((x) => ({ n: x.name, s: x.skin, x: x.fx, g: x.sieg, u: x.spur, b: x.ball, l: x.tab, e: x.net, o: x.out, f: x.figur, m: x.mmr })) };
   }
   beginnen() {
     if (this.m && !this.erg && this.stand !== 'aus' || this.sp.length !== this.n) return;
     this.erg = null; this.wecker('los');
-    this.m = new Match({ net: 1, doubles: this.q === 2, bestOf: this.sets, room: RAEUME[this.map], players: this.sp.map(() => ({ bot: false })) });
+    this.m = new Match({ net: 1, doubles: this.q === 2, bestOf: this.sets, target: this.punkte, room: RAEUME[this.map], players: this.sp.map(() => ({ bot: false })) });
     this.stand = 'laden';
     for (const s of this.sp) { s.ok = 0; s.noch = 0; }
     for (const s of this.sp) senden(s.ws, this.startText(s));

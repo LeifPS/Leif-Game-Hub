@@ -1,0 +1,8 @@
+// Titelbild am Ende des Trailers (1280x720) aus den drei Karten der Startauswahl. node titel.cjs ziel.png
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), fs = require('fs'), P = __dirname + '/../../public/', d = (f, t) => `data:${t};base64,${fs.readFileSync(P + f).toString('base64')}`;
+(async () => {
+  const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1280, height: 720 } }), T = '/tmp/mb-titel.html', X = [[-70, 'tt', '30%'], [376, 'bad', '60%'], [822, 'ten', '55%']];
+  fs.writeFileSync(T, `<style>@font-face{font-family:A;src:url(${d('fonts/anton-400.woff2', 'font/woff2')})}*{margin:0}body{width:1280px;height:720px;overflow:hidden;background:#0a0d14}i,b{position:absolute;display:block}i.p{top:0;height:720px;width:530px;background-size:auto 760px;clip-path:polygon(92px 0,100% 0,calc(100% - 92px) 100%,0 100%)}b{left:0;right:0;top:250px;text-align:center;font:400 196px/1 A;color:#fff;filter:drop-shadow(0 6px 26px #000c)}i.l{top:492px;height:10px;width:200px;transform:skewX(-12deg)}</style>
+${X.map(([x, s, p]) => `<i class=p style="left:${x}px;background-image:url(${d('matchball/karte-' + s + '.webp', 'image/webp')});background-position:${p} 20%"></i>`).join('')}<i style="inset:0;background:radial-gradient(ellipse at 50% 52%,#05070bcc 0,#05070b8c 45%,#05070b40 80%)"></i><b>Matchball</b><i class=l style="left:326px;background:#22d3ee"></i><i class=l style="left:540px;background:#ffcf3f"></i><i class=l style="left:754px;background:#e2703a"></i>`);
+  await pg.goto('file://' + T); await pg.evaluate(() => document.fonts.ready); await pg.waitForTimeout(300); await pg.screenshot({ path: process.argv[2] }); await b.close();
+})();

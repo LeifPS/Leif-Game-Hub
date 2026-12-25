@@ -1,4 +1,4 @@
-// Kopie von public/federleicht/core.js für den Server (gleiche Physik und Regeln). Nicht von Hand ändern: test/federleicht.test.js prüft, dass beide gleich sind.
+// Kopie von public/matchball/core-bad.js für den Server (gleiche Physik und Regeln). Nicht von Hand ändern: test/federleicht.test.js prüft, dass beide gleich sind.
 // ===== Physik, Regeln, Laufwege und Bots (ohne Grafik, damit alles einzeln testbar bleibt) =====
 // Einheiten: Meter, Sekunden. x = rechts, y = hoch, z = zum Spieler hin. Das Netz steht bei z = 0, der Boden liegt bei y = 0.
 const G=9.81, VT=6.8, KD=G/(VT*VT); // Endgeschwindigkeit eines Turnier-Federballs im Fall: rund 6,8 m/s
