@@ -1200,7 +1200,7 @@
       "entwickler": [
         "irgendwieida13"
       ],
-      "farbe": "#2f6b4f",
+      "farbe": "#6f5490",
       "kategorien": [
         "Abenteuer",
         "Erkunden",
@@ -1210,11 +1210,11 @@
       "icon": "screens/gestaltwandler-icon.webp",
       "wallpaper": "screens/gestaltwandler-wallpaper.webp",
       "schrift": {
-        "familie": "cinzel",
+        "familie": "fraunces",
         "versalien": false,
         "abstand": 0,
-        "fuell": "linear-gradient(180deg,#fffbe6 18%,#ffdf8a 52%,#e39a34 88%)",
-        "rand": "#2a1808",
+        "fuell": "linear-gradient(180deg,#fffaf0 30%,#fff0d0 80%)",
+        "rand": "#43294a",
         "randbreite": 0.16
       },
       "screenshots": [
@@ -1229,7 +1229,8 @@
         "screens/shots/gestaltwandler/9.webp",
         "screens/shots/gestaltwandler/10.webp",
         "screens/shots/gestaltwandler/11.webp",
-        "screens/shots/gestaltwandler/12.webp"
+        "screens/shots/gestaltwandler/12.webp",
+        "screens/shots/gestaltwandler/13.webp"
       ]
     }
   ]
