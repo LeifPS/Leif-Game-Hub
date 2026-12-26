@@ -1187,6 +1187,46 @@
         "screens/shots/riffherz/12.webp",
         "screens/shots/riffherz/13.webp"
       ]
+    },
+    {
+      "id": "gestaltwandler",
+      "name": "Gestaltwandler",
+      "text": "Finde Schriftrollen, verwandle dich in 45 Tiere und erkunde eine große Welt voller Völker, Quests und Geheimnisse.",
+      "beschreibung": "Du bist ein Gestaltwandler, aber du kennst noch keine einzige Gestalt. Am Wegkreuz in der Mitte der Welt beginnt deine Reise, und wohin du zuerst gehst, entscheidest du selbst. Mit jeder Schriftrolle lernst du ein neues Tier: 45 Gestalten gibt es, vom Hasen und Fuchs bis zu Adler, Hai und Mondhirsch. Manche klettern, fliegen oder schwimmen und bringen dich in Welten, die du zu Fuß nie erreichst, hinauf in die Baumkronen, über die Wolken oder tief unter Wasser. Unterwegs triffst du das Rehvolk, die Waldelfen, die Höhlenmagier und das Handelsvolk. Rede mit ihnen, hilf ihnen, werde ihr Freund und bau dir bei einem Volk dein eigenes Haus. Dazu gibt es Quests, neun Minispiele, wilde Tiere, Schatztruhen, ein Fotobuch, Kleidung und Ausrüstung, Früchte zum Sammeln und Verkaufen, Tag und Nacht und eine Karte, die sich beim Erkunden füllt. Läuft mit Tastatur am PC und mit dem Finger auf Tablet und Handy, der Fortschritt wird automatisch gespeichert.",
+      "url": "https://lgh.leifps.workers.dev/gestaltwandler/",
+      "version": "1.0",
+      "aktualisiert": "2026-12-26",
+      "release": "2026-12-26T13:50:00+01:00",
+      "farbe": "#2f6b4f",
+      "kategorien": [
+        "Abenteuer",
+        "Erkunden",
+        "Sammeln"
+      ],
+      "icon": "screens/gestaltwandler-icon.webp",
+      "wallpaper": "screens/gestaltwandler-wallpaper.webp",
+      "schrift": {
+        "familie": "cinzel",
+        "versalien": false,
+        "abstand": 0,
+        "fuell": "linear-gradient(180deg,#fffbe6 18%,#ffdf8a 52%,#e39a34 88%)",
+        "rand": "#2a1808",
+        "randbreite": 0.16
+      },
+      "screenshots": [
+        "screens/shots/gestaltwandler/1.webp",
+        "screens/shots/gestaltwandler/2.webp",
+        "screens/shots/gestaltwandler/3.webp",
+        "screens/shots/gestaltwandler/4.webp",
+        "screens/shots/gestaltwandler/5.webp",
+        "screens/shots/gestaltwandler/6.webp",
+        "screens/shots/gestaltwandler/7.webp",
+        "screens/shots/gestaltwandler/8.webp",
+        "screens/shots/gestaltwandler/9.webp",
+        "screens/shots/gestaltwandler/10.webp",
+        "screens/shots/gestaltwandler/11.webp",
+        "screens/shots/gestaltwandler/12.webp"
+      ]
     }
   ]
 }

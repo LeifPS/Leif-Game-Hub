@@ -47,7 +47,7 @@
   // Ohne Repo (kein Eintrag in versions.json) kann games.json Version und Datum von Hand liefern: "version": "0.1", "aktualisiert": "2026-11-08"
   function ver(sp) {
     if (versionen[sp.id]) return versionen[sp.id];
-    if (sp.version) return { version: String(sp.version), datum: sp.aktualisiert ? sp.aktualisiert + 'T12:00:00+01:00' : null, offiziell: false, manuell: true };
+    if (sp.version) return { version: String(sp.version), datum: sp.aktualisiert ? sp.aktualisiert + 'T12:00:00+01:00' : null, offiziell: parseInt(sp.version, 10) >= 1, manuell: true };
     return null;
   }
   /* Zusammengelegte Spiele: games.json "vorher": ["alteid", …] nennt die Spiele, die in diesem aufgegangen sind. Alte Links, Favoriten und

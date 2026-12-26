@@ -282,6 +282,15 @@ Musik (steht auch im Spiel hinter dem Notensymbol):
 - „At the Speed of Light“ von Dimrain47, Newgrounds 467339, gekürzt; dass es unter CC BY steht, sagt nur ein Fan-Wiki, beim Künstler selbst ist es nicht bestätigt
 - „Flow (Cut Ver.)“ von Creo, laut http://faq.creo-music.com/ für kostenlose Spiele ohne Werbung und Käufe mit Nennung erlaubt
 
+## Gestaltwandler (liegt direkt im Hub-Repo)
+
+Das Erkundungsspiel Gestaltwandler ist eine einzige HTML-Datei ohne eigenes Repo in `public/gestaltwandler/` und läuft über `https://lgh.leifps.workers.dev/gestaltwandler/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`; ab `1.0` gilt ein Spiel auch ohne Repo als Offiziell.
+
+- Neue Fassung einspielen: Datei als `index.html` ablegen, `python3 tools/lgh-einbauen.py public/gestaltwandler/index.html gestaltwandler --ohne-menue` ausführen und danach die drei Hub-Zusätze wieder einsetzen: im Kopf das kleine Skript mit der Klasse `im-hub` und das Favicon, vor `<!--lgh-start-->` den Stilblock, der die Anzeigen links unter das lgh-Symbol schiebt und das Handy-Querformat aufräumt.
+- `lgh-modul.js` ist angepasst: Es meldet nur die Schlüssel `gestaltwandler*` und `gw_*`, ohne die doppelte Sicherung `_bak`. `lgh-einbauen.py` überschreibt das, danach muss die Änderung wieder hinein.
+- Der Spielstand-Code steckt im Spiel selbst (Tagebuch → Spielstand sichern / laden). „Gemeinsam spielen“ ist im Spiel ausgeblendet, Admin-Menü und Cloud-Sicherung gibt es nur in einem Claude-Artefakt, im Hub sind sie aus.
+- Banner, Icon und Screenshots sind aus dem Spiel gerendert.
+
 ## Matchball (liegt direkt im Hub-Repo)
 
 Matchball vereint Tischtennis (früher Netzkante), Badminton (früher Federleicht) und Tennis in einem Spiel. Es hat kein eigenes Repo, sondern liegt in `public/matchball/`. Der Hub öffnet es über `https://lgh.leifps.workers.dev/matchball/`: Damit läuft es unter einer anderen Adresse als `hub.leifps.de`, hat also einen eigenen Browser-Speicher und kommt nicht an die Hub-Daten. Wird `lgh.leifps.workers.dev` einmal ganz abgeschaltet, braucht das Spiel vorher eine andere Adresse. Version und Datum stehen von Hand in `games.json` (`version`, `aktualisiert`).
