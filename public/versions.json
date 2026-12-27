@@ -105,11 +105,11 @@
   "version": "1.13.5.17"
  },
  "gestaltwandler": {
-  "anzahl": 8,
-  "datum": "2026-12-27T00:24:21+01:00",
+  "anzahl": 9,
+  "datum": "2026-12-27T14:14:29+01:00",
   "erste": "2026-12-26T14:10:27+01:00",
   "offiziell": true,
-  "version": "1.2.1.2"
+  "version": "1.2.2.0"
  },
  "heisserasphalt": {
   "anzahl": 96,
