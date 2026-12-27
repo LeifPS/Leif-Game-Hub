@@ -1,0 +1,12 @@
+/schrift/*
+  Cache-Control: public, max-age=31536000, immutable
+/modelle.bin
+  Cache-Control: no-cache
+/klang.mp3
+  Cache-Control: no-cache
+/spiel.js
+  Cache-Control: no-cache
+/spiel.css
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache

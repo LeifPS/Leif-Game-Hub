@@ -1232,6 +1232,45 @@
         "screens/shots/gestaltwandler/12.webp",
         "screens/shots/gestaltwandler/13.webp"
       ]
+    },
+    {
+      "id": "kronwinkel",
+      "name": "Kronwinkel",
+      "text": "Bau das kleinste Königreich der Welt auf, vom Zelt bis zum Schloss, und verteidige es nachts gegen die Orks.",
+      "beschreibung": "Am Anfang hast du eine Krone, ein Zelt und ein Lagerfeuer. Stell dich neben einen Baum und dein König fällt ihn, stell dich auf einen Bauplatz und dort entsteht ein Haus. So wächst aus der Wiese nach und nach eine mittelalterliche Stadt mit Bewohnern, Kornfeldern, Markt, Mühle, Schmiede und einem Schloss in zehn Stufen. Tagsüber sammelst du, baust, forschst und eroberst neue Gebiete aus dem Nebel zurück: den Eichenhain, das Alte Kloster, den Silberhafen und am Ende sogar die Drachenhöhle. Nachts läuten die Glocken, denn dann kommen die Orks: freche Orklinge, Wolfsreiter, Trolle mit Rammböcken und fünf große Bosse bis hin zum roten Drachen und zum Orkkönig. Dein König läuft dahin, wo du willst, und schießt ganz von selbst. Türme, Mauern, Soldaten und acht Helden helfen dir, zum Beispiel Brunhild mit ihrer Haustür als Schild oder Bruder Anselm mit seinen Honigkuchen. Nach jeder Nacht suchst du dir eine von drei Gaben aus. Geht eine Nacht schief, ist nichts verloren. Dazu gibt es Feste am Lagerfeuer, Händler, Schatztruhen, 48 Aufträge und einen kleinen Drachen, der bei dir aufwächst. Läuft auf dem iPad, am PC mit Tastatur, Maus oder Gamepad und auf dem Handy. Der Fortschritt wird automatisch gespeichert.",
+      "url": "https://lgh.leifps.workers.dev/kronwinkel/",
+      "phase": "alpha",
+      "version": "0.1",
+      "aktualisiert": "2026-12-27",
+      "release": "2026-12-27T21:30:00+01:00",
+      "farbe": "#4a6fb5",
+      "kategorien": [
+        "Aufbau",
+        "Strategie",
+        "Kampf"
+      ],
+      "icon": "screens/kronwinkel-icon.webp",
+      "wallpaper": "screens/kronwinkel-wallpaper.webp",
+      "schrift": {
+        "familie": "almendra",
+        "versalien": false,
+        "abstand": -0.005,
+        "fuell": "linear-gradient(180deg,#fffbe2 22%,#ffdc78 52%,#ee9f38 86%)",
+        "rand": "#2b1c38",
+        "randbreite": 0.14
+      },
+      "screenshots": [
+        "screens/shots/kronwinkel/1.webp",
+        "screens/shots/kronwinkel/2.webp",
+        "screens/shots/kronwinkel/3.webp",
+        "screens/shots/kronwinkel/4.webp",
+        "screens/shots/kronwinkel/5.webp",
+        "screens/shots/kronwinkel/6.webp",
+        "screens/shots/kronwinkel/7.webp",
+        "screens/shots/kronwinkel/8.webp",
+        "screens/shots/kronwinkel/9.webp",
+        "screens/shots/kronwinkel/10.webp"
+      ]
     }
   ]
 }
