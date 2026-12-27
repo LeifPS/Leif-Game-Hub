@@ -83,7 +83,13 @@ export const ding = (o = {}) => mat({ side: o.side, def: o.def, u: { uTon: { val
    #ifdef FIGUR
    if(uBlass>.001){float kante=smoothstep(.0,.25,uBlass*1.5-.25-vL.y*.25+(st.r-.5)*.6);float g=dot(o,vec3(.3,.5,.2));vec3 b=mix(vec3(.62,.60,.86),vec3(.93,.92,1.02),smoothstep(.12,.75,g));b*=.42+.62*dot(uSunCol,vec3(.33));float fr=clamp(1.-dot(n,normalize(cameraPosition-vW)),0.,1.);fr*=fr;o=mix(o,b+fr*.25,kante);o+=vec3(1.3,1.,.5)*smoothstep(.0,.5,kante)*smoothstep(1.,.5,kante)*step(uBlass,.98);}
    #endif
-   o=mix(o,uGlutF,uGlut);gl_FragColor=vec4(luft(o,vW),1.);}` });
+   o=mix(o,uGlutF,uGlut);
+   #ifdef ZART
+   gl_FragColor=vec4(luft(o*1.10,vW),.5);
+   #else
+   gl_FragColor=vec4(luft(o,vW),1.);
+   #endif
+  }` });
 export const tusche = (dick = .011, def) => mat({ def: def || { TUSCHE: 1 }, side: THREE.BackSide, u: { uDick: { value: dick } },
   v: `uniform float uDick;varying vec3 vW;${SK}
   void main(){vec3 transformed=position;vec3 objectNormal=normal;
