@@ -1271,6 +1271,46 @@
         "screens/shots/kronwinkel/9.webp",
         "screens/shots/kronwinkel/10.webp"
       ]
+    },
+    {
+      "id": "zinnenwacht",
+      "name": "Zinnenwacht",
+      "text": "Baue rund um deine Burg eine ganze Stadt und halte sie gegen Kobolde, Trolle, Piraten und Drachen.",
+      "beschreibung": "Ein gemaltes 3D-Tower-Defense mit eigener Stadt. Nach jeder Welle suchst du ein neues Stück Land aus, baust Türme, Mauern, Höfe und Schmieden und entscheidest, wie es weitergeht. Eine gute Runde dauert 10 bis 15 Minuten, und du kannst jederzeit aufhören und später genau dort weiterspielen. Danach gibt es Truhen: 32 Türme, 11 Helden und viel Kosmetik in sechs Seltenheiten, von gewöhnlich bis zum fast nie gesehenen Exotischen. Truhen bekommst du nur durch Spielen. Kasernen, Hühnerhöfe und Drachenhorte schicken eigene Kämpfer los, der Froschkönig schluckt Gegner einfach runter, und manche Türme verbünden sich, wenn sie nebeneinander stehen. Sechs Länder warten, von der Grünmark über die Korsarenbucht bis zum Sternenhain, jedes mit eigenen Gegnern, eigener Musik und einem eigenen Endboss. Jeder besiegte Boss lässt eine Trophäe da, die dir für den Rest der Runde hilft. Dazu kommen Zauberrollen, Wetter, 16 Prüfungen, jeden Tag eine neue Tagesreise und ein Sagenbuch. In der Traumstadt baust du ganz ohne Kosten, rufst dir die Gegner selbst und machst Fotos von deiner Stadt. Mehrere Spieler können sich ein Gerät teilen, jeder hat seinen eigenen Spielstand. Läuft am PC und auf dem Tablet, mit vier Grafikstufen.",
+      "url": "https://lgh.leifps.workers.dev/zinnenwacht/",
+      "phase": "alpha",
+      "version": "0.1",
+      "aktualisiert": "2026-12-27",
+      "release": "2026-12-27T22:12:00+01:00",
+      "farbe": "#c9564e",
+      "kategorien": [
+        "Strategie",
+        "Aufbau",
+        "Sammeln"
+      ],
+      "icon": "screens/zinnenwacht-icon.webp",
+      "wallpaper": "screens/zinnenwacht-wallpaper.webp",
+      "schrift": {
+        "familie": "grenze",
+        "versalien": false,
+        "abstand": 0,
+        "fuell": "linear-gradient(180deg,#fff8e6 35%,#ffe2ac 90%)",
+        "rand": "#4a2f58",
+        "randbreite": 0.12
+      },
+      "screenshots": [
+        "screens/shots/zinnenwacht/1.webp",
+        "screens/shots/zinnenwacht/2.webp",
+        "screens/shots/zinnenwacht/3.webp",
+        "screens/shots/zinnenwacht/4.webp",
+        "screens/shots/zinnenwacht/5.webp",
+        "screens/shots/zinnenwacht/6.webp",
+        "screens/shots/zinnenwacht/7.webp",
+        "screens/shots/zinnenwacht/8.webp",
+        "screens/shots/zinnenwacht/9.webp",
+        "screens/shots/zinnenwacht/10.webp",
+        "screens/shots/zinnenwacht/11.webp"
+      ]
     }
   ]
 }

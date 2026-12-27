@@ -114,7 +114,7 @@ Die Wallpapers ohne Titel liegen in `grafik/wallpaper-ohne-titel/`, die Variante
 
 Kein Icon ist KI-generiert. Die Icons von Tonlinge, Foil XI, Ball gegen Ball, Pizzafabrik, Business Empire, Spells, Zahlenwerk, Wasserschlacht, Tippspiel, Tierspiel und Cookie RNG 2 stammen aus den Favicons der Spiele selbst (Vektor bzw. Apple-Touch-Icon, auf 512 px gebracht, Rundungen entfernt). Die übrigen sieben sind aus dem echten Spielcode gerendert: das Spiel läuft lokal im Browser, die Zeichenfunktionen bzw. 3D-Modelle des Spiels werden aufgerufen und das Ergebnis mit einem Hintergrund zusammengesetzt. Schleimmerge (Schleime, Pilz, Schwert), Papierhelden (Held, Waffe, Splitter), ChessRNG (Figuren-Pfade), Erntezeit und Cookie RNG (Emoji des Spiels), Brutjagd (Ei und Tiere aus den three.js-Modellen), Fischerdock (Angler, Angel, Steg, Fisch, Boot und Palme aus den Spiel-Assets). Die früheren KI-Icons liegen in `grafik/icons-ki/`. Nebelmeer und Nebelmeer: Tiefe haben selbst gezeichnete Vektor-Icons (Quellen `grafik/icons-quellen/nebelmeer-icon.svg` und `nebelmeertiefe-icon.svg`, als 512-px-WebP gerendert), weil kein Spielcode zum Rendern vorliegt. Die Screenshots von Nebelmeer stammen aus dem Prototyp, die von Nebelmeer: Tiefe aus dem laufenden Spiel.
 
-Der Spielname steht auf der Detailseite zusätzlich als Überschrift neben dem Icon, in derselben Schrift wie im Wallpaper. Die Schrift kommt aus dem Feld `schrift` in `games.json` (`familie`: fredoka, cinzel, lilita, anton, bangers, bungee, marker, silkscreen, fraunces oder almendra; `versalien`; `abstand` in em). Die Schriftdateien liegen selbst gehostet in `public/fonts/`.
+Der Spielname steht auf der Detailseite zusätzlich als Überschrift neben dem Icon, in derselben Schrift wie im Wallpaper. Die Schrift kommt aus dem Feld `schrift` in `games.json` (`familie`: fredoka, cinzel, lilita, anton, bangers, bungee, marker, silkscreen, fraunces, almendra oder grenze; `versalien`; `abstand` in em). Die Schriftdateien liegen selbst gehostet in `public/fonts/`.
 
 ## Spielstand-Code
 
@@ -289,6 +289,27 @@ Das Aufbauspiel Kronwinkel liegt ohne eigenes Repo in `public/kronwinkel/` (nur 
 - `lgh-modul.js` ist angepasst: Es meldet nur Schlüssel, die mit `kronwinkel.` beginnen. Das Spiel hat ein eigenes Einstellungsmenü mit Spielstand-Code (`LGH_OHNE_MENUE`).
 - Icon, Banner und Screenshots stammen aus dem Spiel selbst.
 - Zieht das Spiel später in ein eigenes Repo um, bekommen `url` und `repo` in `games.json` die neuen Werte. Der Spielstand im Hub hängt an der Kennung `kronwinkel` und bleibt erhalten.
+
+## Zinnenwacht (liegt direkt im Hub-Repo)
+
+Das 3D-Tower-Defense Zinnenwacht liegt wie Klingentakt und Matchball ohne eigenes Repo in `public/zinnenwacht/` und läuft über `https://lgh.leifps.workers.dev/zinnenwacht/` (eigener Browser-Speicher, getrennt vom Hub). Version und Datum stehen von Hand in `games.json`. Es gibt keinen Build-Schritt: ES-Module, three.js liegt in `vendor/`.
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/regeln/` | Spielregeln ohne Grafik: `daten.js` (Türme, Helden, Gegner, Länder, Truhen), `kampf.js` (Ablauf einer Runde), `land.js` (Karte und Wege), `mehr.js` (Bündnisse, Ereignisse, Prüfungen), `zauber.js`, `wetter.js`, `kosmetik.js`, `sagen.js`, `traum.js` (Traumstadt), `stand.js` (Spielstand) |
+| `src/spiel/` | Darstellung und Ablauf auf dem Bildschirm: `welt.js` (Land), `buehne.js` (Türme und Figuren), `regie.js` (Effekte zu den Ereignissen aus den Regeln), `fx.js`, `kamera.js`, `himmel.js`, `bewohner.js`, `schiff.js`, `voegel.js`, `lehre.js` (Einführung) |
+| `src/malen/` | die gemalte Darstellung (Shader, Licht, Nachbearbeitung) |
+| `src/modell/` | alle Figuren und Bauten als Formen im Code |
+| `src/klang/` | Musik als Noten, Geräusche |
+| `src/ui/` | Menüs und Anzeigen |
+| `daten/` | `modelle.png` und `klang.png`: fertig berechnete Modelle und Instrumente, als Bild verpackt |
+
+- **Modelle:** `daten/modelle.png` entsteht aus den Dateien in `src/modell/`. Nach einer Änderung dort im Hauptordner des Hubs `npm i --no-save meshoptimizer` und dann `node tools/zinnenwacht/modelle.mjs` ausführen.
+- **Prüfen:** `node tools/zinnenwacht/bot.mjs` spielt Runden ohne Bild und zeigt, wie weit ein Testspieler kommt. `node tools/zinnenwacht/staerke.mjs` misst, wie viel jeder Turm für sein Geld leistet. `python3 tools/zinnenwacht/spiel.py 1180 820 schritte.txt` spielt im Browser (Playwright) und macht Bilder.
+- **Spielstand:** Schlüssel, die mit `zinnenwacht` beginnen: `-stand`, `-runde`, `-traum`, `-spieler`, für weitere Spieler mit angehängter Kennung. `lgh-modul.js` ist angepasst: Es meldet und verpackt nur diese Schlüssel. Beim erneuten Einbauen mit `tools/lgh-einbauen.py` muss diese Änderung wieder hinein.
+- **Zahlen:** Türme und Gegner stehen in `daten.js`, die Schwierigkeit der Wellen in `kampf.js` (`staerke`, `planen`). Kosmetik ändert nie die Stärke.
+- **Klänge:** Instrumente aus freien Aufnahmen (CC0), alle Melodien sind eigene.
+- Symbol, Banner und Screenshots sind aus dem Spiel aufgenommen.
 
 ## Gestaltwandler
 
