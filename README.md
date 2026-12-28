@@ -114,7 +114,7 @@ Die Wallpapers ohne Titel liegen in `grafik/wallpaper-ohne-titel/`, die Variante
 
 Kein Icon ist KI-generiert. Die Icons von Tonlinge, Foil XI, Ball gegen Ball, Pizzafabrik, Business Empire, Spells, Zahlenwerk, Wasserschlacht, Tippspiel, Tierspiel und Cookie RNG 2 stammen aus den Favicons der Spiele selbst (Vektor bzw. Apple-Touch-Icon, auf 512 px gebracht, Rundungen entfernt). Die übrigen sieben sind aus dem echten Spielcode gerendert: das Spiel läuft lokal im Browser, die Zeichenfunktionen bzw. 3D-Modelle des Spiels werden aufgerufen und das Ergebnis mit einem Hintergrund zusammengesetzt. Schleimmerge (Schleime, Pilz, Schwert), Papierhelden (Held, Waffe, Splitter), ChessRNG (Figuren-Pfade), Erntezeit und Cookie RNG (Emoji des Spiels), Brutjagd (Ei und Tiere aus den three.js-Modellen), Fischerdock (Angler, Angel, Steg, Fisch, Boot und Palme aus den Spiel-Assets). Die früheren KI-Icons liegen in `grafik/icons-ki/`. Nebelmeer und Nebelmeer: Tiefe haben selbst gezeichnete Vektor-Icons (Quellen `grafik/icons-quellen/nebelmeer-icon.svg` und `nebelmeertiefe-icon.svg`, als 512-px-WebP gerendert), weil kein Spielcode zum Rendern vorliegt. Die Screenshots von Nebelmeer stammen aus dem Prototyp, die von Nebelmeer: Tiefe aus dem laufenden Spiel.
 
-Der Spielname steht auf der Detailseite zusätzlich als Überschrift neben dem Icon, in derselben Schrift wie im Wallpaper. Die Schrift kommt aus dem Feld `schrift` in `games.json` (`familie`: fredoka, cinzel, lilita, anton, bangers, bungee, marker, silkscreen, fraunces, almendra oder grenze; `versalien`; `abstand` in em). Die Schriftdateien liegen selbst gehostet in `public/fonts/`.
+Der Spielname steht auf der Detailseite zusätzlich als Überschrift neben dem Icon, in derselben Schrift wie im Wallpaper. Die Schrift kommt aus dem Feld `schrift` in `games.json` (`familie`: fredoka, cinzel, lilita, anton, bangers, bungee, marker, silkscreen, fraunces, almendra, grenze oder hanken; `versalien`; `abstand` in em). Die Schriftdateien liegen selbst gehostet in `public/fonts/`.
 
 ## Spielstand-Code
 
@@ -310,6 +310,27 @@ Das 3D-Tower-Defense Zinnenwacht liegt wie Klingentakt und Matchball ohne eigene
 - **Zahlen:** Türme und Gegner stehen in `daten.js`, die Schwierigkeit der Wellen in `kampf.js` (`staerke`, `planen`). Kosmetik ändert nie die Stärke.
 - **Klänge:** Instrumente aus freien Aufnahmen (CC0), alle Melodien sind eigene.
 - Symbol, Banner und Screenshots sind aus dem Spiel aufgenommen.
+
+## AI Tycoon (liegt direkt im Hub-Repo)
+
+Das 3D-Aufbauspiel AI Tycoon liegt ohne eigenes Repo in `public/aitycoon/` und läuft über `https://lgh.leifps.workers.dev/aitycoon/`. Version und Datum stehen von Hand in `games.json`. Es gibt keinen Build-Schritt: ES-Module, three.js 0.170 und die Schrift liegen in `vendor/`, es wird nichts von fremden Servern geladen.
+
+| Datei | Inhalt |
+| --- | --- |
+| `daten.js` | alle Zahlen und Texte: Räume, Möbel, Technik, Forschung, Kundengruppen, Aufträge, Ereignisse, Ziele, Computer-Firmen, Bauwerke |
+| `kern.js` | Spielregeln ohne Grafik: Markt und Preise, Modelle, Personal, Forschung, Bank, Assistent, Zeit während man weg ist |
+| `haupt.js` | Start, Kamera, Eingaben, Speichern, Ablauf |
+| `ui.js`, `index.html` | alle Fenster, Menüs und das Aussehen der Oberfläche |
+| `plan.js` | Raster des Gebäudes: Wände, Türen, Möbel, Laufwege (ohne Grafik) |
+| `welt.js`, `stadt.js`, `nachbar.js`, `leute.js`, `bausatz.js` | die 3D-Welt: eigenes Büro, Stadt, Büros der anderen, Leute |
+| `symbol.js` | Firmensymbole (Zeichen, Formen, Muster) als SVG und als Bild für Schilder und Flaggen |
+| `netz.js` | Verbindung zur gemeinsamen Welt |
+| `gemeinsam.js`, `probier.js`, `ton.js` | Hilfen, „Ausprobieren“ (Fragen an ein eigenes Modell), Klänge |
+
+- **Gemeinsame Welt:** `src/aitycoon.js` beantwortet `/api/aitycoon/…`. Ein Durable Object (Bindung `AITYCOON`, Klasse `AiTycoonWelt`) hält Firmenkarten, Grundrisse, Handel, Bündnisse und Grüße in seiner eigenen SQLite-Datenbank. Jeder Browser bekommt beim ersten Start ein namenloses Firmenkonto (Schlüssel `aityc3d-konto`), das hängt nicht am Hub-Konto. Ist der Server nicht erreichbar, läuft das Spiel allein mit den Computer-Firmen weiter. Tests in `test/aitycoon.test.js`.
+- **Spielstand:** Schlüssel, die mit `aityc3d` beginnen. `lgh-modul.js` ist angepasst: Es meldet und verpackt nur diese Schlüssel. Das Spiel hat ein eigenes Einstellungsmenü mit Spielstand-Code (`LGH_OHNE_MENUE`).
+- **Nur im Hub:** In `index.html` setzt ein kleines Skript die Klasse `lgh` und den Pfad `/api/aitycoon/`. Mit der Klasse rückt das Firmenzeichen oben links zur Seite, damit das Zeichen des Hubs frei bleibt.
+- Symbol, Banner und Screenshots sind aus dem Spiel aufgenommen (Mitspieler auf den Bildern sind Beispiele).
 
 ## Gestaltwandler
 

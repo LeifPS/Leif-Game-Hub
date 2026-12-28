@@ -1347,6 +1347,45 @@
         "screens/shots/reiteeintier/8.webp",
         "screens/shots/reiteeintier/9.webp"
       ]
+    },
+    {
+      "id": "aitycoon",
+      "name": "AI Tycoon",
+      "text": "Mach aus einem Hinterhof-Büro die beste KI-Firma der Welt, in einer Stadt mit allen anderen Spielern.",
+      "beschreibung": "Ein 3D-Aufbauspiel in einer offenen Miniaturwelt: Du schaust von oben in deine Firma hinein und triffst die Entscheidungen. Du ziehst Räume auf, stellst Möbel und Serverschränke hin, stellst Leute ein und sagst, wer was macht. Dann baust du deine eigenen KI-Modelle: Du legst fest, was sie können und für wen sie sind, trainierst sie, lässt sie in Benchmarks gegen die anderen antreten und verkaufst sie als Abo. Zu teuer, und die Kunden laufen weg. Zu billig, und die Server glühen. 96 Forschungen reichen vom ersten Chatbot bis weit in die Zukunft, dazu kommen Aufträge, Ereignisse und 36 Ziele. Aus dem Hinterhof wird in sechs Stufen eine riesige Zentrale. In der Stadt stehen die Büros aller Firmen, von echten Spielern und von sieben Computer-Firmen. Du kannst jedes anklicken, hineinschauen und sehen, was drinsteht. Mit anderen Spielern handelst du, schließt Bündnisse und lässt Grüße da. Deine Firma bekommt ein eigenes Symbol, das auf Flagge, Schild und Bauwerken steht, und wer die beste KI der Welt hat, dessen Symbol fliegt auf dem Luftschiff über die Stadt. Ein Assistent nimmt dir später Kleinkram ab, und wenn du weg bist, passiert deiner Firma nichts Schlimmes. Läuft am PC, auf dem Tablet und auf dem Handy. Der Fortschritt wird automatisch gespeichert.",
+      "url": "https://lgh.leifps.workers.dev/aitycoon/",
+      "phase": "alpha",
+      "version": "0.1",
+      "aktualisiert": "2026-12-28",
+      "erschienen": "2026-12-28",
+      "farbe": "#d0431b",
+      "kategorien": [
+        "Tycoon",
+        "Aufbau",
+        "Strategie",
+        "Online"
+      ],
+      "icon": "screens/aitycoon-icon.webp",
+      "wallpaper": "screens/aitycoon-wallpaper.webp",
+      "schrift": {
+        "familie": "hanken",
+        "versalien": false,
+        "abstand": -0.035,
+        "fuell": "linear-gradient(90deg,#ff6a3d 0 21.5%,#ffffff 21.5%)",
+        "rand": "#1e2225",
+        "randbreite": 0.08
+      },
+      "screenshots": [
+        "screens/shots/aitycoon/1.webp",
+        "screens/shots/aitycoon/2.webp",
+        "screens/shots/aitycoon/3.webp",
+        "screens/shots/aitycoon/4.webp",
+        "screens/shots/aitycoon/5.webp",
+        "screens/shots/aitycoon/6.webp",
+        "screens/shots/aitycoon/7.webp",
+        "screens/shots/aitycoon/8.webp",
+        "screens/shots/aitycoon/9.webp"
+      ]
     }
   ]
 }
