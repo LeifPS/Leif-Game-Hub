@@ -4,7 +4,7 @@ import { F } from './bausatz.js';
 import { leinwand, zufall, klemm } from './gemeinsam.js';
 import { mitte } from './plan.js';
 import { GEBAEUDE, MOEBEL, BAUTEN } from './daten.js';
-import { male } from './symbol.js';
+import { male, maleSchild, schrift, wort } from './symbol.js';
 import { HAARE, HAUT, JACKEN } from './leute.js';
 
 export const BX = 67, BZ = 43, ort = ([i, j]) => [i * BX, j * BZ - 1];
@@ -15,8 +15,8 @@ const BODEN = { teppichGrau: 0xa5a399, teppichBlau: 0x4b5560, teppichPetrol: 0x3
 const hex = f => new THREE.Color(f).getHex(), misch = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 
 /* Schild mit Symbol und Name, als Textur */
-export function schildBild(name, farbe, logo, w = 1024, h = 200) { return leinwand(w, h, (g, W, H) => { g.fillStyle = '#26292c'; g.fillRect(0, 0, W, H); male(g, logo, farbe, name, H * .13, H * .13, H * .74); g.fillStyle = '#fff'; g.font = `750 ${H * .56}px 'Hanken Grotesk',sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(name, H * 1.08, H * .54, W - H * 1.25); }); }
-export function fahnenBild(name, farbe, logo) { return leinwand(256, 160, (g, W, H) => { g.fillStyle = '#f7f6f3'; g.fillRect(0, 0, W, H); male(g, logo, farbe, name, W / 2 - 62, H / 2 - 62, 124); }); }
+export function schildBild(name, farbe, logo, w = 1024, h = 200) { return leinwand(w, h, (g, W, H) => maleSchild(g, W, H, name, farbe, logo)); }
+export function fahnenBild(name, farbe, logo) { const firma = logo?.s === 'firma', q = firma ? 148 : 124; return leinwand(256, 160, (g, W, H) => { g.fillStyle = firma ? farbe : '#f7f6f3'; g.fillRect(0, 0, W, H); male(g, logo, farbe, name, (W - q) / 2, (H - q) / 2, q); }); }
 const platte = (tex, w, h, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .55, side: o.beide ? THREE.DoubleSide : THREE.FrontSide })); m.userData.eigen = true; m.castShadow = !!o.beide; return m; };
 
 /* Vereinfachte Möbel: Aus der Stadt gesehen reicht das, innen beim Besuch ist alles genau */
@@ -68,7 +68,7 @@ export function bauwerk(W, id, stand, G, firma) { // stand: 0 leer, 0..1 Baustel
 /* Luftschiff: trägt das Symbol der Firma mit dem besten Modell der Welt */
 export function luftschiff(W) {
   const B = W.B, G = new THREE.Group(); B.sammle(() => { B.kugel(1, 'seide', 0xf1ede3, 0, 0, 0, [9, 2.7, 2.7]); for (let i = 0; i < 4; i++) B.mit(0, 0, 0, 0, () => { const a = i * 1.5708; B.K(2.6, .12, 2.2, 'seide', 0x3c464c, -7.2, Math.sin(a) * 2 - .06, Math.cos(a) * 2, 0, -a); }); B.K(3.6, .9, 1.2, 'seide', 0x3c464c, .4, -3.5, 0, .2); B.K(3.2, .4, 1.24, 'fenster', 0x9fc3cc, .5, -3.1, 0); for (const s of [-1, 1]) B.Z(.36, .36, 1, 'metall', F.kohle, -2, -2.6, s * 1.5, 12, 0, Math.PI / 2); }, G); const b = [1, -1].map(s => { const m = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 3.2, 14, 6), new THREE.MeshStandardMaterial({ roughness: .7, transparent: true })); const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 2.74 * Math.sqrt(Math.max(0, 1 - (x / 9) ** 2 - (y / 2.7) ** 2)) + .03); } m.geometry.computeVertexNormals(); if (s < 0) m.rotation.y = Math.PI; m.userData.eigen = true; G.add(m); return m; });
-  W.scene.add(G); return { G, traegt(f) { const sig = f.name + f.farbe + JSON.stringify(f.logo); if (this.sig === sig) return; this.sig = sig; const t = leinwand(740, 320, (g, w, h) => { g.clearRect(0, 0, w, h); male(g, f.logo, f.farbe, f.name, 24, h / 2 - 100, 200); g.fillStyle = '#26292c'; g.font = "800 92px 'Hanken Grotesk',sans-serif"; g.textBaseline = 'middle'; g.fillText(f.name, 252, h / 2 + 4, w - 276); }); for (const m of b) { m.material.map?.dispose(); m.material.map = t; m.material.needsUpdate = true; } }, tick(t) { const a = t * .035; G.position.set(Math.cos(a) * 74, 27 + Math.sin(t * .3) * .8, -16 + Math.sin(a) * 58); G.rotation.set(0, -Math.atan2(Math.cos(a) * 58, -Math.sin(a) * 74), Math.sin(t * .3) * .02); } };
+  W.scene.add(G); return { G, traegt(f) { const sig = f.name + f.farbe + JSON.stringify(f.logo); if (this.sig === sig) return; this.sig = sig; const t = leinwand(740, 320, (g, w, h) => { g.clearRect(0, 0, w, h); male(g, f.logo, f.farbe, f.name, 24, h / 2 - 100, 200); g.fillStyle = '#26292c'; schrift(g, f.logo?.w, 92); g.textBaseline = 'middle'; g.fillText(wort(f.name, f.logo?.w), 252, h / 2 + 4, w - 276); }); for (const m of b) { m.material.map?.dispose(); m.material.map = t; m.material.needsUpdate = true; } }, tick(t) { const a = t * .035; G.position.set(Math.cos(a) * 74, 27 + Math.sin(t * .3) * .8, -16 + Math.sin(a) * 58); G.rotation.set(0, -Math.atan2(Math.cos(a) * 58, -Math.sin(a) * 74), Math.sin(t * .3) * .02); } };
 }
 export function bahn(W, firma) { // Straßenbahn auf der Straße vor der eigenen Tür
   const B = W.B, G = new THREE.Group(), g = new THREE.Group(), fa = hex(firma.farbe); B.sammle(() => { for (const z of [18, 19.3]) B.K(400, .03, .12, 'metall', F.stahl, 0, -.15, z); for (let x = -192; x <= 192; x += 24) { B.K(.16, 6, .16, 'seide', F.kohle, x, 0, 16.6); B.K(.1, .1, 2.4, 'seide', F.kohle, x, 5.7, 17.7); } B.K(400, .03, .03, 'seide', F.kohle, 0, 5.62, 18.65); B.mit(-9, 0, 16.4, 0, () => { B.K(8, .16, 1.6, 'matt', F.beton, 0, 0, 0); B.K(6, .12, 1.7, 'seide', F.kohle, 0, 2.7, -.1); for (const x of [-2.8, 0, 2.8]) B.K(.1, 2.6, .1, 'seide', F.kohle, x, .1, -.8); B.K(5.6, 1.6, .04, 'glas', 0xbcd3d8, 0, .8, -.85); B.K(3, .1, .5, 'holz', F.eiche, 0, .55, -.5); }); }, G);

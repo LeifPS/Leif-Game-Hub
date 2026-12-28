@@ -40,6 +40,13 @@ test('Firmenkonto, bereinigte Karte und Grundriss', async () => {
   assert.equal((await ruf(b, 'grundriss?id=' + a.id))[1], null); // zu groß: weg statt abgeschnitten
 });
 
+test('Selbst gebaute Logos kommen an, kaputte und zu große nicht', async () => {
+  const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}), t = JSON.stringify([['~A', 50, 47, 82, 88, 0, '#ffffff', 'kraeftig', 0], ['t_schale', 50, 60, 82, 54, 0, '#ffffff', 0, 0]]);
+  const logo = async (l) => { await ruf(a, 'karte', { karte: { name: 'Arven', logo: l } }); return (await ruf(a, 'firmen'))[1][0].logo; };
+  assert.deepEqual(await logo({ z: 'eigen', f: 'kachel', m: 'ohne', c: '#ffffff', p: '#123456', s: 'firma', w: 'weit', t }), { z: 'eigen', f: 'kachel', m: 'ohne', c: '#ffffff', p: '#123456', s: 'firma', w: 'weit', t });
+  for (const x of ['[["~<b>"]]', '[[', '{"a":1}', '"' + 'x'.repeat(8000) + '"', 7]) assert.equal((await logo({ z: 'eigen', f: 'kachel', m: 'ohne', c: '#ffffff', t: x })).t, undefined);
+});
+
 test('Handel: ein Angebot wird nur einmal verkauft', async () => {
   const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}), [, b] = await ruf(null, 'neu', {});
   const [, h] = await ruf(a, 'biete', { art: 'daten', was: 'text', menge: 50, guete: 70, preis: 900, name: 'Leif' });

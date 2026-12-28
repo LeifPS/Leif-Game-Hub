@@ -323,7 +323,8 @@ Das 3D-Aufbauspiel AI Tycoon liegt ohne eigenes Repo in `public/aitycoon/` und l
 | `ui.js`, `index.html` | alle Fenster, Menüs und das Aussehen der Oberfläche |
 | `plan.js` | Raster des Gebäudes: Wände, Türen, Möbel, Laufwege (ohne Grafik) |
 | `welt.js`, `stadt.js`, `nachbar.js`, `leute.js`, `bausatz.js` | die 3D-Welt: eigenes Büro, Stadt, Büros der anderen, Leute |
-| `symbol.js` | Firmensymbole (Zeichen, Formen, Muster) als SVG und als Bild für Schilder und Flaggen |
+| `symbol.js` | Firmenlogos (Zeichen, Formen, Muster, selbst gebaute Teile) als SVG und als Bild für Schilder und Flaggen, prüft auch Logos von anderen |
+| `werkstatt.js`, `nachzeichnen.js` | Logo-Editor; `nachzeichnen.js` macht aus einem Bild scharfe Flächen, das Bild selbst verlässt das Gerät nicht |
 | `netz.js` | Verbindung zur gemeinsamen Welt |
 | `gemeinsam.js`, `probier.js`, `ton.js` | Hilfen, „Ausprobieren“ (Fragen an ein eigenes Modell), Klänge |
 
