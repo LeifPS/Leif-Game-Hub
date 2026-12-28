@@ -1,7 +1,8 @@
 // AI Tycoon: die gemeinsame Welt aller Spieler (Kalender, Computer-Firmen, Firmen der Spieler, Büros zum Besuchen, Handel, Bündnisse, Grüße).
 // Ein Durable Object „welt“ mit eigener SQLite-Datenbank. Eigene, namenlose Firmenkonten (id + Schlüssel im Browser), nichts davon hängt am Hub-Konto.
 // Das Spiel liegt in public/aitycoon/ und spricht nur mit /api/aitycoon/. Neuigkeiten kommen sofort über den WebSocket /api/aitycoon/live, ohne ihn fragt das Spiel regelmäßig nach.
-import { neueWelt, weiter, aktion, glaubhaft, melde } from './aitycoon-welt.js';
+import { neueWelt, weiter, aktion, glaubhaft, melde, ergaenze } from './aitycoon-welt.js';
+import { ARTEN, FELDER } from '../public/aitycoon/daten.js';
 
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const text = (t, n) => String(t ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), zahl = (v, max = 1e15) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0; };
@@ -13,8 +14,8 @@ const logoVon = (l) => { const o = { z: text(l.z, 14), f: text(l.f, 14), m: text
 const ohneArbeit = (g) => { if (g && typeof g === 'object') delete g.arbeit; return g || null; };
 /* Visitenkarte einer Firma: nur bekannte Felder, alles begrenzt */
 const karteVon = (k) => {
-  const felder = {}; for (const f of ['wissen', 'logik', 'schreiben', 'code', 'bild', 'ton', 'video', 'agent']) if (k.felder?.[f]) felder[f] = zahl(k.felder[f], 1e5);
-  return { name: text(k.name, 24) || 'Firma', farbe: farbe(k.farbe, '#888888'), tag: zahl(k.tag, 1e6), best: zahl(k.best, 1e5), modell: text(k.modell, 40), felder, kunden: zahl(k.kunden), umsatz: zahl(k.umsatz), leute: zahl(k.leute, 1e4), pf: zahl(k.pf), stufe: zahl(k.stufe, 5), preise: zahl(k.preise, 1e4), agi: !!k.agi, vertrauen: zahl(k.vertrauen, 100), forsch: zahl(k.forsch, 1e3), plaene: liste(k.plaene, 5).map((p) => [text(p?.[0], 16), zahl(p?.[1], 1000)]), top: liste(k.top, 3).map((p) => [text(p?.[0], 24), zahl(p?.[1], 1e5)]), bauten: liste(k.bauten, 8).map((b) => text(b, 12)),
+  const felder = {}, arten = {}; for (const f in FELDER) if (k.felder?.[f]) felder[f] = zahl(k.felder[f], 1e5); for (const a in ARTEN) if (Array.isArray(k.arten?.[a])) arten[a] = [text(k.arten[a][0], 24), zahl(k.arten[a][1], 1e5)];
+  return { name: text(k.name, 24) || 'Firma', farbe: farbe(k.farbe, '#888888'), tag: zahl(k.tag, 1e6), best: zahl(k.best, 1e5), modell: text(k.modell, 40), felder, ...(Object.keys(arten).length ? { arten } : {}), kunden: zahl(k.kunden), umsatz: zahl(k.umsatz), leute: zahl(k.leute, 1e4), pf: zahl(k.pf), stufe: zahl(k.stufe, 5), preise: zahl(k.preise, 1e4), agi: !!k.agi, vertrauen: zahl(k.vertrauen, 100), forsch: zahl(k.forsch, 1e3), plaene: liste(k.plaene, 5).map((p) => [text(p?.[0], 16), zahl(p?.[1], 1000)]), top: liste(k.top, 3).map((p) => [text(p?.[0], 24), zahl(p?.[1], 1e5)]), bauten: liste(k.bauten, 8).map((b) => text(b, 12)),
     ...(k.jahr ? { jahr: [text(k.jahr[0], 24), zahl(k.jahr[1], 1e5)] } : {}), ...(k.logo && typeof k.logo === 'object' ? { logo: logoVon(k.logo) } : {}) };
 };
 
@@ -30,7 +31,7 @@ export class AiTycoonWelt {
       CREATE TABLE IF NOT EXISTS aktionen(firma TEXT, art TEXT, tag REAL, PRIMARY KEY(firma, art));`);
     try { this.sql.exec('ALTER TABLE firmen ADD COLUMN platz INTEGER'); } catch { /* Spalte gibt es schon */ }
     for (const f of this.alle('SELECT id FROM firmen WHERE karte IS NOT NULL AND platz IS NULL ORDER BY rowid')) this.platz(f.id); // wer zuerst da war, wohnt in der Mitte
-    this.takt = new Map(); const w = this.alle("SELECT daten FROM welt WHERE id='welt'")[0]; this.w = w ? JSON.parse(w.daten) : null;
+    this.takt = new Map(); const w = this.alle("SELECT daten FROM welt WHERE id='welt'")[0]; this.w = w ? ergaenze(JSON.parse(w.daten)) : null;
     if (!this.w) { // Die Welt beginnt dort, wo die älteste Firma schon ist
       this.w = neueWelt(); let tag = 0; for (const f of this.firmen()) { tag = Math.max(tag, Math.min(f.tag || 0, 20000)); this.w.best = Math.max(this.w.best, glaubhaft(f.best || 0, f.tag)); } const best = this.w.best; this.w.best = Math.min(best, 1040); weiter(this.w, tag * .8); this.w.best = best; this.w.bestTag = this.w.tag; weiter(this.w, tag); this.w.news = this.w.news.slice(0, 6); this.sichere();
     }

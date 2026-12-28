@@ -1,19 +1,22 @@
 // AI Tycoon: die eine Welt, die für alle gleich ist. Kalender und Computer-Firmen, ohne Netz und Speicher, damit es testbar bleibt.
 // Alle Zeiten sind Welttage. Der Kalender läuft nur, solange jemand spielt.
-import { RIVALEN } from '../public/aitycoon/daten.js';
+import { RIVALEN, welttrend } from '../public/aitycoon/daten.js';
 
 export const JAHR = 336;
 const kl = (x, a, b) => Math.min(b, Math.max(a, x)), zw = (R, a, b) => a + R() * (b - a);
 
 export const neueWelt = () => ({ tag: 0, best: 0, bestTag: 0, riv: Object.fromEntries(RIVALEN.map((r) => [r.id, { p: 0, v: 0, name: '', ab: 0, naechst: Math.round(r.ab * JAHR) + 4 }])), preis: null, news: [], nr: 0 });
 
+/* Kommen neue Computer-Firmen ins Spiel, ziehen sie auch in eine laufende Welt ein */
+export const ergaenze = (w) => { for (const r of RIVALEN) w.riv[r.id] ??= { p: 0, v: 0, name: '', ab: 0, naechst: Math.max(w.tag + 8 + 30 * r.ab, Math.round(r.ab * JAHR) + 4) }; return w; };
+
 /* Mehr Punkte als das kann eine Firma in diesem Alter nicht ehrlich haben. Schützt die Welt vor erfundenen Zahlen. */
-export const glaubhaft = (best, tag) => Math.min(best, (1105 + 152 * Math.pow(Math.max(0, tag) / JAHR, .7)) * 1.35 + 250);
+export const glaubhaft = (best, tag) => Math.min(best, welttrend(tag / JAHR) * 1.35 + 250);
 
 /* Wie stark das nächste Modell einer Computer-Firma wird. Sie halten sich an den Kalender und an die beste Spielerfirma. */
 export function staerke(w, r, R = Math.random) {
-  const top = 1105 + 152 * Math.pow(w.tag / JAHR, .7), p = top * (1 + (r.kraft - 1) * .8) + zw(R, -22, 26);
-  const unten = w.best > 1300 ? w.best - 135 + Math.min(190, 105 * (w.tag - w.bestTag) / JAHR) - (1 - r.kraft) * 900 + zw(R, -30, 30) : 0;
+  const top = welttrend(w.tag / JAHR), p = top * (1 + (r.kraft - 1) * .8) + zw(R, -22, 26);
+  const unten = w.best > 1300 ? w.best - 85 - 55 * Math.min(1, w.tag / JAHR / 6) + Math.min(180, 105 * (w.tag - w.bestTag) / JAHR) - (1 - r.kraft) * 900 + zw(R, -30, 30) : 0;
   return Math.min(Math.max(p, unten), Math.max(w.best, 1040) + 135 * r.kraft + zw(R, -15, 15));
 }
 

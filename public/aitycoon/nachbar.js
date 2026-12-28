@@ -1,6 +1,6 @@
 // Computer-Firmen haben echte Büros: gebaut nach denselben Regeln wie das eigene
 import { Spiel, JAHR } from './kern.js';
-import { RIVALEN, GEBAEUDE, FORSCHUNG, RAEUME, RACKS, GRUPPEN } from './daten.js';
+import { RIVALEN, GEBAEUDE, FORSCHUNG, RAEUME, RACKS, GRUPPEN, ARTEN } from './daten.js';
 
 const zufall = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -11,7 +11,7 @@ const chips = k => kl(1 + Math.floor(k.weltJahre / 2.2), 1, 10);
 /* Grundriss einer Computer-Firma, einmal gebaut und gemerkt */
 export function nachbarBau(k, id) {
   const r = RIVALEN.find(q => q.id === id), stufe = nachbarStufe(k, r), st = chips(k), key = id + stufe + '.' + st; if (lager.has(key)) return lager.get(key); const q = zufall(id.length * 97 + id.charCodeAt(1) * 13 + stufe);
-  const n = Spiel.neu({ name: r.name, farbe: r.farbe, logo: r.logo }), s = n.s; s.geld = 1e15; s.stufe = stufe; s.bewerber = []; s.leute = []; for (const f in FORSCHUNG) if (stufe > 1 || !/ergonomie|assistenz|tauch/.test(f)) s.fertig[f] = 1; n.eff(); n.e.rack = st; n.plan.neu();
+  const n = Spiel.neu({ name: r.name, farbe: r.farbe, logo: r.logo }), s = n.s; s.geld = 1e15; s.stufe = stufe; s.bewerber = []; s.leute = []; s.raeume = []; s.moebel = []; for (const f in FORSCHUNG) if (stufe > 1 || !/ergonomie|assistenz|tauch/.test(f)) s.fertig[f] = 1; n.eff(); n.e.rack = st; n.plan.neu();
   const baue = (typ, w) => { const P = n.plan; for (let b = w; b >= (typ === 'wc' ? 2 : 3); b--) for (const [z, d] of BAND[stufe]) for (let x = 0; x <= P.w - b; x++) { if (x <= P.eingang.x && x + b > P.eingang.x) continue; if (!P.kannRaum(typ, x, z, b, d).grund) { const a = n.baueRaum(typ, x, z, b, d); if (a.raum) { n.einrichten(a.raum.id); return true; } return false; } } return false; };
   const art = r.raeume.split(','), l = []; for (let i = 0; i < ANZAHL[stufe]; i++) l.push(art[i % art.length]); l.splice(2, 0, 'pause'); l.splice(4, 0, 'wc'); if (stufe > 2) l.splice(6, 0, 'chef'); for (const t of l) baue(t, t === 'wc' ? 2 : t === 'pause' || t === 'chef' ? 4 : BREIT[stufe] + (t === 'rechen' ? 1 : 0));
   for (let v = 0, da = 0; v < 260 && da < 4 + stufe * 5; v++) { const typ = ['pflanze2', 'sofa', 'pflanze2', 'bild', 'teppich', 'pflanze', 'kicker', 'lampe'][q() * 8 | 0], x = q() * n.plan.w | 0, z = q() * n.plan.h | 0; if (n.plan.raumBei(x, z) || n.plan.kannMoebel(typ, x, z, q() * 4 | 0).grund) continue; if (n.stelle(typ, x, z, 0).moebel) da++; }
@@ -20,10 +20,10 @@ export function nachbarBau(k, id) {
 }
 /* Alles, was man über eine Firma weiß. Computer-Firmen und Spieler sehen gleich aus. */
 export function firmenKarte(k, id, grundriss) {
-  const m = k.mitspieler.find(q => q.id === id); if (m) return { ...m, sp: 1, raeume: grundriss ? zaehle(grundriss) : null, racks: grundriss ? grundriss.moebel.filter(q => q[0] === 'rack').length : null };
+  const m = k.mitspieler.find(q => q.id === id); if (m) return { ...m, sp: 1, arten: m.arten || (m.best ? { chat: [m.modell, m.best] } : {}), raeume: grundriss ? zaehle(grundriss) : null, racks: grundriss ? grundriss.moebel.filter(q => q[0] === 'rack').length : null };
   const r = RIVALEN.find(q => q.id === id), v = k.s.rivalen[id]; if (!r || !v?.p) return null; const b = nachbarBau(k, id); let kunden = 0, umsatz = 0; const J = k.weltJahre, reich = kl(.1 + r.bekannt * .32 + (J - r.ab) * .012, .05, .75), gr = []; for (const g in GRUPPEN) { if (J < GRUPPEN[g].ab) continue; const a = k.weltAnteil(g).find(q => q.id === id)?.a || 0, n = k.gruppeGroesse(g, J) * reich * a * .8; kunden += n; umsatz += n * GRUPPEN[g].preis * r.preis * .8; gr.push([g, a]); }
-  const felder = {}; for (const f of ['wissen', 'logik', 'schreiben', 'code', 'bild', 'video', 'agent']) { const p = v.p + (r.felder[f] || 0) - (f === 'video' || f === 'agent' ? 160 : 0); if ((f !== 'video' && f !== 'agent' && f !== 'bild') || r.felder[f] || J > 6) felder[f] = Math.round(p); }
-  return { id, name: r.name, farbe: r.farbe, logo: r.logo, best: v.p, modell: v.name, zeile: r.zeile, felder, kunden: Math.round(kunden), umsatz: Math.round(umsatz), leute: b.leute, pf: Math.round(b.pf), racks: b.racks, raeume: b.raeume, stufe: b.stufe, gruppen: gr.sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0]), preis: Math.max(1, Math.round(9 * r.preis)), chip: b.chip };
+  const arten = {}; for (const a in ARTEN) { const p = k.rivalArt(r, a, v.p, J); if (p) arten[a] = [k.rivalName(r, a), p]; }
+  return { id, name: r.name, farbe: r.farbe, logo: r.logo, best: v.p, modell: v.name, zeile: r.zeile, arten, kunden: Math.round(kunden), umsatz: Math.round(umsatz), leute: b.leute, pf: Math.round(b.pf), racks: b.racks, raeume: b.raeume, stufe: b.stufe, gruppen: gr.sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0]), preis: Math.max(1, Math.round(9 * r.preis)), chip: b.chip };
 }
 export function zaehle(g) { const z = {}; for (const r of g.raeume) if (RAEUME[r[0]]) z[r[0]] = (z[r[0]] || 0) + 1; return z; }
 export const alleFirmen = k => [...k.mitspieler.map(m => m.id), ...RIVALEN.filter(r => k.rivalPunkte(r.id)).map(r => r.id)];

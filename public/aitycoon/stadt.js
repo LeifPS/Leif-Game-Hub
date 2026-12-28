@@ -9,8 +9,8 @@ import { HAARE, HAUT, JACKEN } from './leute.js';
 
 export const BX = 67, BZ = 43, ort = ([i, j]) => [i * BX, j * BZ - 1];
 // Grundstücke für andere Firmen, die nächsten zuerst
-/* Feste Adressen: erst 12 für Spieler (ein Stadtteil), dahinter 7 für die Computer-Firmen */
-export const JE_TEIL = 12, FIRMENPLATZ = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -2], [2, 1], [-2, 1], [2, -2], [-2, -2], [0, 2], [-1, 2], [1, 2], [0, -1], [1, -1], [-1, -1], [-1, -2], [1, -2], [2, 0], [-2, 0]];
+/* Feste Adressen: erst 12 für Spieler (ein Stadtteil), dahinter 9 für die Computer-Firmen */
+export const JE_TEIL = 12, FIRMENPLATZ = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -2], [2, 1], [-2, 1], [2, -2], [-2, -2], [0, 2], [-1, 2], [1, 2], [0, -1], [1, -1], [-1, -1], [-1, -2], [1, -2], [2, 0], [-2, 0], [2, 2], [-2, 2]];
 export const BAUPLATZ = { park: [-1, 1], museum: [1, 1], stadion: [-2, -1], turm: [2, -1], rakete: [3, 0] };
 const BODEN = { teppichGrau: 0xa5a399, teppichBlau: 0x4b5560, teppichPetrol: 0x3f5d66, teppichSand: 0xb9ab91, teppichGruen: 0x68786a, teppichRot: 0x7a4436, dielen: 0xb98f60, doppelboden: 0xcbcecf, epoxid: 0xd7d8d4, fliesen: 0xcdd5d6, terrazzo: 0xdcd8d0 };
 const hex = f => new THREE.Color(f).getHex(), misch = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
-import { neueWelt, weiter, aktion, glaubhaft, JAHR } from '../src/aitycoon-welt.js';
+import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze } from '../src/aitycoon-welt.js';
 import { RIVALEN } from '../public/aitycoon/daten.js';
 
 const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -110,6 +110,13 @@ test('Live: alle sehen denselben Stand, der Kalender folgt der schnellsten Firma
   assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'offenai' }))[0], 200); assert.equal(B.von('rivale').at(-1).q.chefName, 'Arven'); assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'antropisch' }))[0], 429); assert.equal((await ruf(b, 'aktion', { a: 'kopf', id: 'x' }))[0], 400);
   B.zu = 1; env.welt.webSocketClose(B); assert.deepEqual(A.von('da').at(-1), { t: 'da', id: b.id, an: 0 });
   const neu = new AiTycoonWelt({ storage: { sql: env.sql }, getWebSockets: () => [] }, {}); assert.equal(neu.w.riv.offenai.chefName, 'Arven'); // übersteht einen Neustart
+});
+test('Modellarten: jede Art kommt mit Name und Punkten an, Unbekanntes nicht', async () => {
+  const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}); await ruf(a, 'karte', { karte: { name: 'Arven', best: 1300, modell: 'Skip 3', tag: 90, arten: { chat: ['Skip 3', 1300], bild: ['Skip Bild 1<script>', 1210], zauber: ['X', 9] }, felder: { wissen: 1310, kunst: 1220, quatsch: 5 } }, grundriss: { stufe: 1 } });
+  const f = (await ruf(a, 'firmen'))[1][0]; assert.deepEqual(Object.keys(f.arten), ['chat', 'bild']); assert.equal(f.arten.chat[1], 1300); assert.equal(f.arten.bild[1], 1210); assert.deepEqual(f.felder, { wissen: 1310, kunst: 1220 });
+});
+test('Welt: neue Computer-Firmen ziehen auch in eine laufende Welt ein', () => {
+  const w = neueWelt(); weiter(w, 700); delete w.riv.elfenlaut; delete w.riv.laufsteg; ergaenze(w); assert.ok(w.riv.elfenlaut.naechst > 700); weiter(w, 2400); assert.ok(w.riv.elfenlaut.p > 1000 && w.riv.laufsteg.p > 1000);
 });
 test('Stadt: jede Firma behält ihren Platz, egal wer zuletzt gespielt hat', async () => {
   const env = umgebung(), ruf = macher(env), k = (name) => ({ karte: { name, best: 1000, modell: name + ' 1', tag: 5 }, grundriss: { stufe: 1 } }), neu = async () => (await ruf(null, 'neu', {}))[1], a = await neu(), b = await neu(), c = await neu();

@@ -81,53 +81,65 @@ export const DATEN = {
   text: { name: 'Text', kauf: 1, text: 'Bücher, Artikel, Webseiten' }, code: { name: 'Code', kauf: 1.5, braucht: 'codemodell', text: 'Programme und Anleitungen' }, dialog: { name: 'Gespräche', kauf: 1.8, braucht: 'feedback', text: 'Fragen und gute Antworten' },
   bild: { name: 'Bilder', kauf: 1.6, braucht: 'bildmodell', text: 'Fotos, Skizzen, Diagramme' }, ton: { name: 'Ton', kauf: 1.8, braucht: 'tonmodell', text: 'Sprache und Musik' }, video: { name: 'Videos', kauf: 2.4, braucht: 'videomodell', text: 'Filme und Aufnahmen' }, fach: { name: 'Fachwissen', kauf: 2.6, braucht: 'fachdaten', text: 'Medizin, Recht, Technik' },
 };
-/* ---------- Was ein Modell kann ---------- */
-export const FELDER = { wissen: 'Wissen', logik: 'Logik', schreiben: 'Schreiben', code: 'Code', bild: 'Bilder', ton: 'Ton', video: 'Video', agent: 'Handeln' };
+/* ---------- Modellarten ----------
+   Jedes Modell hat genau eine Art mit drei Disziplinen. Abos bündeln dann mehrere Modelle.
+   last: Rechenlast je Nutzung, nutz: wie oft Kunden diese Art benutzen, rechnen: Aufwand im Training, ab: ab diesem Weltjahr bauen auch die Computer-Firmen so etwas */
 export const ARTEN = {
-  chat: { name: 'Chat', text: 'Reden, erklären, schreiben', felder: { wissen: 1, logik: .8, schreiben: 1.1 }, mix: { text: 6, dialog: 2, fach: 1 }, last: 1 },
-  code: { name: 'Code', text: 'Programme schreiben', felder: { code: 1.2, logik: .7 }, mix: { code: 6, text: 2 }, last: 1, braucht: 'codemodell' },
-  bild: { name: 'Bild', text: 'Bilder malen und verstehen', felder: { bild: 1.2 }, mix: { bild: 7, text: 1 }, last: 1.4, braucht: 'bildmodell' },
-  ton: { name: 'Musik und Sprache', text: 'Singen, sprechen, komponieren', felder: { ton: 1.2 }, mix: { ton: 7, text: 1 }, last: 1.2, braucht: 'tonmodell' },
-  video: { name: 'Video', text: 'Kurze Filme erzeugen', felder: { video: 1.2, bild: .3 }, mix: { video: 7, bild: 2 }, last: 3, braucht: 'videomodell' },
-  agent: { name: 'Agent', text: 'Aufgaben selbst erledigen', felder: { agent: 1.2, logik: .5, code: .3 }, mix: { dialog: 3, code: 3, text: 2, fach: 2 }, last: 1.8, braucht: 'agenten' },
+  chat: { name: 'Sprache', lang: 'Sprachmodell', zusatz: '', text: 'Redet, erklärt und schreibt. Das nutzen fast alle.', felder: ['wissen', 'logik', 'schreiben'], mix: { text: 6, dialog: 2, fach: 1 }, last: 1, nutz: 1, rechnen: 1, ab: 0 },
+  code: { name: 'Code', lang: 'Code-Modell', zusatz: 'Code', text: 'Schreibt Programme und findet Fehler. Entwickler zahlen gut.', felder: ['code', 'debug', 'web'], mix: { code: 7, text: 2 }, last: 1.1, nutz: .24, rechnen: 1, ab: .4, braucht: 'codemodell' },
+  bild: { name: 'Bild', lang: 'Bildmodell', zusatz: 'Bild', text: 'Malt Bilder und macht Fotos. Kreative lieben es, alle anderen freuen sich.', felder: ['kunst', 'foto', 'schrift'], mix: { bild: 8, text: 1 }, last: 1.4, nutz: .16, rechnen: 1.1, ab: 1.4, braucht: 'bildmodell' },
+  ton: { name: 'Ton', lang: 'Tonmodell', zusatz: 'Ton', text: 'Spricht, singt und macht Geräusche.', felder: ['stimme', 'musik', 'klang'], mix: { ton: 8, text: 1 }, last: 1.2, nutz: .15, rechnen: 1, ab: 2.8, braucht: 'tonmodell' },
+  video: { name: 'Video', lang: 'Videomodell', zusatz: 'Film', text: 'Dreht kurze Filme. Braucht viel Rechenleistung, bringt viel Geld.', felder: ['szene', 'bewegung', 'dauer'], mix: { video: 7, bild: 2 }, last: 2.4, nutz: .16, rechnen: 1.5, ab: 4.6, braucht: 'videomodell' },
+  agent: { name: 'Agent', lang: 'Agent', zusatz: 'Agent', text: 'Erledigt Aufgaben ganz allein. Firmen sind begeistert.', felder: ['planen', 'werkzeug', 'ausdauer'], mix: { dialog: 3, code: 3, text: 2, fach: 2 }, last: 1.6, nutz: .26, rechnen: 1.2, ab: 6, braucht: 'agenten' },
 };
+/* Disziplinen: darin misst man sich */
+export const FELDER = { wissen: 'Wissen', logik: 'Logik', schreiben: 'Schreiben', code: 'Programmieren', debug: 'Fehler finden', web: 'Apps und Seiten', kunst: 'Kunst', foto: 'Fotos', schrift: 'Schrift im Bild', stimme: 'Stimmen', musik: 'Musik', klang: 'Geräusche', szene: 'Szenen', bewegung: 'Bewegung', dauer: 'Lange Clips', planen: 'Planen', werkzeug: 'Werkzeuge nutzen', ausdauer: 'Dranbleiben' };
+export const FELDART = Object.fromEntries(Object.entries(ARTEN).flatMap(([a, A]) => A.felder.map(f => [f, a])));
 /* Charakter-Regler 0..10: links / rechts */
 export const REGLER = { tiefe: ['Schnell', 'Gründlich'], ton: ['Sachlich', 'Locker'], freiheit: ['Vorsichtig', 'Frei'], ideen: ['Genau', 'Einfallsreich'] };
 /* ---------- Kundengruppen ---------- */
+// will: was die Gruppe unbedingt braucht (zusammen 1), mag: worüber sie sich außerdem freut, in Punkten
 export const GRUPPEN = {
-  alltag: { name: 'Alltag', ab: 0, anspruch: 0.7, spar: 1.1, leute: [.35, 420], will: { wissen: .4, schreiben: .4, logik: .1, ton: .05, bild: .05 }, ideal: { tiefe: 3, ton: 8, freiheit: 5, ideen: 6 }, preis: 9, sicher: .5, text: 'Fragen, Rezepte, Reisepläne' },
-  schule: { name: 'Schule und Uni', ab: 0, anspruch: 0.5, spar: 1.25, leute: [.18, 160], will: { wissen: .45, logik: .3, schreiben: .25 }, ideal: { tiefe: 7, ton: 6, freiheit: 2, ideen: 4 }, preis: 6, sicher: 1, text: 'Lernen, Hausaufgaben, Referate' },
-  entwickler: { name: 'Entwickler', ab: .5, anspruch: 1.3, spar: 0.9, leute: [.04, 38], will: { code: .7, logik: .25, agent: .05 }, ideal: { tiefe: 8, ton: 2, freiheit: 7, ideen: 3 }, preis: 22, sicher: .3, text: 'Programme schreiben und prüfen' },
-  kreative: { name: 'Kreative', ab: 1.5, anspruch: 1, spar: 1, leute: [.05, 90], will: { bild: .45, schreiben: .2, ton: .2, video: .15 }, ideal: { tiefe: 5, ton: 7, freiheit: 8, ideen: 10 }, preis: 18, sicher: .2, text: 'Bilder, Musik, Texte, Filme' },
-  firmen: { name: 'Firmen', ab: 2, anspruch: 1.6, spar: 0.75, leute: [.03, 120], will: { wissen: .25, logik: .2, schreiben: .25, code: .1, agent: .2 }, ideal: { tiefe: 7, ton: 1, freiheit: 3, ideen: 3 }, preis: 34, sicher: .9, text: 'Büroarbeit, Kundenbriefe, Berichte' },
-  spiele: { name: 'Spielestudios', ab: 4, anspruch: 1.3, spar: 0.85, leute: [.02, 30], will: { bild: .3, ton: .2, code: .2, video: .1, schreiben: .2 }, ideal: { tiefe: 4, ton: 9, freiheit: 9, ideen: 9 }, preis: 30, sicher: .1, text: 'Figuren, Welten, Dialoge' },
-  medizin: { name: 'Kliniken', ab: 7, anspruch: 1.5, spar: 0.6, leute: [.01, 26], will: { wissen: .5, logik: .35, bild: .15 }, ideal: { tiefe: 10, ton: 1, freiheit: 0, ideen: 0 }, preis: 70, sicher: 1.6, text: 'Befunde lesen, Akten ordnen' },
-  staat: { name: 'Behörden', ab: 10, anspruch: 1.4, spar: 0.7, leute: [.02, 60], will: { wissen: .3, schreiben: .3, logik: .2, agent: .2 }, ideal: { tiefe: 8, ton: 0, freiheit: 1, ideen: 1 }, preis: 48, sicher: 1.4, text: 'Anträge, Auskunft, Übersetzung' },
-  roboter: { name: 'Robotik', ab: 15, anspruch: 1.5, spar: 0.7, leute: [.01, 80], will: { agent: .55, video: .15, logik: .3 }, ideal: { tiefe: 2, ton: 3, freiheit: 3, ideen: 2 }, preis: 85, sicher: 1.3, text: 'Haushaltshilfen, Fabriken, Lieferdienste' },
+  alltag: { name: 'Alltag', ab: 0, anspruch: .7, spar: 1.1, leute: [.35, 420], will: { wissen: .4, schreiben: .45, logik: .15 }, mag: { bild: 30, ton: 20 }, ideal: { tiefe: 3, ton: 8, freiheit: 5, ideen: 6 }, preis: 9, sicher: .5, text: 'Fragen, Rezepte, Reisepläne' },
+  schule: { name: 'Schule und Uni', ab: 0, anspruch: .5, spar: 1.25, leute: [.18, 160], will: { wissen: .45, logik: .3, schreiben: .25 }, mag: { bild: 16, code: 14 }, ideal: { tiefe: 7, ton: 6, freiheit: 2, ideen: 4 }, preis: 6, sicher: 1, text: 'Lernen, Hausaufgaben, Referate' },
+  entwickler: { name: 'Entwickler', ab: .5, anspruch: 1.3, spar: .9, leute: [.05, 38], will: { code: .5, debug: .3, web: .2 }, mag: { chat: 24, agent: 44 }, ideal: { tiefe: 8, ton: 2, freiheit: 7, ideen: 3 }, preis: 22, sicher: .3, text: 'Programme schreiben und prüfen' },
+  kreative: { name: 'Kreative', ab: 1.2, anspruch: 1, spar: 1, leute: [.06, 80], will: { kunst: .5, foto: .3, schrift: .2 }, mag: { ton: 26, video: 40, chat: 14 }, ideal: { tiefe: 5, ton: 7, freiheit: 8, ideen: 10 }, preis: 18, sicher: .2, text: 'Bilder, Plakate, Bücher' },
+  firmen: { name: 'Firmen', ab: 2, anspruch: 1.6, spar: .75, leute: [.03, 120], will: { schreiben: .35, wissen: .3, logik: .35 }, mag: { agent: 46, code: 20, bild: 14 }, ideal: { tiefe: 7, ton: 1, freiheit: 3, ideen: 3 }, preis: 34, sicher: .9, text: 'Büroarbeit, Kundenbriefe, Berichte' },
+  musiker: { name: 'Musik und Podcasts', ab: 3, anspruch: 1, spar: 1, leute: [.03, 34], will: { musik: .45, stimme: .35, klang: .2 }, mag: { chat: 12, video: 16, bild: 12 }, ideal: { tiefe: 4, ton: 9, freiheit: 7, ideen: 9 }, preis: 17, sicher: .2, text: 'Lieder, Hörbücher, Sprecher' },
+  spiele: { name: 'Spielestudios', ab: 4, anspruch: 1.3, spar: .85, leute: [.02, 30], will: { kunst: .35, schreiben: .25, klang: .15, code: .25 }, mag: { video: 24 }, ideal: { tiefe: 4, ton: 9, freiheit: 9, ideen: 9 }, preis: 30, sicher: .1, text: 'Figuren, Welten, Dialoge' },
+  film: { name: 'Film und Werbung', ab: 5, anspruch: 1.4, spar: .8, leute: [.015, 26], will: { szene: .45, bewegung: .3, dauer: .25 }, mag: { ton: 34, bild: 26 }, ideal: { tiefe: 7, ton: 6, freiheit: 7, ideen: 9 }, preis: 48, sicher: .4, text: 'Clips, Trailer, Werbespots' },
+  medizin: { name: 'Kliniken', ab: 7, anspruch: 1.5, spar: .6, leute: [.01, 26], will: { wissen: .55, logik: .45 }, mag: { bild: 34, agent: 18 }, ideal: { tiefe: 10, ton: 1, freiheit: 0, ideen: 0 }, preis: 70, sicher: 1.6, text: 'Befunde lesen, Akten ordnen' },
+  staat: { name: 'Behörden', ab: 10, anspruch: 1.4, spar: .7, leute: [.02, 60], will: { wissen: .3, schreiben: .4, logik: .3 }, mag: { agent: 36, ton: 16 }, ideal: { tiefe: 8, ton: 0, freiheit: 1, ideen: 1 }, preis: 48, sicher: 1.4, text: 'Anträge, Auskunft, Übersetzung' },
+  roboter: { name: 'Robotik', ab: 13, anspruch: 1.5, spar: .7, leute: [.01, 80], will: { planen: .4, werkzeug: .3, ausdauer: .3 }, mag: { video: 40, chat: 16 }, ideal: { tiefe: 2, ton: 3, freiheit: 3, ideen: 2 }, preis: 85, sicher: 1.3, text: 'Haushaltshilfen, Fabriken, Lieferdienste' },
 };
 
 /* ---------- Techniken, die man ins Modell einbaut ---------- */
+// fuer: nur für diese Modellarten, ohne Angabe für alle
 export const TECHNIK = {
-  aufmerksamkeit: { name: 'Transformer', punkte: 45, rechnen: 1.05, text: 'Das Modell achtet auf wichtige Wörter.' },
-  vortraining: { name: 'Großes Vortraining', punkte: 40, rechnen: 1.15, text: 'Erst alles lesen, dann üben.' },
-  feedback: { name: 'Menschliches Feedback', punkte: 40, arbeit: 1.15, felder: { schreiben: 25 }, sicher: 6, text: 'Menschen bewerten Antworten, das Modell lernt daraus.' },
-  kontext: { name: 'Langer Kontext', punkte: 25, last: 1.12, felder: { wissen: 25, code: 20 }, text: 'Merkt sich ganze Bücher auf einmal.' },
+  aufmerksamkeit: { name: 'Transformer', punkte: 45, rechnen: 1.05, text: 'Das Modell achtet auf das Wichtige.' },
+  vortraining: { name: 'Großes Vortraining', punkte: 40, rechnen: 1.15, text: 'Erst alles ansehen, dann üben.' },
+  feedback: { name: 'Menschliches Feedback', punkte: 40, arbeit: 1.15, felder: { schreiben: 25, kunst: 20, stimme: 20 }, sicher: 6, text: 'Menschen bewerten Ergebnisse, das Modell lernt daraus.' },
+  selbsttest: { name: 'Probelauf', fuer: ['code'], punkte: 35, felder: { debug: 60, code: 20 }, last: 1.1, text: 'Startet seine Programme selbst und repariert, was nicht läuft.' },
+  diffusion: { name: 'Diffusion', fuer: ['bild', 'video'], punkte: 45, felder: { kunst: 25, foto: 45, szene: 30 }, text: 'Holt das Bild Schritt für Schritt aus dem Rauschen.' },
+  gehoer: { name: 'Gutes Gehör', fuer: ['ton'], punkte: 40, felder: { stimme: 45, klang: 30 }, text: 'Hört Betonung, Atem und Raumklang.' },
+  drehbuch: { name: 'Drehbuch', fuer: ['video'], punkte: 40, felder: { dauer: 65, szene: 30 }, text: 'Plant den Film erst durch. Figuren sehen dann immer gleich aus.' },
+  kontext: { name: 'Langer Kontext', fuer: ['chat', 'code', 'agent'], punkte: 25, last: 1.12, felder: { wissen: 25, code: 20, ausdauer: 25 }, text: 'Merkt sich ganze Bücher auf einmal.' },
   sparsam: { name: 'Sparsames Rechnen', punkte: 0, last: .68, text: 'Antworten kosten ein Drittel weniger Rechenleistung.' },
   experten: { name: 'Expertenmischung', punkte: 45, last: .8, arbeit: 1.1, text: 'Viele kleine Experten statt eines großen Gehirns.' },
-  denken: { name: 'Erst denken', punkte: 35, last: 1.35, felder: { logik: 70, code: 35 }, text: 'Überlegt sich Zwischenschritte.' },
-  werkzeuge: { name: 'Werkzeuge', punkte: 25, felder: { agent: 45, wissen: 20 }, arbeit: 1.1, text: 'Kann suchen, rechnen und Programme starten.' },
+  denken: { name: 'Erst denken', fuer: ['chat', 'code', 'agent'], punkte: 35, last: 1.35, felder: { logik: 70, debug: 35, planen: 40 }, text: 'Überlegt sich Zwischenschritte.' },
+  werkzeuge: { name: 'Werkzeuge', fuer: ['chat', 'code', 'agent'], punkte: 25, felder: { werkzeug: 60, wissen: 20, web: 20 }, arbeit: 1.1, text: 'Kann suchen, rechnen und Programme starten.' },
   verfassung: { name: 'Feste Werte', punkte: 5, sicher: 14, text: 'Das Modell prüft sich an klaren Regeln.' },
-  mehrsinn: { name: 'Alle Sinne', punkte: 30, felder: { bild: 45, ton: 45, video: 45 }, rechnen: 1.1, text: 'Text, Bild und Ton in einem Modell.' },
-  gedaechtnis: { name: 'Langzeitgedächtnis', punkte: 30, felder: { schreiben: 25, agent: 25 }, treue: .12, text: 'Kennt seine Nutzer. Kunden bleiben länger.' },
+  mehrsinn: { name: 'Alle Sinne', punkte: 30, felder: { schrift: 40, wissen: 15, bewegung: 25 }, team: 1, rechnen: 1.1, text: 'Arbeitet mit deinen anderen Modellen zusammen. Abos mit mehreren Arten gefallen den Kunden besser.' },
+  gedaechtnis: { name: 'Langzeitgedächtnis', fuer: ['chat', 'agent', 'code'], punkte: 30, felder: { schreiben: 25, ausdauer: 30 }, treue: .12, text: 'Kennt seine Nutzer. Kunden bleiben länger.' },
   selbstpruefung: { name: 'Selbstprüfung', punkte: 30, fehler: .6, last: 1.1, text: 'Findet eigene Fehler, 40 % weniger Fehler.' },
   destillation: { name: 'Destillation', punkte: 10, last: .6, text: 'Presst Wissen in weniger Platz.' },
-  weltmodell: { name: 'Weltmodell', punkte: 60, felder: { video: 60, agent: 50, logik: 25 }, rechnen: 1.2, text: 'Versteht, wie die Welt funktioniert.' },
+  weltmodell: { name: 'Weltmodell', punkte: 60, felder: { bewegung: 70, szene: 40, planen: 50, logik: 25, foto: 30 }, rechnen: 1.2, text: 'Versteht, wie die Welt funktioniert.' },
   einblick: { name: 'Gläsernes Modell', punkte: 15, sicher: 18, fehler: .8, text: 'Du siehst, was das Modell denkt.' },
-  schwarm: { name: 'Schwarm', punkte: 50, felder: { agent: 80, code: 45 }, last: 1.3, text: 'Viele Kopien arbeiten zusammen.' },
+  schwarm: { name: 'Schwarm', fuer: ['agent', 'code', 'chat'], punkte: 50, felder: { ausdauer: 80, planen: 60, web: 45 }, last: 1.3, text: 'Viele Kopien arbeiten zusammen.' },
   lernen: { name: 'Lernt ständig weiter', punkte: 70, rechnen: 1.1, treue: .1, text: 'Wird jeden Tag ein bisschen besser.' },
-  neugier: { name: 'Neugier', punkte: 80, felder: { wissen: 40, logik: 40 }, text: 'Stellt eigene Fragen und forscht selbst.' },
-  gefuehl: { name: 'Feingefühl', punkte: 50, felder: { schreiben: 70, ton: 40 }, sicher: 6, text: 'Merkt, wie es dir geht.' },
-  bewusst: { name: 'Allgemeines Verstehen', punkte: 140, rechnen: 1.3, sicher: 10, text: 'Kann jede Aufgabe lernen, die ein Mensch lernen kann.' },
+  neugier: { name: 'Neugier', punkte: 80, felder: { wissen: 40, logik: 40, kunst: 30 }, text: 'Stellt eigene Fragen und forscht selbst.' },
+  gefuehl: { name: 'Feingefühl', punkte: 50, felder: { schreiben: 70, stimme: 60, musik: 50, szene: 25 }, sicher: 6, text: 'Merkt, wie es dir geht.' },
+  bewusst: { name: 'Allgemeines Verstehen', fuer: ['chat'], punkte: 140, rechnen: 1.3, sicher: 10, text: 'Kann jede Aufgabe lernen, die ein Mensch lernen kann.' },
 };
 
 /* ---------- Forschungsbaum ---------- */
@@ -136,16 +148,20 @@ export const ZWEIGE = { modell: 'Modelle', training: 'Training', daten: 'Daten',
 const FT = [
   ['aufmerksamkeit', 'Transformer', 'modell', 1, [], { technik: 'aufmerksamkeit' }, 'Die Bauart, mit der alles anfing.'],
   ['groesse1', 'Größere Netze', 'modell', 1, [], { groesse: 5 }, 'Modelle bis 5 Milliarden Parameter.'],
-  ['codemodell', 'Code-Modelle', 'modell', 2, ['aufmerksamkeit'], { art: 'code' }, 'Deine KI lernt programmieren.'],
+  ['codemodell', 'Code-Modelle', 'modell', 2, ['aufmerksamkeit'], { art: 'code' }, 'Neue Modellart: Deine KI lernt programmieren.'],
   ['groesse2', 'Verteiltes Netz', 'modell', 2, ['groesse1'], { groesse: 14 }, 'Modelle bis 14 Milliarden Parameter.'],
-  ['bildmodell', 'Bild-Modelle', 'modell', 3, ['codemodell'], { art: 'bild' }, 'Deine KI lernt malen.'],
+  ['bildmodell', 'Bild-Modelle', 'modell', 2, ['aufmerksamkeit'], { art: 'bild' }, 'Neue Modellart: Deine KI lernt malen.'],
+  ['selbsttest', 'Probelauf', 'modell', 3, ['codemodell'], { technik: 'selbsttest' }, 'Code-Modelle testen ihre Programme selbst.'],
+  ['diffusion', 'Diffusion', 'modell', 3, ['bildmodell'], { technik: 'diffusion' }, 'Viel schönere Bilder und Filme.'],
   ['groesse3', 'Parallele Schichten', 'modell', 3, ['groesse2'], { groesse: 40 }, 'Modelle bis 40 Milliarden Parameter.'],
-  ['tonmodell', 'Musik und Sprache', 'modell', 4, ['bildmodell'], { art: 'ton' }, 'Deine KI lernt sprechen und komponieren.'],
+  ['tonmodell', 'Ton-Modelle', 'modell', 3, ['bildmodell'], { art: 'ton' }, 'Neue Modellart: Deine KI lernt sprechen und komponieren.'],
+  ['gehoer', 'Gutes Gehör', 'modell', 4, ['tonmodell'], { technik: 'gehoer' }, 'Stimmen klingen echt.'],
   ['experten', 'Expertenmischung', 'modell', 4, ['groesse3'], { technik: 'experten' }, 'Viele kleine Experten statt eines großen Gehirns.'],
   ['groesse4', 'Riesennetze', 'modell', 5, ['experten'], { groesse: 120 }, 'Modelle bis 120 Milliarden Parameter.'],
-  ['mehrsinn', 'Alle Sinne', 'modell', 5, ['tonmodell'], { technik: 'mehrsinn' }, 'Text, Bild und Ton in einem Modell.'],
-  ['videomodell', 'Video-Modelle', 'modell', 6, ['mehrsinn'], { art: 'video' }, 'Deine KI dreht Filme.'],
-  ['agenten', 'Agenten', 'modell', 6, ['werkzeuge', 'groesse4'], { art: 'agent' }, 'Deine KI erledigt Aufgaben allein.'],
+  ['videomodell', 'Video-Modelle', 'modell', 5, ['diffusion', 'tonmodell'], { art: 'video' }, 'Neue Modellart: Deine KI dreht Filme.'],
+  ['mehrsinn', 'Alle Sinne', 'modell', 6, ['gehoer', 'diffusion'], { technik: 'mehrsinn' }, 'Deine Modelle arbeiten zusammen. Abos mit mehreren Arten werden beliebter.'],
+  ['drehbuch', 'Drehbuch', 'modell', 6, ['videomodell'], { technik: 'drehbuch' }, 'Längere Filme mit rotem Faden.'],
+  ['agenten', 'Agenten', 'modell', 6, ['werkzeuge', 'groesse4'], { art: 'agent' }, 'Neue Modellart: Deine KI erledigt Aufgaben allein.'],
   ['groesse5', 'Billionen-Netze', 'modell', 7, ['groesse4'], { groesse: 500 }, 'Modelle bis 500 Milliarden Parameter.'],
   ['weltmodell', 'Weltmodell', 'modell', 7, ['videomodell'], { technik: 'weltmodell' }, 'Versteht, wie die Welt funktioniert.'],
   ['schwarm', 'Schwarm', 'modell', 8, ['agenten', 'groesse5'], { technik: 'schwarm' }, 'Viele Kopien arbeiten zusammen.'],
@@ -237,21 +253,25 @@ const FT = [
   ['automatik', 'Selbst laufende Firma', 'firma', 8, ['assistenz'], { arbeitPlus: .2 }, 'Alle 20 % schneller.'],
   ['ki_chef', 'KI als Kollegin', 'firma', 9, ['automatik'], { arbeitPlus: .35 }, 'Alle 35 % schneller.'],
 ];
-export const STUFENKOSTEN = [0, 24, 95, 400, 1450, 4600, 12500, 32000, 76000, 170000, 390000];
+export const STUFENKOSTEN = [0, 24, 85, 340, 1300, 4600, 12500, 32000, 76000, 170000, 390000];
 export const FORSCHUNG = Object.fromEntries(FT.map(([id, name, zweig, stufe, braucht, wirkung, text], i) => [id, { id, name, zweig, stufe, braucht, wirkung, text, kosten: Math.round(STUFENKOSTEN[stufe] * (.86 + (i * 37 % 10) * .031)) }]));
 
 export const EXTRAS = { app: { name: 'Handy-App', wert: 26, arbeit: 60 }, dateien: { name: 'Dateien lesen', wert: 20, last: 0.08, arbeit: 110 }, suche: { name: 'Websuche', wert: 28, last: 0.14, arbeit: 220 }, sprache: { name: 'Sprachmodus', wert: 30, last: 0.22, arbeit: 480 }, familie: { name: 'Familienplan', wert: 22, last: 0.18, arbeit: 700 }, laden: { name: 'KI-Laden', wert: 36, last: 0.1, arbeit: 1600 }, geraet: { name: 'Eigenes Gerät', wert: 46, last: 0.12, arbeit: 4200 } };
 export const LIMITS = [{ name: 'Wenig', wert: -30, last: .35 }, { name: 'Normal', wert: 0, last: 1 }, { name: 'Viel', wert: 22, last: 2.1 }, { name: 'Unbegrenzt', wert: 38, last: 3.8 }];
 
 /* ---------- Computer-Firmen ---------- */
+/* So stark ist die Spitze der Welt nach j Jahren. Auch der Server rechnet damit. */
+export const welttrend = j => 1115 + 215 * Math.pow(Math.max(0, j), .6);
 export const RIVALEN = [
-  { id: 'offenai', logo: { z: 'tuer', f: 'kachel', m: 'ohne', c: '#ffffff' }, raeume: 'forschung,entwicklung,rechen,support,marketing,daten', name: 'OffenAI', modell: 'GePeTe', farbe: '#5d7f8c', kraft: 1.0, takt: 34, stil: { alltag: 40, schule: 20, firmen: 10 }, felder: { schreiben: 20, wissen: 20, bild: 10 }, preis: 1, bekannt: 1.0, ab: 0, zeile: 'War zuerst da und will es bleiben.' },
-  { id: 'antropisch', logo: { z: 'noten', f: 'kreis', m: 'ohne', c: '#f2e3c6' }, raeume: 'forschung,test,entwicklung,rechen,daten,forschung,support', name: 'Antropisch', modell: 'Hymne', farbe: '#a5644a', kraft: .98, takt: 38, stil: { entwickler: 45, firmen: 30, medizin: 20 }, felder: { code: 40, logik: 15, schreiben: 10 }, preis: 1.1, bekannt: .7, ab: .6, zeile: 'Legt viel Wert auf Sicherheit und Code.' },
-  { id: 'gugel', logo: { z: 'kirschen', f: 'blume', m: 'ohne', c: '#b0413e' }, raeume: 'daten,rechen,forschung,entwicklung,rechen,support', name: 'Gugel', modell: 'Zwilling', farbe: '#d9c9a3', kraft: .97, takt: 42, stil: { schule: 35, alltag: 25, staat: 20 }, felder: { wissen: 35, video: 30, bild: 20 }, preis: .9, bekannt: 1.1, ab: 1, zeile: 'Hat die meisten Daten der Welt.' },
-  { id: 'lamametall', logo: { z: 'lama', f: 'schild', m: 'halb', c: '#ffffff' }, raeume: 'entwicklung,rechen,marketing,daten,forschung', name: 'Lamametall', modell: 'Lama', farbe: '#7f7a9c', kraft: .92, takt: 40, stil: { entwickler: 20, spiele: 35, alltag: 5 }, felder: { schreiben: 10, code: 10 }, preis: .3, bekannt: .8, ab: 1.8, zeile: 'Verschenkt seine Modelle fast.' },
-  { id: 'mistralwind', logo: { z: 'windrad', f: 'sechseck', m: 'ohne', c: '#ffffff' }, raeume: 'entwicklung,forschung,rechen,daten,entwicklung,forschung,support', name: 'Mistralwind', modell: 'Böe', farbe: '#c9962f', kraft: .9, takt: 36, stil: { firmen: 25, staat: 30 }, felder: { schreiben: 15, logik: 15 }, preis: .7, bekannt: .4, ab: 2.5, zeile: 'Klein, schnell, elegant.' },
-  { id: 'tiefsuche', logo: { z: 'helm', f: 'kreis', m: 'ring', c: '#bfe3d0' }, raeume: 'rechen,rechen,forschung,rechen,entwicklung', name: 'TiefSuche', modell: 'Tauchgang', farbe: '#33567c', kraft: .93, takt: 44, stil: { entwickler: 30, roboter: 20 }, felder: { logik: 40, code: 20 }, preis: .25, bekannt: .5, ab: 4, zeile: 'Sehr sparsam, sehr schlau.' },
-  { id: 'mittagsreise', logo: { z: 'koffer', f: 'raute', m: 'schraeg', c: '#f5c243' }, raeume: 'entwicklung,marketing,rechen,test,daten,entwicklung,marketing', name: 'Mittagsreise', modell: 'Leinwand', farbe: '#7b5b66', kraft: .95, takt: 40, stil: { kreative: 60, spiele: 35 }, felder: { bild: 90, video: 50, wissen: -150, code: -250, logik: -120 }, preis: 1, bekannt: .5, ab: 1.6, zeile: 'Malt nur, aber wie!' },
+  { id: 'offenai', logo: { z: 'tuer', f: 'kachel', m: 'ohne', c: '#ffffff' }, raeume: 'forschung,entwicklung,rechen,support,marketing,daten', name: 'OffenAI', modell: 'GePeTe', farbe: '#5d7f8c', kraft: 1.0, takt: 34, stil: { alltag: 40, schule: 20, firmen: 10 }, arten: { chat: 5, code: -20, bild: -25, ton: -45, video: -20, agent: -5 }, preis: 1, bekannt: 1.0, ab: 0, zeile: 'War zuerst da und will es bleiben.' },
+  { id: 'antropisch', logo: { z: 'noten', f: 'kreis', m: 'ohne', c: '#f2e3c6' }, raeume: 'forschung,test,entwicklung,rechen,daten,forschung,support', name: 'Antropisch', modell: 'Hymne', farbe: '#a5644a', kraft: .98, takt: 38, stil: { entwickler: 45, firmen: 30, medizin: 20 }, arten: { chat: 0, code: 30, agent: 20 }, preis: 1.1, bekannt: .7, ab: .6, zeile: 'Legt viel Wert auf Sicherheit und Code.' },
+  { id: 'gugel', logo: { z: 'kirschen', f: 'blume', m: 'ohne', c: '#b0413e' }, raeume: 'daten,rechen,forschung,entwicklung,rechen,support', name: 'Gugel', modell: 'Zwilling', farbe: '#d9c9a3', kraft: .97, takt: 42, stil: { schule: 35, alltag: 25, staat: 20 }, arten: { chat: 0, code: -40, bild: -5, ton: -35, video: 15, agent: -25 }, preis: .9, bekannt: 1.1, ab: 1, zeile: 'Hat die meisten Daten der Welt.' },
+  { id: 'lamametall', logo: { z: 'lama', f: 'schild', m: 'halb', c: '#ffffff' }, raeume: 'entwicklung,rechen,marketing,daten,forschung', name: 'Lamametall', modell: 'Lama', farbe: '#7f7a9c', kraft: .92, takt: 40, stil: { entwickler: 20, spiele: 35, alltag: 5 }, arten: { chat: -10, code: -30, ton: -50 }, preis: .3, bekannt: .8, ab: 1.8, zeile: 'Verschenkt seine Modelle fast.' },
+  { id: 'mistralwind', logo: { z: 'windrad', f: 'sechseck', m: 'ohne', c: '#ffffff' }, raeume: 'entwicklung,forschung,rechen,daten,entwicklung,forschung,support', name: 'Mistralwind', modell: 'Böe', farbe: '#c9962f', kraft: .9, takt: 36, stil: { firmen: 25, staat: 30 }, arten: { chat: 0, code: -15 }, preis: .7, bekannt: .4, ab: 2.5, zeile: 'Klein, schnell, elegant.' },
+  { id: 'tiefsuche', logo: { z: 'helm', f: 'kreis', m: 'ring', c: '#bfe3d0' }, raeume: 'rechen,rechen,forschung,rechen,entwicklung', name: 'TiefSuche', modell: 'Tauchgang', farbe: '#33567c', kraft: .93, takt: 44, stil: { entwickler: 30, roboter: 20 }, arten: { chat: 5, code: 10, agent: -15 }, preis: .25, bekannt: .5, ab: 4, zeile: 'Sehr sparsam, sehr schlau.' },
+  { id: 'mittagsreise', logo: { z: 'koffer', f: 'raute', m: 'schraeg', c: '#f5c243' }, raeume: 'entwicklung,marketing,rechen,test,daten,entwicklung,marketing', name: 'Mittagsreise', modell: 'Leinwand', farbe: '#7b5b66', kraft: .95, takt: 40, stil: { kreative: 40, spiele: 25 }, arten: { bild: 45, video: -10 }, preis: 1, bekannt: .5, ab: 1.6, zeile: 'Malt nur, aber wie!' },
+  { id: 'elfenlaut', logo: { z: 'noten', f: 'raute', m: 'ring', c: '#ffffff' }, raeume: 'entwicklung,daten,rechen,forschung,marketing,entwicklung', name: 'Elfenlaut', modell: 'Stimme', farbe: '#3d3a4e', kraft: .93, takt: 42, stil: { musiker: 40, spiele: 10 }, arten: { ton: 50 }, preis: .9, bekannt: .35, ab: 3, zeile: 'Klingt echter als echte Leute.' },
+  { id: 'laufsteg', logo: { z: 'stern', f: 'schild', m: 'streifen', c: '#ffffff' }, raeume: 'rechen,entwicklung,rechen,marketing,daten,forschung', name: 'Laufsteg', modell: 'Szene', farbe: '#8a4b5e', kraft: .93, takt: 46, stil: { film: 40, kreative: 10 }, arten: { video: 45, bild: -20 }, preis: 1.2, bekannt: .35, ab: 4.8, zeile: 'Dreht Filme ohne Kamera.' },
 ];
 export const MEDIEN = [{ name: 'Technikblatt', blick: 'punkte' }, { name: 'Die Netzwoche', blick: 'passung' }, { name: 'KI-Kompass', blick: 'neu' }, { name: 'Alltag Digital', blick: 'fehler' }, { name: 'Sicher im Netz', blick: 'sicher' }];
 
@@ -295,30 +315,32 @@ export const EREIGNISSE = [
 
 /* ---------- Ziele ---------- */
 export const EINSTIEG = [
-  { id: 'e1', titel: 'Bau ein Forschungsbüro', text: 'Unten auf „Bauen“, dann „Forschung“ wählen und im Gebäude ein Rechteck aufziehen.', test: s => s.raeume.some(r => r.typ === 'forschung'), lohn: 2000 },
-  { id: 'e2', titel: 'Stell zwei Schreibtische hinein', text: 'Klick den Raum an und wähle „Möbel“. Schreibtische sind Arbeitsplätze.', test: (s, k) => k.sitze('forschung') >= 2, lohn: 1500 },
-  { id: 'e3', titel: 'Stell zwei Leute für Forschung ein', text: 'Unten auf „Personal“, dann „Bewerbungen“. Achte auf den Wert bei Forschen.', test: s => s.leute.filter(l => l.beruf === 'forschen').length >= 2, lohn: 2000 },
-  { id: 'e4', titel: 'Erforsche „Transformer“', text: 'Unten auf „Forschung“. Damit wird dein erstes Modell richtig gut.', test: s => s.fertig.aufmerksamkeit, lohn: 4000 },
-  { id: 'e5', titel: 'Bau eine Entwicklung mit zwei Plätzen', text: 'Hier entstehen deine Modelle.', test: (s, k) => k.sitze('entwicklung') >= 2, lohn: 3000 },
-  { id: 'e6', titel: 'Stell zwei Leute für Modellbau ein', text: 'Auch ein kleiner Auftrag bringt am Anfang gutes Geld.', test: s => s.leute.filter(l => l.beruf === 'bauen').length >= 2, lohn: 3000 },
-  { id: 'e7', titel: 'Starte dein erstes Modell', text: 'Unten auf „Modelle“, dann „Neues Modell“.', test: s => s.projekte.length || s.modelle.length, lohn: 4000 },
-  { id: 'e7b', titel: 'Gib einem Raum eine Aufgabe', text: 'Klick einen Raum an und sag unter „Aufgabe“, woran er arbeiten soll. Ohne Vorgabe macht er, was gerade ansteht.', test: s => (s.statistik.aufgabe || 0) >= 1, lohn: 2000 },
-  { id: 'e8', titel: 'Erforsche „Abos“', text: 'Erst damit kannst du dein Modell verkaufen.', test: s => s.fertig.abos, lohn: 4000 },
-  { id: 'e9', titel: 'Veröffentliche dein erstes Modell', text: 'Wenn Training und Feinschliff fertig sind, drück auf „Vorstellen“.', test: s => s.modelle.length, lohn: 8000 },
-  { id: 'e10', titel: 'Biete einen Plan an', text: 'Unten auf „Verkauf“, dann „Angebot“. Ein guter Preis für den Anfang: etwa 8 €.', test: s => s.plaene.length, lohn: 6000 },
+  { id: 'e1', titel: 'Entwirf dein erstes Modell', text: 'Deine zwei Gründer warten schon. Unten auf „Modelle“, dann „Neues Modell“. Den Rest macht das Team.', test: s => s.projekte.length || s.modelle.length, lohn: 3000 },
+  { id: 'e2', titel: 'Bau ein Forschungsbüro', text: 'Während das Modell entsteht: Unten auf „Bauen“, „Forschung“ wählen und im Gebäude ein Rechteck aufziehen.', test: s => s.raeume.some(r => r.typ === 'forschung'), lohn: 3000 },
+  { id: 'e3', titel: 'Stell zwei Schreibtische hinein', text: 'Klick den Raum an und wähle „Möbel“. Schreibtische sind Arbeitsplätze.', test: (s, k) => k.sitze('forschung') >= 2, lohn: 1500 },
+  { id: 'e4', titel: 'Stell zwei Leute für Forschung ein', text: 'Unten auf „Personal“, dann „Bewerbungen“. Achte auf den Wert bei Forschen.', test: s => s.leute.filter(l => l.beruf === 'forschen').length >= 2, lohn: 3000 },
+  { id: 'e5', titel: 'Such dir eine Forschung aus', text: 'Unten auf „Forschung“. „Größere Netze“ macht dein nächstes Modell schlauer.', test: s => s.forscht || Object.keys(s.fertig).length > 2, lohn: 2000 },
+  { id: 'e6', titel: 'Veröffentliche dein erstes Modell', text: 'Wenn Training und Feinschliff fertig sind, drück auf „Vorstellen“.', test: s => s.modelle.length, lohn: 6000 },
+  { id: 'e7', titel: 'Biete ein Abo an', text: 'Unten auf „Verkauf“, dann „Angebot“. Ein guter Preis für den Anfang: etwa 8 €.', test: s => s.plaene.length, lohn: 5000 },
+  { id: 'e8', titel: 'Nimm einen Auftrag an', text: 'Unten auf „Verkauf“, dann „Aufträge“. Das bringt schnelles Geld, während die ersten Kunden kommen.', test: s => s.auftraege.length || s.statistik.auftraege, lohn: 2000 },
+  { id: 'e9', titel: 'Erreiche 500 Kunden', text: 'Das geht jetzt von allein. Bau inzwischen weiter aus.', test: (s, k) => k.kunden() >= 500, lohn: 6000 },
+  { id: 'e10', titel: 'Baue ein besseres Modell', text: 'Eigentlich hört man damit nie auf. Neue Forschung, mehr Daten und ein eingespieltes Team machen es besser.', test: s => s.statistik.modelle >= 2, lohn: 8000 },
   { id: 'e11', titel: 'Bau Toiletten und einen Pausenraum', text: 'Müde und unzufriedene Leute arbeiten langsam.', test: s => s.raeume.some(r => r.typ === 'wc') && s.raeume.some(r => r.typ === 'pause'), lohn: 6000 },
-  { id: 'e12', titel: 'Bau ein eigenes Rechenzentrum', text: 'Mit eigenen Serverschränken und Kühlung sparst du die teure Cloud.', test: s => s.moebel.some(m => m.typ === 'rack'), lohn: 12000 },
-  { id: 'e13', titel: 'Erreiche 5.000 Kunden', text: 'Bessere Modelle, passender Preis, etwas Werbung.', test: (s, k) => k.kunden() >= 5000, lohn: 20000 },
+  { id: 'e12', titel: 'Gib einem Raum eine Aufgabe', text: 'Klick einen Raum an und sag unter „Aufgabe“, woran er arbeiten soll. Ohne Vorgabe macht er, was gerade ansteht.', test: s => (s.statistik.aufgabe || 0) >= 1, lohn: 2000 },
+  { id: 'e13', titel: 'Bring eine zweite Modellart heraus', text: 'Erforsche Code- oder Bild-Modelle. Jede Art hat eigene Kunden und eine eigene Rangliste, und deine Abos werden mehr wert.', test: s => Object.keys(s.erf).length >= 2, lohn: 20000 },
+  { id: 'e14', titel: 'Bau ein eigenes Rechenzentrum', text: 'Mit eigenen Serverschränken und Kühlung sparst du die teure Cloud.', test: s => s.moebel.some(m => m.typ === 'rack'), lohn: 12000 },
+  { id: 'e15', titel: 'Erreiche 5.000 Kunden', text: 'Bessere Modelle, passender Preis, etwas Werbung.', test: (s, k) => k.kunden() >= 5000, lohn: 20000 },
 ];
 export const ZIELE = [
-  ...[[1e4, '10.000 Kunden', 4e4], [1e5, '100.000 Kunden', 2e5], [1e6, '1 Million Kunden', 1.5e6], [1e7, '10 Millionen Kunden', 1.2e7], [5e7, '50 Millionen Kunden', 2e8]].map(([n, t, l], i) => ({ id: 'k' + i, titel: t, test: (s, k) => k.kunden() >= n, stand: (s, k) => k.kunden() / n, lohn: l })),
-  ...[[1200, 3e4], [1400, 1e5], [1600, 5e5], [1800, 2e6], [2000, 8e6], [2250, 3e7], [2500, 1e8], [2750, 3e8], [3000, 1e9]].map(([n, l], i) => ({ id: 'p' + i, titel: `Ein Modell mit ${n.toLocaleString('de-DE')} Punkten`, test: s => s.best >= n, stand: s => s.best ? (s.best - 850) / (n - 850) : 0, lohn: l })),
-  ...[[10, 3e4], [25, 2e5], [50, 2e6], [80, 1.5e7]].map(([n, l], i) => ({ id: 'l' + i, titel: `${n} Mitarbeiter mit Schreibtisch`, test: s => s.leute.filter(l => l.platz).length >= n, stand: s => s.leute.filter(l => l.platz).length / n, lohn: l })),
-  ...[[20, 3e4], [100, 1e5], [1000, 1e6], [10000, 1.2e7], [100000, 1.5e8]].map(([n, l], i) => ({ id: 'r' + i, titel: `${n.toLocaleString('de-DE')} PF Rechenleistung`, test: (s, k) => k.rechen().eigen >= n, stand: (s, k) => k.rechen().eigen / n, lohn: l })),
-  ...[[10, 2e4], [30, 2e5], [60, 4e6], [90, 1e8]].map(([n, l], i) => ({ id: 'f' + i, titel: `${n} Forschungen`, test: s => Object.keys(s.fertig).length >= n, stand: s => Object.keys(s.fertig).length / n, lohn: l })),
+  ...[[250, '250 Kunden', 3e3], [1000, '1.000 Kunden', 8e3], [3000, '3.000 Kunden', 15e3], [1e4, '10.000 Kunden', 4e4], [3e4, '30.000 Kunden', 9e4], [1e5, '100.000 Kunden', 2e5], [1e6, '1 Million Kunden', 1.5e6], [1e7, '10 Millionen Kunden', 1.2e7], [5e7, '50 Millionen Kunden', 2e8]].map(([n, t, l], i) => ({ id: 'k' + n, titel: t, test: (s, k) => k.kunden() >= n, stand: (s, k) => k.kunden() / n, lohn: l })),
+  ...[[1150, 8e3], [1200, 15e3], [1300, 4e4], [1400, 1e5], [1600, 5e5], [1800, 2e6], [2000, 8e6], [2250, 3e7], [2500, 1e8], [2750, 3e8], [3000, 1e9]].map(([n, l], i) => ({ id: 'p' + n, titel: `Ein Modell mit ${n.toLocaleString('de-DE')} Punkten`, test: s => s.best >= n, stand: s => s.best ? (s.best - 850) / (n - 850) : 0, lohn: l })),
+  ...[[6, 8e3], [10, 3e4], [25, 2e5], [50, 2e6], [80, 1.5e7]].map(([n, l], i) => ({ id: 'l' + n, titel: `${n} Mitarbeiter mit Schreibtisch`, test: s => s.leute.filter(l => l.platz).length >= n, stand: s => s.leute.filter(l => l.platz).length / n, lohn: l })),
+  ...[[10, 1e4], [20, 3e4], [100, 1e5], [1000, 1e6], [10000, 1.2e7], [100000, 1.5e8]].map(([n, l], i) => ({ id: 'r' + n, titel: `${n.toLocaleString('de-DE')} PF Rechenleistung`, test: (s, k) => k.rechen().eigen >= n, stand: (s, k) => k.rechen().eigen / n, lohn: l })),
+  ...[[5, 5e3], [10, 2e4], [20, 6e4], [30, 2e5], [60, 4e6], [90, 1e8]].map(([n, l], i) => ({ id: 'f' + n, titel: `${n} Forschungen`, test: s => Object.keys(s.fertig).length >= n, stand: s => Object.keys(s.fertig).length / n, lohn: l })),
   { id: 'lob', titel: '25-mal jemanden gelobt', test: s => (s.statistik.lob || 0) >= 25, stand: s => (s.statistik.lob || 0) / 25, lohn: 2e4 }, { id: 'bonus', titel: '20 Boni gezahlt', test: s => (s.statistik.bonus || 0) >= 20, stand: s => (s.statistik.bonus || 0) / 20, lohn: 5e4 },
   { id: 'lizenz', titel: '4 Firmen nutzen deinen Bauplan', test: s => (s.bau || []).some(b => b.kunden.length >= 4), stand: s => Math.max(0, ...(s.bau || []).map(b => b.kunden.length)) / 4, lohn: 3e5 }, { id: 'uebung', titel: 'Ein Bauplan mit Übung 95', test: s => (s.bau || []).some(b => b.u >= 95), stand: s => Math.max(0, ...(s.bau || []).map(b => b.u)) / 95, lohn: 1e5 },
-  { id: 'spitze', titel: 'Bestes Modell der Welt', test: (s, k) => s.best > 0 && s.tag > 400 && k.rang() === 1, lohn: 0, ruhm: 6 }, { id: 'zehn', titel: 'Eine 10 in der Presse', test: s => s.modelle.some(m => m.presse?.some(p => p.note >= 10)), lohn: 0, ruhm: 8 }, { id: 'preis', titel: 'Gewinne den KI-Preis', test: s => s.preise > 0, lohn: 0, ruhm: 10 }, { id: 'alleskoenner', titel: 'Ein Modell, das alles kann', test: s => s.modelle.some(m => m.arten.length >= 6), lohn: 2e7 }, { id: 'agi', titel: 'Erschaffe die erste allgemeine KI', test: s => s.agi, lohn: 5e9 },
+  { id: 'spitze', titel: 'Die Nummer 1 in einer Modellart', test: (s, k) => s.best > 0 && s.tag > 400 && k.rang() === 1, lohn: 0, ruhm: 6 }, { id: 'spitze3', titel: 'Die Nummer 1 in drei Modellarten', test: (s, k) => s.tag > 400 && Object.keys(ARTEN).filter(a => k.bestes(a) && k.rang(a) === 1).length >= 3, lohn: 0, ruhm: 15 }, { id: 'zehn', titel: 'Eine 10 in der Presse', test: s => s.modelle.some(m => m.presse?.some(p => p.note >= 10)), lohn: 0, ruhm: 8 }, { id: 'preis', titel: 'Gewinne den KI-Preis', test: s => s.preise > 0, lohn: 0, ruhm: 10 }, ...[[2, 'Zwei Modellarten im Angebot', 2e4], [3, 'Drei Modellarten im Angebot', 1e5], [4, 'Vier Modellarten im Angebot', 6e5], [6, 'Alle sechs Modellarten im Angebot', 2e7]].map(([n, t, l]) => ({ id: 'a' + n, titel: t, test: s => Object.keys(s.aktiv).length >= n, stand: s => Object.keys(s.aktiv).length / n, lohn: l })),
+  ...[['code', 6e4], ['bild', 6e4], ['ton', 2e5], ['video', 1e6], ['agent', 2e6]].map(([a, l]) => ({ id: 'top_' + a, titel: `Unter den besten drei bei ${ARTEN[a].name}`, test: (s, k) => !!k.bestes(a) && k.rang(a) <= 3, lohn: l })), { id: 'agi', titel: 'Erschaffe die erste allgemeine KI', test: s => s.agi, lohn: 5e9 },
 ];
 export const BOEDEN = { teppichGrau: 'Grauer Teppich', teppichBlau: 'Blaugrauer Teppich', teppichPetrol: 'Petrol-Teppich', teppichSand: 'Sand-Teppich', teppichGruen: 'Grüner Teppich', teppichRot: 'Roter Teppich', dielen: 'Holzdielen', terrazzo: 'Terrazzo', fliesen: 'Fliesen', epoxid: 'Glatter Boden', doppelboden: 'Technikboden' };
 
