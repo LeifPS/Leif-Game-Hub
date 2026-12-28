@@ -28,6 +28,8 @@ export class AiTycoonWelt {
       CREATE TABLE IF NOT EXISTS post(id INTEGER PRIMARY KEY AUTOINCREMENT, an TEXT, von TEXT, name TEXT, text TEXT, zeit INTEGER);
       CREATE TABLE IF NOT EXISTS welt(id TEXT PRIMARY KEY, daten TEXT);
       CREATE TABLE IF NOT EXISTS aktionen(firma TEXT, art TEXT, tag REAL, PRIMARY KEY(firma, art));`);
+    try { this.sql.exec('ALTER TABLE firmen ADD COLUMN platz INTEGER'); } catch { /* Spalte gibt es schon */ }
+    for (const f of this.alle('SELECT id FROM firmen WHERE karte IS NOT NULL AND platz IS NULL ORDER BY rowid')) this.platz(f.id); // wer zuerst da war, wohnt in der Mitte
     this.takt = new Map(); const w = this.alle("SELECT daten FROM welt WHERE id='welt'")[0]; this.w = w ? JSON.parse(w.daten) : null;
     if (!this.w) { // Die Welt beginnt dort, wo die älteste Firma schon ist
       this.w = neueWelt(); let tag = 0; for (const f of this.firmen()) { tag = Math.max(tag, Math.min(f.tag || 0, 20000)); this.w.best = Math.max(this.w.best, glaubhaft(f.best || 0, f.tag)); } const best = this.w.best; this.w.best = Math.min(best, 1040); weiter(this.w, tag * .8); this.w.best = best; this.w.bestTag = this.w.tag; weiter(this.w, tag); this.w.news = this.w.news.slice(0, 6); this.sichere();
@@ -35,7 +37,10 @@ export class AiTycoonWelt {
   }
   alle(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
   sichere() { this.sql.exec("INSERT OR REPLACE INTO welt VALUES('welt',?)", JSON.stringify(this.w)); this.gesichert = this.w.tag; }
-  firmen() { return this.alle('SELECT id,karte,zeit FROM firmen WHERE karte IS NOT NULL ORDER BY zeit DESC LIMIT 200').map((f) => { const { tut, ...k } = JSON.parse(f.karte); return { ...k, id: f.id, zeit: f.zeit }; }); }
+  firmen() { return this.alle('SELECT id,karte,zeit,platz FROM firmen WHERE karte IS NOT NULL ORDER BY zeit DESC LIMIT 200').map((f) => { const { tut, ...k } = JSON.parse(f.karte); return { ...k, id: f.id, zeit: f.zeit, platz: f.platz }; }); }
+  /* Feste Adresse in der Stadt, für alle gleich. Je 12 Spieler teilen sich einen Stadtteil. Wer 60 Tage nicht da war, macht seinen Platz frei, wenn ihn jemand braucht. */
+  freierPlatz() { const ab = Date.now() - 60 * 864e5, weg = new Set(this.alle('SELECT platz FROM firmen WHERE platz IS NOT NULL AND zeit>=?', ab).map((f) => f.platz)); let n = 0; while (weg.has(n)) n++; return n; }
+  platz(id) { const da = this.alle('SELECT platz FROM firmen WHERE id=?', id)[0]?.platz; if (da !== null && da !== undefined) return da; const n = this.freierPlatz(); this.sql.exec('UPDATE firmen SET platz=NULL WHERE platz=?', n); this.sql.exec('UPDATE firmen SET platz=? WHERE id=?', n, id); return n; }
   aktive() { const ab = Date.now() - 7 * 864e5; return this.firmen().filter((f) => f.zeit > ab); }
 
   /* ---------- Welt ---------- */
@@ -81,15 +86,15 @@ export class AiTycoonWelt {
       if (w === 'hallo') return j({ aityc: 1, live: 1 });
       const ip = req.headers.get('cf-connecting-ip') || 'x', t = this.takt.get(ip) || { n: 0, ab: jetzt }; if (jetzt - t.ab > 60000) { t.n = 0; t.ab = jetzt; } if (++t.n > 240) return j({ fehler: 'Zu viele Anfragen' }, 429); this.takt.set(ip, t); if (this.takt.size > 5000) this.takt.clear();
       if (w === 'live') { if (req.headers.get('upgrade') !== 'websocket') return j({ fehler: 'websocket' }, 426); if (this.ctx.getWebSockets().length > 300) return j({ fehler: 'Voll' }, 503); const [c, s] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(s); return new Response(null, { status: 101, webSocket: c }); }
-      if (w === 'neu') { const n = { id: crypto.randomUUID().slice(0, 13), schluessel: crypto.randomUUID() }; this.sql.exec('INSERT INTO firmen VALUES(?,?,?,?,?)', n.id, n.schluessel, null, null, jetzt); return j(n); }
+      if (w === 'neu') { const n = { id: crypto.randomUUID().slice(0, 13), schluessel: crypto.randomUUID() }; this.sql.exec('INSERT INTO firmen(id,schluessel,karte,grundriss,zeit) VALUES(?,?,?,?,?)', n.id, n.schluessel, null, null, jetzt); return j(n); }
       const ich = this.alle('SELECT id FROM firmen WHERE id=? AND schluessel=?', id, sch)[0]; if (!ich) return j({ fehler: 'Unbekanntes Konto' }, 401);
       const laenge = Number(req.headers.get('content-length') || 0); if (laenge > 400000) return j({ fehler: 'Zu groß' }, 413); const d = req.method === 'POST' ? await req.json() : {};
       switch (w) {
         case 'firmen': return j(this.firmen());
-        case 'welt': { if (d.tag !== undefined) { const a = (this.ohneLive ??= new Map()).get(id) || {}; this.puls(a, d.tag); this.ohneLive.set(id, a); if (this.ohneLive.size > 500) this.ohneLive.clear(); } return j(this.weltPaket()); }
+        case 'welt': { if (d.tag !== undefined) { const a = (this.ohneLive ??= new Map()).get(id) || {}; this.puls(a, d.tag); this.ohneLive.set(id, a); if (this.ohneLive.size > 500) this.ohneLive.clear(); } return j({ ...this.weltPaket(), platz: this.alle('SELECT platz FROM firmen WHERE id=?', id)[0].platz ?? this.freierPlatz() }); }
         case 'karte': {
           const s = karteVon(d.karte || {}), plan = JSON.stringify(ohneArbeit(d.grundriss)), vor = this.alle('SELECT karte,grundriss FROM firmen WHERE id=?', id)[0], neuPlan = plan.length > 300000 ? 'null' : plan;
-          this.sql.exec('UPDATE firmen SET karte=?,grundriss=?,zeit=? WHERE id=?', JSON.stringify(s), neuPlan, jetzt, id); const n = this.neueKarte(id, s, vor.karte ? JSON.parse(vor.karte) : null); this.rundruf({ t: 'firma', f: { ...s, id, zeit: jetzt }, plan: vor.grundriss !== neuPlan ? 1 : 0, n }, id); return j({ ok: 1 });
+          this.sql.exec('UPDATE firmen SET karte=?,grundriss=?,zeit=? WHERE id=?', JSON.stringify(s), neuPlan, jetzt, id); const platz = this.platz(id), n = this.neueKarte(id, s, vor.karte ? JSON.parse(vor.karte) : null); this.rundruf({ t: 'firma', f: { ...s, id, zeit: jetzt, platz }, plan: vor.grundriss !== neuPlan ? 1 : 0, n }, id); return j({ ok: 1, platz });
         }
         case 'aktion': { // etwas an einer Computer-Firma verändern, höchstens so oft wie im Spiel erlaubt
           const f = this.firmen().find((q) => q.id === id), art = text(d.a, 8) + (d.a === 'kopf' ? ':' + text(d.id, 14) : ''), pause = { kopf: 50, offen: 25, kauf: 300 }[d.a]; if (!f || !pause) return j({ fehler: 'Geht nicht' }, 400); const l = this.alle('SELECT tag FROM aktionen WHERE firma=? AND art=?', id, art)[0]; if (l && this.w.tag - l.tag < pause) return j({ fehler: 'Das geht erst später wieder' }, 429);

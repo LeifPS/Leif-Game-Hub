@@ -7,8 +7,11 @@ export const JAHR = 336; // 48 Wochen
 const kl = (x, a, b) => Math.min(b, Math.max(a, x)), lg = Math.log2, R = Math.random, zw = (a, b) => a + R() * (b - a), aus = l => l[Math.floor(R() * l.length)];
 export const GROESSEN = [1, 2, 3, 5, 8, 14, 24, 40, 70, 120, 250, 500, 1100, 2200, 5000, 10000];
 
+/* Name ohne die Nummer am Ende */
+const stamm = n => String(n).replace(/\s*\d+(\.\d+)*\s*$/, '').trim();
+
 export class Spiel {
-  constructor(s) { this.s = s; s.logo = s.logo ? pruefe(s.logo, s.name, s.farbe) : denkAus(s.name, s.farbe); s.auto ??= { reparieren: true, loben: true }; s.bauten ??= {}; s.bauwerk ??= null; s.parks ??= {}; s.leih ??= []; s.verliehen ??= []; s.bau ??= []; delete s.schwer; s.regeln ??= { zeit: s.ueberstunden ? 2 : 1, essen: 0, tempo: 1, lohn: 1 }; for (const r of s.raeume) if (r.aufgabe === 'nur') r.aufgabe = 'auto'; this.plan = new Plan(s); this.hoerer = {}; this.mitspieler = []; this.tagwerk = s.werk; this.eff(); if (!s.vorAngebot) this.altlast(); s.mittel ??= this.einnahmenTag(); }
+  constructor(s) { this.s = s; s.logo = s.logo ? pruefe(s.logo, s.name, s.farbe) : denkAus(s.name, s.farbe); s.auto ??= { reparieren: true, loben: true }; s.bauten ??= {}; s.bauwerk ??= null; s.parks ??= {}; s.leih ??= []; s.verliehen ??= []; s.bau ??= []; delete s.schwer; s.regeln ??= { zeit: s.ueberstunden ? 2 : 1, essen: 0, tempo: 1, lohn: 1 }; for (const r of s.raeume) if (r.aufgabe === 'nur') r.aufgabe = 'auto'; if (!s.reihe) { s.reihe = 1; const m = s.projekte.at(-1) || s.modelle[0]; s.modell = m && stamm(m.name).slice(0, 16) || s.modell || 'Funke'; } this.plan = new Plan(s); this.hoerer = {}; this.mitspieler = []; this.tagwerk = s.werk; this.eff(); if (!s.vorAngebot) this.altlast(); s.mittel ??= this.einnahmenTag(); }
   static neu({ name = 'Funkwerk', farbe = '#e2502b', modell = 'Funke', logo } = {}) {
     const s = { v: 1, id: 10, name, farbe, modell, logo, auto: { reparieren: true, loben: true }, tag: 0, geld: 60000, stufe: 0, strom: 0, raeume: [], moebel: [], leute: [], bewerber: [], fertig: {}, forscht: null, schlange: [], fort: {}, reserve: 0, endlos: 0,
       daten: Object.fromEntries(Object.keys(DATEN).map(d => [d, { m: d === 'text' ? 60 : 0, g: 55 }])), datenZiel: 'text', projekte: [], modelle: [], plaene: [], kunden: {}, api: null, extras: {}, extraBau: null, grosskunden: [], anfragen: [], auftraege: [], angebote: [], kampagne: null, studie: null,
@@ -109,7 +112,11 @@ export class Spiel {
   /* ---------- Modelle ---------- */
   modell(id) { return this.s.modelle.find(m => m.id === id); }
   /* Name ändern, vor und nach dem Erscheinen. Alles andere hängt an der Nummer und läuft weiter. */
-  benenne(id, name) { const m = this.modell(id) || this.s.projekte.find(p => p.id === id), n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 28).trim(); if (!m || !n) return false; m.name = n; return true; }
+  benenne(id, name) { const m = this.modell(id) || this.s.projekte.find(p => p.id === id), n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 28).trim(); if (!m || !n) return false; m.name = n; if (m === (this.s.projekte.at(-1) || this.s.modelle[0]) && /\d$/.test(n)) this.s.modell = stamm(n) || this.s.modell; return true; }
+  /* Der Standardname: „Funke“ in „Funke 3“. Neue Modelle heißen danach, auf Wunsch auch alle bisherigen, die ihn tragen. */
+  reihe() { const a = this.s.modell.toLowerCase(); return [...this.s.modelle, ...this.s.projekte].filter(m => stamm(m.name).toLowerCase() === a); }
+  nenneReihe(name, alle) { const n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16).trim(); if (!n) return false; if (alle) for (const m of this.reihe()) m.name = (n + m.name.slice(stamm(m.name).length)).slice(0, 28); this.s.modell = n; return true; }
+  naechsterName() { const s = this.s, l = [...s.projekte].reverse().concat(s.modelle), m = l.find(q => /\d$/.test(q.name)), q = m && /(\d+)(?:\.(\d+))?$/.exec(m.name); return `${s.modell} ${!l.length ? 1 : !q ? l.length + 1 : q[2] != null ? `${q[1]}.${+q[2] + 1}` : `${q[1]}.1`}`; }
   ideal(arten) { const q = {}; for (const a of arten) for (const d in ARTEN[a].mix) if (this.datenarten().includes(d)) q[d] = (q[d] || 0) + ARTEN[a].mix[d]; const n = Object.values(q).reduce((a, b) => a + b, 0) || 1; for (const d in q) q[d] /= n; return q; }
   datenBedarf(g) { return 30 * Math.pow(g, .78); }
   bedarf(c) { // Aufwand eines Entwurfs
@@ -194,8 +201,8 @@ export class Spiel {
   zuhoerSoll() { return 30 + 14 * (this.s.gehoert || 0); }
   raumStand(r) { const k = RAEUME[r.typ].koennen; if (!k) return null; const t = this.aktuell(r), q = this.stand(k, t); if (q.rest > 0) { const w = this.kraftAn(k, t); if (w > 0) q.tage = Math.ceil(q.rest / w); } q.key = t; return q; }
   starte(c) { // c: name, groesse, arten, technik, laenge, mut, mix, regler, ziel, basis
-    const s = this.s, b = this.bedarf(c); if (s.projekte.length >= this.maxProjekte()) return { grund: 'Es läuft schon ein Projekt' }; if (!this.kannZahlen(b.kosten)) return { grund: 'Nicht genug Geld' }; if (!c.arten.length) return { grund: 'Wähle, was das Modell können soll' }; this.zahle(-b.kosten, 'Modelle');
-    const p = { ...structuredClone(c), id: ++s.id, phase: 'planung', b, arbeit: 0, gerechnet: 0, fein: 0, guete: 0, gueteN: 0, bau: this.bauplanSichern(c).id, fehlerDa: Math.round((24 + 7 * Math.pow(c.groesse, .28) * (1 + .2 * c.arten.length)) * (1.12 - .35 * this.bauplanInfo(c).u / 100) * [.72, 1, 1.35][s.regeln.tempo]), fehlerWeg: 0, abstuerze: 0, start: s.tag, kurve: [] }; p.fehler0 = p.fehlerDa; s.projekte.push(p); this.neu(`Projekt ${c.name} gestartet.`); this.ruf('projekt', p); return { projekt: p };
+    const s = this.s, b = this.bedarf(c), st = stamm(c.name).slice(0, 16); if (s.projekte.length >= this.maxProjekte()) return { grund: 'Es läuft schon ein Projekt' }; if (!this.kannZahlen(b.kosten)) return { grund: 'Nicht genug Geld' }; if (!c.arten.length) return { grund: 'Wähle, was das Modell können soll' }; this.zahle(-b.kosten, 'Modelle');
+    const p = { ...structuredClone(c), id: ++s.id, phase: 'planung', b, arbeit: 0, gerechnet: 0, fein: 0, guete: 0, gueteN: 0, bau: this.bauplanSichern(c).id, fehlerDa: Math.round((24 + 7 * Math.pow(c.groesse, .28) * (1 + .2 * c.arten.length)) * (1.12 - .35 * this.bauplanInfo(c).u / 100) * [.72, 1, 1.35][s.regeln.tempo]), fehlerWeg: 0, abstuerze: 0, start: s.tag, kurve: [] }; p.fehler0 = p.fehlerDa; if (st && (/\d$/.test(c.name) || !s.modelle.length)) s.modell = st; s.projekte.push(p); this.neu(`Projekt ${c.name} gestartet.`); this.ruf('projekt', p); return { projekt: p };
   }
   maxProjekte() { const n = this.s.raeume.filter(r => r.typ === 'entwicklung').length; return kl(n, 1, 3); }
   abbrechen(id) { this.s.projekte = this.s.projekte.filter(p => p.id !== id); this.ruf('projekt'); }
