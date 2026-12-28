@@ -6,8 +6,8 @@ const zufall = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s 
 
 const BAND = [[[0, 5], [7, 3]], [[0, 6], [8, 5]], [[0, 6], [8, 7]], [[0, 5], [7, 4], [13, 5]], [[0, 6], [8, 5], [15, 6]], [[0, 6], [8, 4], [12, 4], [18, 6]]], BREIT = [4, 4, 5, 6, 7, 8], ANZAHL = [4, 7, 10, 14, 19, 27];
 const kl = (x, a, b) => Math.min(b, Math.max(a, x)), lager = new Map();
-export const nachbarStufe = (k, r) => kl(Math.floor(.35 + r.bekannt * 1.3 + Math.max(0, k.jahre - r.ab) * .42), 0, 5);
-const chips = k => kl(1 + Math.floor(k.jahre / 2.2), 1, 10);
+export const nachbarStufe = (k, r) => kl(Math.floor(.35 + r.bekannt * 1.3 + Math.max(0, k.weltJahre - r.ab) * .42), 0, 5);
+const chips = k => kl(1 + Math.floor(k.weltJahre / 2.2), 1, 10);
 /* Grundriss einer Computer-Firma, einmal gebaut und gemerkt */
 export function nachbarBau(k, id) {
   const r = RIVALEN.find(q => q.id === id), stufe = nachbarStufe(k, r), st = chips(k), key = id + stufe + '.' + st; if (lager.has(key)) return lager.get(key); const q = zufall(id.length * 97 + id.charCodeAt(1) * 13 + stufe);
@@ -18,12 +18,14 @@ export function nachbarBau(k, id) {
   for (const m of s.moebel) if (n.plaetze({ id: m.raum }).includes(m) && q() < .88 && s.leute.length < 90) { const p = n.mensch(RAEUME[n.raum(m.raum).typ].koennen, 50); p.bild = [q() * 5 | 0, q() * 6 | 0, q() * 6 | 0, q() * 10 | 0]; p.platz = m.id; p.raum = m.raum; s.leute.push(p); }
   const raeume = {}; for (const a of s.raeume) raeume[a.typ] = (raeume[a.typ] || 0) + 1; const e = { g: { ...n.grundriss(), leute: s.leute.map(p => [s.moebel.findIndex(m => m.id === p.platz), ...p.bild]) }, leute: s.leute.length, racks: s.moebel.filter(m => m.typ === 'rack').length, raeume, stufe, chip: st }; e.pf = e.racks * RACKS[st].pf; lager.set(key, e); return e;
 }
+/* Woran eine Computer-Firma gerade arbeitet */
+export const naechstes = (k, id) => { const r = RIVALEN.find(q => q.id === id), v = k.s.rivalen[id]; if (!r || !v?.p) return null; const ab = v.ab ?? v.naechst - 70; return [`trainiert ${r.modell} ${1 + v.v * .5}`, kl((k.wtag - ab) / Math.max(1, v.naechst - ab), .02, .99)]; };
 /* Alles, was man über eine Firma weiß. Computer-Firmen und Spieler sehen gleich aus. */
 export function firmenKarte(k, id, grundriss) {
   const m = k.mitspieler.find(q => q.id === id); if (m) return { ...m, sp: 1, raeume: grundriss ? zaehle(grundriss) : null, racks: grundriss ? grundriss.moebel.filter(q => q[0] === 'rack').length : null };
-  const r = RIVALEN.find(q => q.id === id), v = k.s.rivalen[id]; if (!r || !v?.p) return null; const b = nachbarBau(k, id); let kunden = 0, umsatz = 0; const reich = kl(.1 + r.bekannt * .32 + (k.jahre - r.ab) * .012, .05, .75), gr = []; for (const g of k.gruppen()) { const a = k.anteile(g).find(q => q.id === id)?.a || 0, n = k.gruppeGroesse(g) * reich * a * .8; kunden += n; umsatz += n * GRUPPEN[g].preis * r.preis * .8; gr.push([g, a]); }
-  const felder = {}; for (const f of ['wissen', 'logik', 'schreiben', 'code', 'bild', 'video', 'agent']) { const p = v.p + (r.felder[f] || 0) - (f === 'video' || f === 'agent' ? 160 : 0); if ((f !== 'video' && f !== 'agent' && f !== 'bild') || r.felder[f] || k.jahre > 6) felder[f] = Math.round(p); }
-  return { id, name: r.name, farbe: r.farbe, logo: r.logo, best: v.p, modell: v.name, zeile: r.zeile, felder, kunden: Math.round(kunden), umsatz: Math.round(umsatz), leute: b.leute, pf: Math.round(b.pf), racks: b.racks, raeume: b.raeume, stufe: b.stufe, gruppen: gr.sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0]), preis: Math.max(1, Math.round(9 * r.preis)), chip: b.chip };
+  const r = RIVALEN.find(q => q.id === id), v = k.s.rivalen[id]; if (!r || !v?.p) return null; const b = nachbarBau(k, id); let kunden = 0, umsatz = 0; const J = k.weltJahre, reich = kl(.1 + r.bekannt * .32 + (J - r.ab) * .012, .05, .75), gr = []; for (const g in GRUPPEN) { if (J < GRUPPEN[g].ab) continue; const a = k.weltAnteil(g).find(q => q.id === id)?.a || 0, n = k.gruppeGroesse(g, J) * reich * a * .8; kunden += n; umsatz += n * GRUPPEN[g].preis * r.preis * .8; gr.push([g, a]); }
+  const felder = {}; for (const f of ['wissen', 'logik', 'schreiben', 'code', 'bild', 'video', 'agent']) { const p = v.p + (r.felder[f] || 0) - (f === 'video' || f === 'agent' ? 160 : 0); if ((f !== 'video' && f !== 'agent' && f !== 'bild') || r.felder[f] || J > 6) felder[f] = Math.round(p); }
+  return { id, tut: naechstes(k, id), name: r.name, farbe: r.farbe, logo: r.logo, best: v.p, modell: v.name, zeile: r.zeile, felder, kunden: Math.round(kunden), umsatz: Math.round(umsatz), leute: b.leute, pf: Math.round(b.pf), racks: b.racks, raeume: b.raeume, stufe: b.stufe, gruppen: gr.sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0]), preis: Math.max(1, Math.round(9 * r.preis)), chip: b.chip };
 }
 export function zaehle(g) { const z = {}; for (const r of g.raeume) if (RAEUME[r[0]]) z[r[0]] = (z[r[0]] || 0) + 1; return z; }
 export const alleFirmen = k => [...k.mitspieler.map(m => m.id), ...RIVALEN.filter(r => k.rivalPunkte(r.id)).map(r => r.id)];

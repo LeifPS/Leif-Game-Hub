@@ -33,12 +33,16 @@ export function texturen() {
 }
 
 
+/* Kontrolllampen an Servern: jede blinkt in ihrem eigenen Takt */
+export const uhr = { value: 0 };
+const blinken = () => { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); m.onBeforeCompile = s => { s.uniforms.uhr = uhr; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTakt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 q = floor((modelMatrix * vec4(position, 1.)).xyz * vec3(5., 7., 5.)); vTakt = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uhr; varying float vTakt;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(.12, 1.7, step(.42, fract(uhr * (.35 + vTakt * 1.3) + vTakt * 7.)));'); }; return m; };
+
 export class Bausatz {
   constructor() {
     const T = this.T = texturen(), std = (rau, metall = 0, extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rau, metalness: metall, ...extra });
     this.M = { matt: std(.92), seide: std(.55), lack: std(.26), metall: std(.36, .85), stoff: std(1), holz: std(.58, 0, { map: T.holz }), fenster: std(.07, .35, { envMapIntensity: 1.5 }), laubinnen: std(1),
       glas: std(.04, .1, { transparent: true, opacity: .17, envMapIntensity: 1.7, depthWrite: false, side: THREE.DoubleSide }), milch: std(.5, 0, { transparent: true, opacity: .78, depthWrite: false, side: THREE.DoubleSide }),
-      schirm: new THREE.MeshBasicMaterial({ map: T.schirme, color: new THREE.Color(1.25, 1.25, 1.25) }), licht: new THREE.MeshBasicMaterial({ vertexColors: true }), tafel: std(.35, 0, { map: T.tafel }) };
+      schirm: new THREE.MeshBasicMaterial({ map: T.schirme, color: new THREE.Color(1.25, 1.25, 1.25) }), licht: new THREE.MeshBasicMaterial({ vertexColors: true }), blink: blinken(), tafel: std(.35, 0, { map: T.tafel }) };
     this.S = new Sammler(); this.basis = new THREE.Matrix4(); this.gc = {}; this.r = zufall(21); this.blatt = null; this.eu = new THREE.Euler(); this.qu = new THREE.Quaternion(); this.eins = new THREE.Vector3(1, 1, 1);
     this.marke = new THREE.Color(F.marke).getHex();
   }

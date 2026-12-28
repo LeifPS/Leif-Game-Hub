@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
+import { neueWelt, weiter, aktion, glaubhaft, JAHR } from '../src/aitycoon-welt.js';
+import { RIVALEN } from '../public/aitycoon/daten.js';
 
 const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Speicher eines Durable Objects, nachgestellt mit node:sqlite
 function umgebung() {
   const db = new DatabaseSync(':memory:');
   const sql = { exec(q, ...p) { if (!p.length && q.includes(';')) { db.exec(q); return { toArray: () => [] }; } const s = db.prepare(q), zeilen = /^\s*select/i.test(q) ? s.all(...p) : (s.run(...p), []); return { toArray: () => zeilen.map((z) => ({ ...z })) }; } };
-  const welt = new AiTycoonWelt({ storage: { sql } }, {});
-  return { AITYCOON: { idFromName: (n) => n, get: () => welt } };
+  const leitungen = [], welt = new AiTycoonWelt({ storage: { sql }, getWebSockets: () => leitungen.filter((s) => !s.zu) }, {});
+  return { sql, leitungen, welt, AITYCOON: { idFromName: (n) => n, get: () => welt } };
 }
 const macher = (env) => async (k, w, d, h = {}) => {
   const r = await aitycoonWeiche(new Request('https://lgh.leifps.workers.dev/api/aitycoon/' + w, { method: d ? 'POST' : 'GET', headers: { 'content-type': 'application/json', origin: 'https://lgh.leifps.workers.dev', ...(k ? { 'x-id': k.id, 'x-schluessel': k.schluessel } : {}), ...h }, body: d ? JSON.stringify(d) : undefined }), env);
@@ -21,7 +23,7 @@ test('Weiche: nur eigener Pfad, fremde Herkunft und fehlende Bindung', async () 
   assert.equal(await aitycoonWeiche(new Request('https://hub.leifps.de/api/konto'), {}), null);
   assert.equal((await aitycoonWeiche(new Request('https://hub.leifps.de/api/aitycoon/hallo'), {})).status, 503);
   const ruf = macher(umgebung());
-  assert.deepEqual(await ruf(null, 'hallo'), [200, { aityc: 1 }]);
+  assert.deepEqual(await ruf(null, 'hallo'), [200, { aityc: 1, live: 1 }]);
   assert.equal((await ruf(null, 'neu', {}, { origin: 'https://boese.example' }))[0], 403);
 });
 
@@ -77,3 +79,34 @@ test('Verdrahtung: Bindung, Migration, Export und Spielseite', () => {
   assert.ok(s.indexOf('lgh-vorlade.js') < s.indexOf('haupt.js')); assert.match(s, /\/api\/aitycoon\//);
   assert.doesNotMatch(s, /https:\/\/(cdn|fonts)\./); // alles liegt im Hub, nichts wird von fremden Servern geladen
 });
+
+/* ---------- eine Welt für alle ---------- */
+class Leitung { constructor(env) { this.raus = []; this.env = env; env.leitungen.push(this); } send(t) { this.raus.push(JSON.parse(t)); } close() { this.zu = 1; } serializeAttachment(a) { this.a = structuredClone(a); } deserializeAttachment() { return this.a ? structuredClone(this.a) : null; } sag(o) { this.env.welt.webSocketMessage(this, JSON.stringify(o)); } von(t) { return this.raus.filter((m) => m.t === t); } }
+
+test('Welt: Computer-Firmen bringen Modelle heraus, werden stärker und bleiben in Reichweite der besten Spielerfirma', () => {
+  const w = neueWelt(); weiter(w, 300); assert.ok(w.riv.offenai.p > 1000); assert.equal(w.riv.tiefsuche.p, 0); const vor = w.riv.offenai.p; w.best = 1648; w.bestTag = 300; weiter(w, 900);
+  assert.ok(w.riv.offenai.p > vor); for (const r of RIVALEN) assert.ok(w.riv[r.id].p <= 1648 + 160); assert.equal(Math.floor(w.tag), 900); assert.equal(w.preis.jahr, 2); assert.ok(w.news.length <= 40); assert.equal(weiter(w, 500).length, 0); assert.equal(Math.floor(w.tag), 900);
+});
+test('Welt: erfundene Zahlen machen die Computer-Firmen nicht unbesiegbar', () => { assert.ok(glaubhaft(99999, 300) < 2200); assert.equal(glaubhaft(1500, 900), 1500); });
+test('Welt: eine gekaufte Firma fehlt allen ein Jahr und fängt dann neu an', () => {
+  const w = neueWelt(); weiter(w, 900); const f = { id: 'a', name: 'Arven', best: 1700, tag: 900 }; assert.equal(aktion(w, { a: 'kauf', id: 'offenai' }, { ...f, best: 900 }), null); assert.ok(aktion(w, { a: 'kauf', id: 'offenai' }, f)); assert.equal(w.riv.offenai.p, 0); assert.equal(w.riv.offenai.chefName, 'Arven');
+  assert.equal(aktion(w, { a: 'kauf', id: 'offenai' }, f), null); weiter(w, 900 + JAHR + 1); assert.ok(w.riv.offenai.p > 1000); assert.equal(w.riv.offenai.chef, undefined);
+});
+
+test('Live: alle sehen denselben Stand, der Kalender folgt der schnellsten Firma und nicht der Summe', async () => {
+  const env = umgebung(), ruf = macher(env), [, a] = await ruf(null, 'neu', {}), [, b] = await ruf(null, 'neu', {}), A = new Leitung(env), B = new Leitung(env);
+  A.sag({ t: 'puls', tag: 5 }); assert.equal(A.raus.length, 0); // ohne Anmeldung passiert nichts
+  A.sag({ t: 'ich', ...a }); B.sag({ t: 'ich', ...b }); assert.deepEqual(A.von('welt')[0].riv, B.von('welt')[0].riv); assert.deepEqual(A.von('da')[0], { t: 'da', id: b.id, an: 1 });
+  const falsch = new Leitung(env); falsch.sag({ t: 'ich', id: a.id, schluessel: 'x' }); assert.ok(falsch.zu);
+  A.sag({ t: 'puls', tag: 100 }); B.sag({ t: 'puls', tag: 3 }); const t0 = env.welt.w.tag;
+  for (let i = 1; i <= 4; i++) { A.sag({ t: 'puls', tag: 100 + i * 3 }); B.sag({ t: 'puls', tag: 3 + i * 3 }); } assert.ok(Math.abs(env.welt.w.tag - t0 - 12) < 3.1, String(env.welt.w.tag)); assert.ok(B.von('zeit').length > 0);
+  A.sag({ t: 'puls', tag: 5000 }); assert.ok(env.welt.w.tag < t0 + 30); // Zeitsprünge zählen nicht
+  env.welt.vor(200); const r = A.von('rivale'); assert.ok(r.length > 0); assert.deepEqual(r, B.von('rivale')); assert.equal(r.at(-1).n.wer, RIVALEN.find((x) => x.id === r.at(-1).id).name);
+  await ruf(a, 'karte', { karte: { name: 'Arven', best: 1200, modell: 'Skip 3', tag: 300, tut: ['trainiert Skip 4', .5], jahr: ['Skip 3', 1200] }, grundriss: { stufe: 1 } }); const f = B.von('firma')[0]; assert.equal(f.f.name, 'Arven'); assert.equal(f.plan, 1); assert.deepEqual(f.f.tut, ['trainiert Skip 4', .5]); assert.equal(f.n[0].art, 'neu'); assert.equal(A.von('firma').length, 0);
+  await ruf(a, 'karte', { karte: { name: 'Arven', best: 1300, modell: 'Skip 4', tag: 310 }, grundriss: { stufe: 1 } }); assert.equal(B.von('firma')[1].plan, 0); assert.equal(B.von('firma')[1].n[0].was, 'Skip 4');
+  B.sag({ t: 'besuch', id: a.id }); assert.equal(A.von('gast')[0].id, b.id); await ruf(b, 'gruss', { an: a.id, text: 'Hallo', name: 'Mia' }); assert.equal(A.von('neues').at(-1).was, 'post');
+  assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'offenai' }))[0], 200); assert.equal(B.von('rivale').at(-1).q.chefName, 'Arven'); assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'antropisch' }))[0], 429); assert.equal((await ruf(b, 'aktion', { a: 'kopf', id: 'x' }))[0], 400);
+  B.zu = 1; env.welt.webSocketClose(B); assert.deepEqual(A.von('da').at(-1), { t: 'da', id: b.id, an: 0 });
+  const neu = new AiTycoonWelt({ storage: { sql: env.sql }, getWebSockets: () => [] }, {}); assert.equal(neu.w.riv.offenai.chefName, 'Arven'); // übersteht einen Neustart
+});
+test('Live: Verbindung nur von den eigenen Seiten', async () => { const env = umgebung(); assert.equal((await aitycoonWeiche(new Request('https://hub.leifps.de/api/aitycoon/live', { headers: { upgrade: 'websocket', origin: 'https://boese.example' } }), env)).status, 403); });

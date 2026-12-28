@@ -322,13 +322,15 @@ Das 3D-Aufbauspiel AI Tycoon liegt ohne eigenes Repo in `public/aitycoon/` und l
 | `haupt.js` | Start, Kamera, Eingaben, Speichern, Ablauf |
 | `ui.js`, `index.html` | alle Fenster, Menüs und das Aussehen der Oberfläche |
 | `plan.js` | Raster des Gebäudes: Wände, Türen, Möbel, Laufwege (ohne Grafik) |
-| `welt.js`, `stadt.js`, `nachbar.js`, `leute.js`, `bausatz.js` | die 3D-Welt: eigenes Büro, Stadt, Büros der anderen, Leute |
+| `welt.js`, `stadt.js`, `nachbar.js`, `grundriss.js`, `leute.js`, `bausatz.js` | die 3D-Welt: eigenes Büro, Stadt, Büros der anderen, Leute. Die nächsten zwei bis drei Büros sind lebendig (`leben`), beim Hineinzoomen wird daraus das genaue Büro (`zeige` mit Firma) |
 | `symbol.js` | Firmenlogos (Zeichen, Formen, Muster, selbst gebaute Teile) als SVG und als Bild für Schilder und Flaggen, prüft auch Logos von anderen |
 | `werkstatt.js`, `nachzeichnen.js` | Logo-Editor; `nachzeichnen.js` macht aus einem Bild scharfe Flächen, das Bild selbst verlässt das Gerät nicht |
 | `netz.js` | Verbindung zur gemeinsamen Welt |
 | `gemeinsam.js`, `probier.js`, `ton.js` | Hilfen, „Ausprobieren“ (Fragen an ein eigenes Modell), Klänge |
 
-- **Gemeinsame Welt:** `src/aitycoon.js` beantwortet `/api/aitycoon/…`. Ein Durable Object (Bindung `AITYCOON`, Klasse `AiTycoonWelt`) hält Firmenkarten, Grundrisse, Handel, Bündnisse und Grüße in seiner eigenen SQLite-Datenbank. Jeder Browser bekommt beim ersten Start ein namenloses Firmenkonto (Schlüssel `aityc3d-konto`), das hängt nicht am Hub-Konto. Ist der Server nicht erreichbar, läuft das Spiel allein mit den Computer-Firmen weiter. Tests in `test/aitycoon.test.js`.
+- **Gemeinsame Welt:** `src/aitycoon.js` beantwortet `/api/aitycoon/…`. Ein Durable Object (Bindung `AITYCOON`, Klasse `AiTycoonWelt`) hält Firmenkarten, Grundrisse, Handel, Bündnisse und Grüße in seiner eigenen SQLite-Datenbank. Jeder Browser bekommt beim ersten Start ein namenloses Firmenkonto (Schlüssel `aityc3d-konto`), das hängt nicht am Hub-Konto. Tests in `test/aitycoon.test.js`.
+- **Eine Welt für alle:** Kalender, Computer-Firmen, Weltnachrichten und KI-Preis rechnet der Server (`src/aitycoon-welt.js`), nicht das Spiel. Der Kalender läuft nur, solange jemand spielt, so schnell wie die schnellste gerade spielende Firma (`puls`). Die Computer-Firmen halten sich an den Kalender und an die beste Spielerfirma. Neuigkeiten kommen sofort über den WebSocket `/api/aitycoon/live`, ohne ihn fragt das Spiel alle 45 Sekunden nach. Ist der Server nicht erreichbar, führt das Spiel die Computer-Firmen selbst weiter.
+- **Faire Welt für Neue:** `rivalMarkt` in `kern.js` lässt eine kleine Firma die Riesen nur so stark spüren wie in einer eigenen Welt, und `aufholen` macht Forschung bis zu 3,4-mal so schnell, solange andere weit vorn sind. Alle spielen mit derselben Schwierigkeit.
 - **Spielstand:** Schlüssel, die mit `aityc3d` beginnen. `lgh-modul.js` ist angepasst: Es meldet und verpackt nur diese Schlüssel. Das Spiel hat ein eigenes Einstellungsmenü mit Spielstand-Code (`LGH_OHNE_MENUE`).
 - **Nur im Hub:** In `index.html` setzt ein kleines Skript die Klasse `lgh` und den Pfad `/api/aitycoon/`. Mit der Klasse rückt das Firmenzeichen oben links zur Seite, damit das Zeichen des Hubs frei bleibt.
 - Symbol, Banner und Screenshots sind aus dem Spiel aufgenommen (Mitspieler auf den Bildern sind Beispiele).

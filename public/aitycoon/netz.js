@@ -15,6 +15,12 @@ class Server {
   handel() { return this.ruf('handel'); } biete(a) { return this.ruf('biete', a); } nimm(id, name) { return this.ruf('nimm', { id, name }); } loesche(id) { return this.ruf('handelweg', { id }); }
   buendnisse() { return this.ruf('buendnisse'); } gruende(name, ich) { return this.ruf('gruende', { name, ich }); } trete(id, ich) { return this.ruf('trete', { id, ich }); } verlasse(id) { return this.ruf('verlasse', { id }); } beitrag(id, wert, ich) { return this.ruf('beitrag', { id, wert, ich }); }
   gruss(an, text, name) { return this.ruf('gruss', { an, text, name }); } post() { return this.ruf('post'); }
+  welt(tag) { return this.ruf('welt', { tag }); } aktion(a) { return this.ruf('aktion', a); }
+  /* Leitung zur Welt: Neuigkeiten kommen sofort. Bricht sie ab, wird sie nach und nach neu aufgebaut. */
+  live(hoer) {
+    this.hoer = hoer; const auf = () => { let s; try { s = new WebSocket(new URL(API + 'live', location.href).href.replace(/^http/, 'ws')); } catch { return; } this.ws = s; s.onopen = () => { this.versuch = 0; s.send(JSON.stringify({ t: 'ich', id: this.ich.id, schluessel: this.ich.schluessel })); }; s.onmessage = e => { try { this.hoer(JSON.parse(e.data)); } catch (f) { console.warn('Nachricht', f); } }; s.onclose = e => { if (this.ws !== s) return; this.ws = null; this.hoer({ t: 'weg' }); if (e.code !== 4001) setTimeout(auf, Math.min(60000, 1500 * 2 ** (this.versuch = (this.versuch || 0) + 1))); }; }; auf();
+  }
+  get verbunden() { return this.ws?.readyState === 1; } sag(o) { if (this.verbunden) { this.ws.send(JSON.stringify(o)); return true; } return false; }
 }
 /* ---------- Weg 2: Artefakt ---------- */
 class Artefakt {

@@ -35,8 +35,9 @@ export class Menge {
 
 // Verbindet Mitarbeiter aus dem Spielstand mit Figuren
 export class Belegschaft {
-  constructor(menge) { this.m = menge; this.f = new Map(); this.besetzt = new Map(); }
+  constructor(menge, y = .03) { this.m = menge; this.y = y; this.f = new Map(); this.besetzt = new Map(); }
   quelle(q, versatz) { for (const p of this.f.values()) this.m.weg(p); this.f.clear(); this.besetzt.clear(); this.q = q; this.v = versatz; }
+  weg() { for (const p of this.f.values()) this.m.weg(p); this.f.clear(); this.besetzt.clear(); this.q = null; }
   zelle(p) { return [Math.floor(p.lx), Math.floor(p.lz)]; }
   sitzVon(m) { // Punkt und Blickrichtung an einem Möbel
     const c = mitte(m.typ, m.x, m.z, m.r), s = Math.sin(c.ry), k = Math.cos(c.ry), pt = (x, z) => [c.x + x * k + z * s, c.z - x * s + z * k]; const M = MOEBEL[m.typ]; if (M.sitz) return { p: pt(0, .36), ry: c.ry + Math.PI, art: 'sitzen' }; if (m.typ === 'schulbank') return { p: pt(0, .33), ry: c.ry + Math.PI, art: 'sitzen' }; if (m.typ === 'cheftisch') return { p: pt(0, .43), ry: c.ry + Math.PI, art: 'sitzen' }; return null; }
@@ -53,10 +54,10 @@ export class Belegschaft {
   geaendert() { const P = this.q.plan, d = P.flut(P.eingang.x, P.eingang.z, 0); this.flur = []; for (let i = 0; i < P.n; i++) if (d[i] >= 0 && d[i] < 40) this.flur.push(i); for (const p of this.f.values()) p.key = null; }
   tick(dt, tempo) {
     const s = this.q.s, ids = new Set(); const P = this.q.plan; if (!this.flur) this.geaendert(); const [vx, vz] = this.v;
-    for (const l of s.leute) { ids.add(l.id); let p = this.f.get(l.id); if (!p) { if (this.m.leute.length >= this.m.max) continue; p = this.m.neu({ bild: l.bild, mantel: l.beruf === 'testen', ...(l.beruf === 'testen' ? { jacke: 0xf3f2ee } : {}) }); p.lx = P.eingang.x + .5; p.lz = P.eingang.z + 1.4 + Math.random() * 3; p.lx += Math.random() * .8 - .4; p.ry = Math.PI; this.f.set(l.id, p); p.erst = l.seit < s.tag - 2; p.pau = 8 + Math.random() * 40; }
+    for (const l of s.leute) { ids.add(l.id); let p = this.f.get(l.id); if (!p) { if (this.m.leute.length >= this.m.max) continue; p = this.m.neu({ bild: l.bild, mantel: l.beruf === 'testen', ...(l.beruf === 'testen' ? { jacke: 0xf3f2ee } : {}) }); p.y = this.y; p.lx = P.eingang.x + .5; p.lz = P.eingang.z + 1.4 + Math.random() * 3; p.lx += Math.random() * .8 - .4; p.ry = Math.PI; this.f.set(l.id, p); p.erst = l.seit < s.tag - 2; p.pau = 8 + Math.random() * 40; }
       if (p.hoch) { p.y += (.75 - p.y) * Math.min(1, dt * 14); p.x = p.lx + vx; p.z = p.lz + vz; p.v = 0; p.erst = false; continue; }
       const w = this.wunsch(l, p, dt); if (w && w.key !== p.key) { for (const [k, v] of this.besetzt) if (v === l.id && k !== w.key) this.besetzt.delete(k); p.key = w.key; if (p.erst) { p.erst = false; p.lx = w.p[0]; p.lz = w.p[1]; p.ry = w.ry; p.art = w.art; p.ziel = w; p.weg_ = null; } else this.schicke(p, w); }
-      this.laufe(p, dt, tempo); p.x = p.lx + vx; p.z = p.lz + vz; if (p.y > .03) p.y = Math.max(.03, p.y - dt * 6); }
+      this.laufe(p, dt, tempo); p.x = p.lx + vx; p.z = p.lz + vz; if (p.y > this.y) p.y = Math.max(this.y, p.y - dt * 6); }
     for (const [id, p] of this.f) if (!ids.has(id)) { if (!p.geht) { p.geht = 1; this.schicke(p, { zelle: [P.eingang.x, P.eingang.z], p: [P.eingang.x + .5, P.eingang.z + 1.6], ry: 0, art: 'stehen' }); } this.laufe(p, dt, tempo); p.x = p.lx + vx; p.z = p.lz + vz; if (!p.weg_) { this.m.weg(p); this.f.delete(id); } }
   }
   wunsch(l, p, dt) {
