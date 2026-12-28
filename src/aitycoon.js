@@ -9,11 +9,13 @@ const farbe = (f, s) => (/^#[0-9a-f]{6}$/i.test(f) ? f : s), liste = (l, n) => (
 
 /* Firmenlogo: kurze Namen aus festen Listen, Farben und die Teile eines selbst gebauten Logos als Text (Art, Lage, Größe, Farbe). Das Spiel prüft beim Anzeigen jedes Teil noch einmal. */
 const logoVon = (l) => { const o = { z: text(l.z, 14), f: text(l.f, 14), m: text(l.m, 14), c: farbe(l.c, '#ffffff') }; if (farbe(l.p)) o.p = l.p; if (l.s) o.s = text(l.s, 10); if (l.w) o.w = text(l.w, 10); if (l.z === 'eigen' && typeof l.t === 'string' && l.t.length <= 7400 && !/[<>\\]/.test(l.t)) try { if (Array.isArray(JSON.parse(l.t))) o.t = l.t; } catch { /* kein gültiges Logo */ } return o; };
+/* Andere sehen, was eine Firma hat, aber nicht, woran sie gerade arbeitet */
+const ohneArbeit = (g) => { if (g && typeof g === 'object') delete g.arbeit; return g || null; };
 /* Visitenkarte einer Firma: nur bekannte Felder, alles begrenzt */
 const karteVon = (k) => {
   const felder = {}; for (const f of ['wissen', 'logik', 'schreiben', 'code', 'bild', 'ton', 'video', 'agent']) if (k.felder?.[f]) felder[f] = zahl(k.felder[f], 1e5);
   return { name: text(k.name, 24) || 'Firma', farbe: farbe(k.farbe, '#888888'), tag: zahl(k.tag, 1e6), best: zahl(k.best, 1e5), modell: text(k.modell, 40), felder, kunden: zahl(k.kunden), umsatz: zahl(k.umsatz), leute: zahl(k.leute, 1e4), pf: zahl(k.pf), stufe: zahl(k.stufe, 5), preise: zahl(k.preise, 1e4), agi: !!k.agi, vertrauen: zahl(k.vertrauen, 100), forsch: zahl(k.forsch, 1e3), plaene: liste(k.plaene, 5).map((p) => [text(p?.[0], 16), zahl(p?.[1], 1000)]), top: liste(k.top, 3).map((p) => [text(p?.[0], 24), zahl(p?.[1], 1e5)]), bauten: liste(k.bauten, 8).map((b) => text(b, 12)),
-    ...(k.jahr ? { jahr: [text(k.jahr[0], 24), zahl(k.jahr[1], 1e5)] } : {}), ...(k.tut ? { tut: [text(k.tut[0], 40), zahl(k.tut[1], 1)] } : {}), ...(k.logo && typeof k.logo === 'object' ? { logo: logoVon(k.logo) } : {}) };
+    ...(k.jahr ? { jahr: [text(k.jahr[0], 24), zahl(k.jahr[1], 1e5)] } : {}), ...(k.logo && typeof k.logo === 'object' ? { logo: logoVon(k.logo) } : {}) };
 };
 
 export class AiTycoonWelt {
@@ -33,7 +35,7 @@ export class AiTycoonWelt {
   }
   alle(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
   sichere() { this.sql.exec("INSERT OR REPLACE INTO welt VALUES('welt',?)", JSON.stringify(this.w)); this.gesichert = this.w.tag; }
-  firmen() { return this.alle('SELECT id,karte,zeit FROM firmen WHERE karte IS NOT NULL ORDER BY zeit DESC LIMIT 200').map((f) => ({ ...JSON.parse(f.karte), id: f.id, zeit: f.zeit })); }
+  firmen() { return this.alle('SELECT id,karte,zeit FROM firmen WHERE karte IS NOT NULL ORDER BY zeit DESC LIMIT 200').map((f) => { const { tut, ...k } = JSON.parse(f.karte); return { ...k, id: f.id, zeit: f.zeit }; }); }
   aktive() { const ab = Date.now() - 7 * 864e5; return this.firmen().filter((f) => f.zeit > ab); }
 
   /* ---------- Welt ---------- */
@@ -86,14 +88,14 @@ export class AiTycoonWelt {
         case 'firmen': return j(this.firmen());
         case 'welt': { if (d.tag !== undefined) { const a = (this.ohneLive ??= new Map()).get(id) || {}; this.puls(a, d.tag); this.ohneLive.set(id, a); if (this.ohneLive.size > 500) this.ohneLive.clear(); } return j(this.weltPaket()); }
         case 'karte': {
-          const s = karteVon(d.karte || {}), plan = JSON.stringify(d.grundriss || null), vor = this.alle('SELECT karte,grundriss FROM firmen WHERE id=?', id)[0], neuPlan = plan.length > 300000 ? 'null' : plan;
+          const s = karteVon(d.karte || {}), plan = JSON.stringify(ohneArbeit(d.grundriss)), vor = this.alle('SELECT karte,grundriss FROM firmen WHERE id=?', id)[0], neuPlan = plan.length > 300000 ? 'null' : plan;
           this.sql.exec('UPDATE firmen SET karte=?,grundriss=?,zeit=? WHERE id=?', JSON.stringify(s), neuPlan, jetzt, id); const n = this.neueKarte(id, s, vor.karte ? JSON.parse(vor.karte) : null); this.rundruf({ t: 'firma', f: { ...s, id, zeit: jetzt }, plan: vor.grundriss !== neuPlan ? 1 : 0, n }, id); return j({ ok: 1 });
         }
         case 'aktion': { // etwas an einer Computer-Firma verändern, höchstens so oft wie im Spiel erlaubt
           const f = this.firmen().find((q) => q.id === id), art = text(d.a, 8) + (d.a === 'kopf' ? ':' + text(d.id, 14) : ''), pause = { kopf: 50, offen: 25, kauf: 300 }[d.a]; if (!f || !pause) return j({ fehler: 'Geht nicht' }, 400); const l = this.alle('SELECT tag FROM aktionen WHERE firma=? AND art=?', id, art)[0]; if (l && this.w.tag - l.tag < pause) return j({ fehler: 'Das geht erst später wieder' }, 429);
           const r = aktion(this.w, { a: d.a, id: text(d.id, 14) }, f); if (!r) return j({ fehler: 'Diese Firma ist gerade nicht zu haben' }, 409); this.sql.exec('INSERT OR REPLACE INTO aktionen VALUES(?,?,?)', id, art, this.w.tag); this.sichere(); for (const q of [].concat(r[1])) this.rundruf({ t: 'rivale', id: q, q: this.w.riv[q], tag: this.w.tag, still: 1 }); if (d.a !== 'kopf') this.rundruf({ t: 'news', n: this.w.news[0] }); return j({ ok: 1 });
         }
-        case 'grundriss': { const f = this.alle('SELECT grundriss FROM firmen WHERE id=?', u.searchParams.get('id'))[0]; return new Response(f?.grundriss || 'null', { headers: { 'content-type': 'application/json' } }); }
+        case 'grundriss': { const f = this.alle('SELECT grundriss FROM firmen WHERE id=?', u.searchParams.get('id'))[0]; return j(ohneArbeit(JSON.parse(f?.grundriss || 'null'))); }
         case 'handel': this.sql.exec('DELETE FROM handel WHERE zeit<?', jetzt - 14 * 864e5); return j(this.alle("SELECT * FROM handel WHERE stand='offen' OR von=? LIMIT 200", id).map((h) => ({ ...JSON.parse(h.daten), id: h.id, von: h.von, stand: h.stand, kaeufer: h.kaeufer, kname: h.kname, zeit: h.zeit })));
         case 'biete': { if (this.alle('SELECT count(*) n FROM handel WHERE von=?', id)[0].n >= 6) return j({ fehler: 'Höchstens 6 Angebote' }, 400); const h = crypto.randomUUID(); this.sql.exec("INSERT INTO handel VALUES(?,?,?,'offen',NULL,NULL,?)", h, id, JSON.stringify({ art: d.art === 'pf' ? 'pf' : 'daten', was: text(d.was, 12), menge: zahl(d.menge), guete: zahl(d.guete, 100), tage: zahl(d.tage, 400), preis: zahl(d.preis), name: text(d.name, 24) }), jetzt); this.rundruf({ t: 'neues', was: 'handel' }, id); return j({ id: h }); }
         case 'nimm': { const h = this.alle("SELECT * FROM handel WHERE id=? AND stand='offen' AND von<>?", d.id, id)[0]; if (!h) return j({ fehler: 'Schon weg' }, 409); this.sql.exec("UPDATE handel SET stand='verkauft',kaeufer=?,kname=? WHERE id=?", id, text(d.name, 24), d.id); this.rundruf({ t: 'neues', was: 'handel' }, id); return j({ ...JSON.parse(h.daten), id: h.id, von: h.von }); }
