@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
 import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze } from '../src/aitycoon-welt.js';
+import { nachfolger, linie, erster, bessereNamen } from '../public/aitycoon/namen.js';
+import { Spiel } from '../public/aitycoon/kern.js';
 import { RIVALEN } from '../public/aitycoon/daten.js';
 
 const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -114,6 +116,21 @@ test('Live: alle sehen denselben Stand, der Kalender folgt der schnellsten Firma
 test('Modellarten: jede Art kommt mit Name und Punkten an, Unbekanntes nicht', async () => {
   const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}); await ruf(a, 'karte', { karte: { name: 'Arven', best: 1300, modell: 'Skip 3', tag: 90, arten: { chat: ['Skip 3', 1300], bild: ['Skip Bild 1<script>', 1210], zauber: ['X', 9] }, felder: { wissen: 1310, kunst: 1220, quatsch: 5 } }, grundriss: { stufe: 1 } });
   const f = (await ruf(a, 'firmen'))[1][0]; assert.deepEqual(Object.keys(f.arten), ['chat', 'bild']); assert.equal(f.arten.chat[1], 1300); assert.equal(f.arten.bild[1], 1210); assert.deepEqual(f.felder, { wissen: 1310, kunst: 1220 });
+});
+test('Bestenliste: alle Modellreihen einer Firma kommen an, begrenzt und gesäubert', async () => {
+  const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}); await ruf(a, 'karte', { karte: { name: 'Arven', best: 1300, modell: 'Opus 5', tag: 90, arten: { chat: ['Opus 5', 1300] }, reihen: { chat: [['Opus 5', 1300], ['Sonnet 5', 1260], ['Leer', 0], 7, ['A', 1], ['B', 2]], bild: 'x', zauber: [['X', 9]] } }, grundriss: { stufe: 1 } });
+  assert.deepEqual((await ruf(a, 'firmen'))[1][0].reihen, { chat: [['Opus 5', 1300], ['Sonnet 5', 1260], ['A', 1]] });
+  const w = neueWelt(); weiter(w, 400); assert.ok(w.riv.offenai.vp > 0 && w.riv.offenai.vp < w.riv.offenai.p);
+});
+test('Modellnamen: die Nummer zählt dort weiter, wo sie steht', () => {
+  for (const [alt, neu, da = []] of [['GPT-1 Astra', 'GPT-2 Astra'], ['Opus 5', 'Opus 6'], ['Opus 5.1', 'Opus 5.2'], ['Opus 5.9', 'Opus 6'], ['GPT-3.5', 'GPT-4', ['GPT-3']], ['Astra', 'Astra 2'], ['Astra 2 Pro', 'Astra 3 Pro'], ['Astra II', 'Astra III'], ['Kino 3D', 'Kino 3D 2'], ['Funke Bild 2', 'Funke Bild 3'], ['Opus 5', 'Opus 7', ['Opus 6']]]) assert.equal(nachfolger(alt, [alt, ...da]), neu);
+  assert.equal(linie('Opus 5.1'), linie('Opus 5')); assert.notEqual(linie('Opus 5'), linie('Sonnet 5')); assert.equal(erster('GPT-1 Astra', 'Bild'), 'GPT-1 Astra Bild'); assert.equal(erster('Funke', 'Bild'), 'Funke Bild 1');
+  const s = { modell: 'GPT-1 Astra', modelle: [{ id: 1, name: 'GPT-1 Astra' }, { id: 2, name: 'GPT-1 Astra 2' }, { id: 3, name: 'GPT-1 Astra Bild 1' }], projekte: [{ id: 4, name: 'Opus 2' }] }; bessereNamen(s); assert.deepEqual([...s.modelle, ...s.projekte].map((m) => m.name), ['GPT-1 Astra', 'GPT-2 Astra', 'GPT-1 Astra Bild', 'Opus 2']);
+});
+test('Räume: lassen sich vergrößern, Möbel und Wege bleiben heil', () => {
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), r = k.s.raeume[0], geld = (k.s.geld = 50000), leute = k.s.leute.length;
+  const wo = [[0, 0, 1, 0], [0, 0, 0, 1], [-1, 0, 1, 0], [0, -1, 0, 1]].map(([x, z, w, h]) => [r.x + x, r.z + z, r.w + w, r.h + h]).find((q) => !k.kannRaumGroesse(r.id, ...q).grund); assert.ok(wo);
+  assert.ok(k.aendereRaum(r.id, ...wo).raum); assert.deepEqual([r.x, r.z, r.w, r.h], wo); assert.ok(k.s.geld < geld); assert.equal(k.s.leute.filter((l) => l.platz).length, leute); assert.ok(k.kannRaumGroesse(r.id, r.x, r.z, 1, 1).grund); assert.ok(k.kannRaumGroesse(r.id, -3, 0, 9, 9).grund);
 });
 test('Welt: neue Computer-Firmen ziehen auch in eine laufende Welt ein', () => {
   const w = neueWelt(); weiter(w, 700); delete w.riv.elfenlaut; delete w.riv.laufsteg; ergaenze(w); assert.ok(w.riv.elfenlaut.naechst > 700); weiter(w, 2400); assert.ok(w.riv.elfenlaut.p > 1000 && w.riv.laufsteg.p > 1000);

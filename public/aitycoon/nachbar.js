@@ -20,10 +20,10 @@ export function nachbarBau(k, id) {
 }
 /* Alles, was man über eine Firma weiß. Computer-Firmen und Spieler sehen gleich aus. */
 export function firmenKarte(k, id, grundriss) {
-  const m = k.mitspieler.find(q => q.id === id); if (m) return { ...m, sp: 1, arten: m.arten || (m.best ? { chat: [m.modell, m.best] } : {}), raeume: grundriss ? zaehle(grundriss) : null, racks: grundriss ? grundriss.moebel.filter(q => q[0] === 'rack').length : null };
+  const m = k.mitspieler.find(q => q.id === id); if (m) return { ...m, sp: 1, arten: m.arten || (m.best ? { chat: [m.modell, m.best] } : {}), reihen: Object.fromEntries(Object.keys(ARTEN).map(a => [a, k.spielerReihen(m, a)])), raeume: grundriss ? zaehle(grundriss) : null, racks: grundriss ? grundriss.moebel.filter(q => q[0] === 'rack').length : null };
   const r = RIVALEN.find(q => q.id === id), v = k.s.rivalen[id]; if (!r || !v?.p) return null; const b = nachbarBau(k, id); let kunden = 0, umsatz = 0; const J = k.weltJahre, reich = kl(.1 + r.bekannt * .32 + (J - r.ab) * .012, .05, .75), gr = []; for (const g in GRUPPEN) { if (J < GRUPPEN[g].ab) continue; const a = k.weltAnteil(g).find(q => q.id === id)?.a || 0, n = k.gruppeGroesse(g, J) * reich * a * .8; kunden += n; umsatz += n * GRUPPEN[g].preis * r.preis * .8; gr.push([g, a]); }
-  const arten = {}; for (const a in ARTEN) { const p = k.rivalArt(r, a, v.p, J); if (p) arten[a] = [k.rivalName(r, a), p]; }
-  return { id, name: r.name, farbe: r.farbe, logo: r.logo, best: v.p, modell: v.name, zeile: r.zeile, arten, kunden: Math.round(kunden), umsatz: Math.round(umsatz), leute: b.leute, pf: Math.round(b.pf), racks: b.racks, raeume: b.raeume, stufe: b.stufe, gruppen: gr.sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0]), preis: Math.max(1, Math.round(9 * r.preis)), chip: b.chip };
+  const arten = {}, reihen = {}; for (const a in ARTEN) { const l = k.rivalReihen(r, a, v.p, J); if (l.length) { reihen[a] = l; arten[a] = l[0]; } }
+  return { id, name: r.name, farbe: r.farbe, logo: r.logo, best: v.p, modell: v.name, zeile: r.zeile, arten, reihen, kunden: Math.round(kunden), umsatz: Math.round(umsatz), leute: b.leute, pf: Math.round(b.pf), racks: b.racks, raeume: b.raeume, stufe: b.stufe, gruppen: gr.sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0]), preis: Math.max(1, Math.round(9 * r.preis)), chip: b.chip };
 }
 export function zaehle(g) { const z = {}; for (const r of g.raeume) if (RAEUME[r[0]]) z[r[0]] = (z[r[0]] || 0) + 1; return z; }
 export const alleFirmen = k => [...k.mitspieler.map(m => m.id), ...RIVALEN.filter(r => k.rivalPunkte(r.id)).map(r => r.id)];

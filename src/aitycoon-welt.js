@@ -29,7 +29,8 @@ export function weiter(w, ziel, firmen = () => [], R = Math.random) {
     const r = RIVALEN.reduce((a, q) => (w.riv[q.id].naechst < w.riv[a.id].naechst ? q : a)), q = w.riv[r.id], preisTag = (Math.floor(w.tag / JAHR) + 1) * JAHR, bis = Math.min(q.naechst, preisTag);
     if (bis > ziel) break; w.tag = Math.max(w.tag, bis);
     if (preisTag <= q.naechst) { const p = verleihe(w, firmen()); w.tag = Math.max(w.tag, preisTag) + 1e-6; if (p) aus.push({ t: 'preis', preis: p }); continue; }
-    const zurueck = q.chef; delete q.chef; delete q.chefName; delete q.weg; q.v++; q.p = Math.round(kl(staerke(w, r, R), q.p + (w.best > 1200 && q.p > w.best + 150 ? 1 : 6), q.p ? q.p + 170 : 1e6)); q.name = `${r.modell} ${1 + (q.v - 1) * .5}`; q.ab = w.tag; q.naechst = w.tag + Math.round(r.takt * zw(R, 1.6, 2.7));
+    const zurueck = q.chef; delete q.chef; delete q.chefName; delete q.weg; q.v++; q.vp = q.p; // vp: so stark war die Version davor, die kleineren Modellreihen ziehen erst später nach
+    q.p = Math.round(kl(staerke(w, r, R), q.p + (w.best > 1200 && q.p > w.best + 150 ? 1 : 6), q.p ? q.p + 170 : 1e6)); q.name = `${r.modell} ${1 + (q.v - 1) * .5}`; q.ab = w.tag; q.naechst = w.tag + Math.round(r.takt * zw(R, 1.6, 2.7));
     melde(w, { art: 'rivale', id: r.id, wer: r.name, was: q.name, p: q.p, ...(zurueck ? { neu: 1 } : {}) }); aus.push({ t: 'rivale', id: r.id });
   }
   w.tag = Math.max(w.tag, ziel); return aus;
