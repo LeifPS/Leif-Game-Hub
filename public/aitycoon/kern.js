@@ -108,6 +108,8 @@ export class Spiel {
 
   /* ---------- Modelle ---------- */
   modell(id) { return this.s.modelle.find(m => m.id === id); }
+  /* Name ändern, vor und nach dem Erscheinen. Alles andere hängt an der Nummer und läuft weiter. */
+  benenne(id, name) { const m = this.modell(id) || this.s.projekte.find(p => p.id === id), n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 28).trim(); if (!m || !n) return false; m.name = n; return true; }
   ideal(arten) { const q = {}; for (const a of arten) for (const d in ARTEN[a].mix) if (this.datenarten().includes(d)) q[d] = (q[d] || 0) + ARTEN[a].mix[d]; const n = Object.values(q).reduce((a, b) => a + b, 0) || 1; for (const d in q) q[d] /= n; return q; }
   datenBedarf(g) { return 30 * Math.pow(g, .78); }
   bedarf(c) { // Aufwand eines Entwurfs
