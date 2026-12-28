@@ -1311,6 +1311,42 @@
         "screens/shots/zinnenwacht/10.webp",
         "screens/shots/zinnenwacht/11.webp"
       ]
+    },
+    {
+      "id": "reiteeintier",
+      "name": "Reite ein Tier",
+      "text": "Such Eier auf einer großen Insel, brüte sie aus und reite, was schlüpft: von der Moosschnecke bis zum Glutdrachen.",
+      "beschreibung": "Ein 3D-Spiel im kantigen Block-Look für bis zu fünf Leute auf einer Insel. Jeder hat seinen eigenen Plot, und alle fünf Minuten liegen neue Eier auf der Karte. In der Nähe des Dorfs findest du sie fast offen, weiter draußen lehnen sie hinter Felsen und Wänden, und die besten stecken in geheimen Kammern, Höhlen und im Sonnenlabyrinth. Hast du ein Ei, läuft die Zeit: Bring es rechtzeitig heim und leg es ins Nest. Beim Schlüpfen entscheiden das Glück des Eis und dein Brutglück, welches der 26 Tiere herauskommt. Seltene sind schneller, und fast jedes kann etwas Eigenes: klettern, schwimmen, doppelt springen oder fliegen. Deine Tiere verdienen Münzen, wachsen mit Futter und sind mit Glück golden, riesig oder schillernd. Im Gewitter verwandeln Blitze sie, beim Vulkanausbruch reitest du durch Lava. Dazu kommen 22 Eier, Radare zum Suchen, eine Rennbahn, ein Fusionsbrunnen, Runensteine, ein Sammelbuch und die Wiedergeburt. Mit Hub-Konto ist dein Spielstand auf jedem Gerät da. Läuft am PC, auf dem Tablet und auf dem Handy.",
+      "url": "https://reiteeintier.leifps.workers.dev",
+      "repo": "LeifPS/reiteeintier",
+      "phase": "alpha",
+      "farbe": "#3f9a3a",
+      "kategorien": [
+        "Sammeln",
+        "Abenteuer",
+        "Online"
+      ],
+      "icon": "screens/reiteeintier-icon.webp",
+      "wallpaper": "screens/reiteeintier-wallpaper.webp",
+      "schrift": {
+        "familie": "lilita",
+        "versalien": false,
+        "abstand": 0.01,
+        "fuell": "#ffc72e",
+        "rand": "#1c1a33",
+        "randbreite": 0.2
+      },
+      "screenshots": [
+        "screens/shots/reiteeintier/1.webp",
+        "screens/shots/reiteeintier/2.webp",
+        "screens/shots/reiteeintier/3.webp",
+        "screens/shots/reiteeintier/4.webp",
+        "screens/shots/reiteeintier/5.webp",
+        "screens/shots/reiteeintier/6.webp",
+        "screens/shots/reiteeintier/7.webp",
+        "screens/shots/reiteeintier/8.webp",
+        "screens/shots/reiteeintier/9.webp"
+      ]
     }
   ]
 }
