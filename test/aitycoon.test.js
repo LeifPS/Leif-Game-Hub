@@ -6,7 +6,7 @@ import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
 import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze } from '../src/aitycoon-welt.js';
 import { nachfolger, linie, erster, bessereNamen } from '../public/aitycoon/namen.js';
 import { Spiel } from '../public/aitycoon/kern.js';
-import { RIVALEN } from '../public/aitycoon/daten.js';
+import { BAUTEN, FORSCHUNG, KAMPAGNEN, PARKS, RACKS, RIVALEN, STROM, TECHNIK, ZIELE } from '../public/aitycoon/daten.js';
 
 const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Speicher eines Durable Objects, nachgestellt mit node:sqlite
@@ -127,6 +127,13 @@ test('Modellnamen: die Nummer zählt dort weiter, wo sie steht', () => {
   assert.equal(linie('Opus 5.1'), linie('Opus 5')); assert.notEqual(linie('Opus 5'), linie('Sonnet 5')); assert.equal(erster('GPT-1 Astra', 'Bild'), 'GPT-1 Astra Bild'); assert.equal(erster('Funke', 'Bild'), 'Funke Bild 1');
   const s = { modell: 'GPT-1 Astra', modelle: [{ id: 1, name: 'GPT-1 Astra' }, { id: 2, name: 'GPT-1 Astra 2' }, { id: 3, name: 'GPT-1 Astra Bild 1' }], projekte: [{ id: 4, name: 'Opus 2' }] }; bessereNamen(s); assert.deepEqual([...s.modelle, ...s.projekte].map((m) => m.name), ['GPT-1 Astra', 'GPT-2 Astra', 'GPT-1 Astra Bild', 'Opus 2']);
 });
+test('Training: läuft, bis man es stoppt, jede Verdopplung bringt weniger, sobald die Daten ausgehen', () => {
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }); k.s.geld = 1e8; const e = k.entwurf('chat'); k.schliesseLuecke(e); const p = k.starte(e).projekt; p.phase = 'training'; p.endlos = 1;
+  p.gerechnet = p.b.rechnen; const a = k.jetzt(p).gesamt, F = k.frisch(p); p.gerechnet *= 3; const b = k.jetzt(p).gesamt; p.gerechnet *= 12; const c = k.jetzt(p).gesamt; assert.ok(b > a && F >= 1); assert.ok(c - b < b - a + 40); for (let i = 0; i < 3; i++) k.tagVor(); assert.equal(p.phase, 'training'); delete p.absturz; assert.ok(k.stoppe(p.id)); assert.equal(p.phase, 'fertig');
+  assert.ok(p.schule.length > 0 && p.schule.length <= k.lehrPlaetze(p)); const vor = k.jetzt(p).gesamt; while (p.schule.length) k.uebe(p, k.lehrAufwand(p, p.schule[0])); assert.ok(k.jetzt(p).gesamt > vor); assert.equal(k.lehreDazu(p.id, 'belohnung'), false);
+  const m = k.veroeffentliche(p.id); assert.ok(m.plan); const u = k.starteUpdate(m.id); assert.equal(u.name, m.name + '.1'); assert.equal(k.updateGrund(m), 'Läuft schon'); assert.equal(k.lehrPlaetze(u), k.lehrPlaetze(p) + 2); k.veroeffentliche(u.id); assert.equal(k.naechsterName('chat'), 'Skip 2');
+});
+test('Kein Sci-Fi: die Technik endet bei dem, was es bis etwa 2028 gibt', () => { const l = [RACKS, STROM, PARKS, BAUTEN, ZIELE, ...[FORSCHUNG, TECHNIK, KAMPAGNEN].map((o) => Object.values(o))].flat().filter(Boolean).flatMap((q) => [q.name, q.titel, q.text]).join(' | '); assert.deepEqual(l.match(/Quant\w*|\bFusion\w*|Weltraum\w*|\bMond\b|Lichtrechner|allgemeine KI|Traum\w*|Gehirngröße/gi), null); });
 test('Räume: lassen sich vergrößern, Möbel und Wege bleiben heil', () => {
   const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), r = k.s.raeume[0], geld = (k.s.geld = 50000), leute = k.s.leute.length;
   const wo = [[0, 0, 1, 0], [0, 0, 0, 1], [-1, 0, 1, 0], [0, -1, 0, 1]].map(([x, z, w, h]) => [r.x + x, r.z + z, r.w + w, r.h + h]).find((q) => !k.kannRaumGroesse(r.id, ...q).grund); assert.ok(wo);

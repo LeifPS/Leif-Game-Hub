@@ -39,6 +39,13 @@ function naechste(t, x, vor) {
   if (w[1] === '0' && vor && Number.isInteger(vor)) return `${+w[0] + 1}${k}0`; if (w[1] === '5' && vor === +w[0] || w[1] === '9') return `${+w[0] + 1}`; // 4, 4.5 geht weiter mit 5
   return `${w[0]}${k}${+w[1] + 1}`;
 }
+/* Ein Update: „Opus 5“ wird „Opus 5.1“, „Astra“ wird „Astra 1.1“ */
+export function kleinerSchritt(name, namen = []) {
+  const da = new Set(namen.map(n => n.toLowerCase())); let n = sauber(name); const v = version(n); n = !v ? setze(n, '1.1') : v.r ? `${n}.1` : setze(n, /[.,]/.test(v.t) ? naechsteStelle(v.t) : v.t + '.1');
+  for (let i = 0; i < 99 && da.has(n.toLowerCase()); i++) { const w = version(n); n = setze(n, naechsteStelle(w.t)); } return n;
+}
+const naechsteStelle = t => { const w = t.split(/[.,]/); w[w.length - 1]++; return w.join(t.includes(',') ? ',' : '.'); };
+
 /* Der erste Name einer Reihe, aus dem Standardnamen */
 export function erster(grund, zusatz, namen = [], nr = 1) { const b = mitZusatz(sauber(grund), zusatz), n = version(b) ? b : setze(b, nr); return namen.some(q => q.toLowerCase() === n.toLowerCase()) ? nachfolger(n, namen) : n; }
 

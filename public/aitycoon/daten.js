@@ -65,7 +65,7 @@ export const MOEBEL = {
 };
 export const RACKS = [null,
   { name: 'Grafikkarten', pf: 2, kw: 3 }, { name: 'Rechenkarten G1', pf: 4.4, kw: 3.6 }, { name: 'KI-Beschleuniger B1', pf: 9.6, kw: 4.4 }, { name: 'KI-Beschleuniger B2', pf: 21, kw: 5.4 }, { name: 'Superknoten S1', pf: 46, kw: 6.8 },
-  { name: 'Eigener Chip F1', pf: 100, kw: 8.2 }, { name: 'Eigener Chip F2', pf: 220, kw: 10 }, { name: 'Lichtrechner L1', pf: 480, kw: 11 }, { name: 'Lichtrechner L2', pf: 1050, kw: 12.5 }, { name: 'Quantenkern Q1', pf: 2300, kw: 14 }];
+  { name: 'Superknoten S2', pf: 100, kw: 8.2 }, { name: 'Eigener Chip F1', pf: 220, kw: 10 }, { name: 'Eigener Chip F2', pf: 480, kw: 11 }, { name: 'Eigener Chip F3', pf: 1050, kw: 12.5 }, { name: 'Eigener Chip F4', pf: 2300, kw: 14 }];
 export const RACKPREIS = s => Math.round(9000 * Math.pow(1.95, s - 1) / 100) * 100;
 
 /* ---------- Gebäude und Strom ---------- */
@@ -74,7 +74,7 @@ export const GEBAEUDE = [
   { name: 'Technikhalle', w: 30, h: 18, preis: 7500000, miete: 78000 }, { name: 'Firmensitz', w: 36, h: 21, preis: 55000000, miete: 380000 }, { name: 'Campus', w: 44, h: 24, preis: 400000000, miete: 2200000 }];
 export const STROM = [
   { name: 'Hausanschluss', kw: 30, preis: 0 }, { name: 'Starkstrom', kw: 90, preis: 18000 }, { name: 'Eigener Trafo', kw: 260, preis: 85000, braucht: 'strom1' }, { name: 'Umspannstation', kw: 700, preis: 420000, braucht: 'strom2' },
-  { name: 'Solarpark', kw: 1500, preis: 2200000, braucht: 'solar', oeko: 1 }, { name: 'Windpark am Meer', kw: 3200, preis: 9500000, braucht: 'wind', oeko: 1 }, { name: 'Fusionsreaktor', kw: 12000, preis: 90000000, braucht: 'fusion', oeko: 1 }];
+  { name: 'Solarpark', kw: 1500, preis: 2200000, braucht: 'solar', oeko: 1 }, { name: 'Windpark am Meer', kw: 3200, preis: 9500000, braucht: 'wind', oeko: 1 }, { name: 'Wasserkraftwerk', kw: 12000, preis: 90000000, braucht: 'fusion', oeko: 1 }];
 
 /* ---------- Daten ---------- */
 export const DATEN = {
@@ -110,7 +110,7 @@ export const GRUPPEN = {
   film: { name: 'Film und Werbung', ab: 5, anspruch: 1.4, spar: .8, leute: [.015, 26], will: { szene: .45, bewegung: .3, dauer: .25 }, mag: { ton: 34, bild: 26 }, ideal: { tiefe: 7, ton: 6, freiheit: 7, ideen: 9 }, preis: 48, sicher: .4, text: 'Clips, Trailer, Werbespots' },
   medizin: { name: 'Kliniken', ab: 7, anspruch: 1.5, spar: .6, leute: [.01, 26], will: { wissen: .55, logik: .45 }, mag: { bild: 34, agent: 18 }, ideal: { tiefe: 10, ton: 1, freiheit: 0, ideen: 0 }, preis: 70, sicher: 1.6, text: 'Befunde lesen, Akten ordnen' },
   staat: { name: 'Behörden', ab: 10, anspruch: 1.4, spar: .7, leute: [.02, 60], will: { wissen: .3, schreiben: .4, logik: .3 }, mag: { agent: 36, ton: 16 }, ideal: { tiefe: 8, ton: 0, freiheit: 1, ideen: 1 }, preis: 48, sicher: 1.4, text: 'Anträge, Auskunft, Übersetzung' },
-  roboter: { name: 'Robotik', ab: 13, anspruch: 1.5, spar: .7, leute: [.01, 80], will: { planen: .4, werkzeug: .3, ausdauer: .3 }, mag: { video: 40, chat: 16 }, ideal: { tiefe: 2, ton: 3, freiheit: 3, ideen: 2 }, preis: 85, sicher: 1.3, text: 'Haushaltshilfen, Fabriken, Lieferdienste' },
+  roboter: { name: 'Robotik', ab: 13, anspruch: 1.5, spar: .7, leute: [.01, 80], will: { planen: .4, werkzeug: .3, ausdauer: .3 }, mag: { video: 40, chat: 16 }, ideal: { tiefe: 2, ton: 3, freiheit: 3, ideen: 2 }, preis: 85, sicher: 1.3, text: 'Fabriken, Lager, Lieferdienste' },
 };
 
 /* ---------- Techniken, die man ins Modell einbaut ---------- */
@@ -137,10 +137,33 @@ export const TECHNIK = {
   einblick: { name: 'Gläsernes Modell', punkte: 15, sicher: 18, fehler: .8, text: 'Du siehst, was das Modell denkt.' },
   schwarm: { name: 'Schwarm', fuer: ['agent', 'code', 'chat'], punkte: 50, felder: { ausdauer: 80, planen: 60, web: 45 }, last: 1.3, text: 'Viele Kopien arbeiten zusammen.' },
   lernen: { name: 'Lernt ständig weiter', punkte: 70, rechnen: 1.1, treue: .1, text: 'Wird jeden Tag ein bisschen besser.' },
-  neugier: { name: 'Neugier', punkte: 80, felder: { wissen: 40, logik: 40, kunst: 30 }, text: 'Stellt eigene Fragen und forscht selbst.' },
+  neugier: { name: 'Gründliche Recherche', punkte: 80, felder: { wissen: 40, logik: 40, kunst: 30 }, text: 'Sucht stundenlang nach Quellen und vergleicht sie.' },
   gefuehl: { name: 'Feingefühl', punkte: 50, felder: { schreiben: 70, stimme: 60, musik: 50, szene: 25 }, sicher: 6, text: 'Merkt, wie es dir geht.' },
-  bewusst: { name: 'Allgemeines Verstehen', fuer: ['chat'], punkte: 140, rechnen: 1.3, sicher: 10, text: 'Kann jede Aufgabe lernen, die ein Mensch lernen kann.' },
+  bewusst: { name: 'Forschungshelfer', fuer: ['chat', 'code', 'agent'], punkte: 110, rechnen: 1.3, sicher: 6, text: 'Plant kleine Versuche und wertet sie aus.' },
 };
+
+/* ---------- Nachtraining: Übungen nach dem großen Training ----------
+   Jede Übung kostet Rechenzeit (Anteil am großen Training) und einen Platz im Lehrplan. Wiederholt man sie, bringt sie weniger.
+   alle: Punkte in jeder Disziplin, felder: nur dort, wahl: man sucht sich eine Disziplin aus (sonst: was die anderen verlieren),
+   sicher: Sicherheit, passt: wie weit der Charakter zur Kundengruppe rückt, fehler und last: Faktoren */
+export const LEHREN = {
+  beispiele: { name: 'Gute Beispiele', text: 'Schaut sich tausende richtig gute Lösungen an.', alle: 13, rechnen: .07 },
+  ueben: { name: 'Gezielt üben', text: 'Eine Disziplin, immer wieder. Die anderen rosten ein bisschen ein.', wahl: 34, sonst: -5, rechnen: .08 },
+  manieren: { name: 'Manieren', text: 'Lernt, freundlich zu bleiben und bei Unsinn Nein zu sagen.', alle: 2, sicher: 8, passt: .22, rechnen: .04 },
+  bewertung: { name: 'Menschen bewerten', braucht: 'feedback', text: 'Leute vergleichen zwei Antworten, das Modell merkt sich die bessere.', felder: { schreiben: 26, web: 22, kunst: 20, stimme: 24, szene: 18, planen: 12 }, passt: .3, rechnen: .07 },
+  geschmack: { name: 'Geschmacksfragen', braucht: 'geschmack', arten: ['bild', 'ton', 'video'], text: 'Künstler sagen, was schön ist und was nur bunt.', felder: { kunst: 36, foto: 14, musik: 36, klang: 14, szene: 30, bewegung: 16 }, rechnen: .08 },
+  langtext: { name: 'Lange Texte', braucht: 'kontext', arten: ['chat', 'code', 'agent'], text: 'Liest ganze Bücher und findet am Ende noch den Anfang.', felder: { wissen: 24, web: 24, ausdauer: 30 }, last: 1.03, rechnen: .09 },
+  fakten: { name: 'Fakten prüfen', braucht: 'fachdaten', text: 'Schlägt nach, bevor es etwas behauptet. Ein Viertel weniger Fehler.', felder: { wissen: 26, debug: 12, schrift: 24 }, fehler: .75, rechnen: .07 },
+  tempo: { name: 'Schneller antworten', braucht: 'sparsam', text: 'Braucht danach ein Siebtel weniger Rechenleistung je Kunde.', alle: -4, last: .86, rechnen: .06 },
+  nachdenken: { name: 'Länger nachdenken', braucht: 'denken', arten: ['chat', 'code', 'agent'], text: 'Übt, schwere Aufgaben in Schritte zu zerlegen.', felder: { logik: 38, debug: 28, planen: 30 }, last: 1.06, rechnen: .11 },
+  belohnung: { name: 'Lernen mit Belohnung', braucht: 'belohnung', text: 'Probiert tausend Wege aus und merkt sich die, die funktionieren.', alle: 22, rechnen: .16 },
+  abwehr: { name: 'Angriffe abwehren', braucht: 'angriff', text: 'Dein Angriffsteam versucht es auszutricksen. Danach klappt das kaum noch.', sicher: 12, fehler: .9, rechnen: .06 },
+  lehrer: { name: 'Vom Großen lernen', braucht: 'destillation', text: 'Dein größtes Modell erklärt ihm alles. Hilft vor allem kleinen Modellen.', lehrer: 1, alle: 10, last: .93, rechnen: .1 },
+  welten: { name: 'Übungswelten', braucht: 'uebungswelten', arten: ['code', 'agent', 'video', 'bild'], text: 'Klickt sich durch nachgebaute Programme, bis alles sitzt.', felder: { werkzeug: 40, planen: 26, web: 36, code: 18, bewegung: 34, foto: 24 }, rechnen: .15 },
+  selbst: { name: 'Modelle unterrichten Modelle', braucht: 'selbstspiel', text: 'Zwei Kopien stellen sich gegenseitig immer schwerere Aufgaben.', alle: 27, rechnen: .2 },
+  versuche: { name: 'Eigene Versuche', braucht: 'bewusst', text: 'Plant selbst, was es als Nächstes üben sollte.', alle: 32, rechnen: .24 },
+};
+export const LEHRSTUFE = [1, .66, .44, .3, .2, .14, .1]; // so viel bringt die nächste Wiederholung
 
 /* ---------- Forschungsbaum ---------- */
 // [id, Name, Zweig, Stufe, Voraussetzungen, Wirkung, Text]
@@ -157,33 +180,37 @@ const FT = [
   ['tonmodell', 'Ton-Modelle', 'modell', 3, ['bildmodell'], { art: 'ton' }, 'Neue Modellart: Deine KI lernt sprechen und komponieren.'],
   ['gehoer', 'Gutes Gehör', 'modell', 4, ['tonmodell'], { technik: 'gehoer' }, 'Stimmen klingen echt.'],
   ['experten', 'Expertenmischung', 'modell', 4, ['groesse3'], { technik: 'experten' }, 'Viele kleine Experten statt eines großen Gehirns.'],
-  ['groesse4', 'Riesennetze', 'modell', 5, ['experten'], { groesse: 120 }, 'Modelle bis 120 Milliarden Parameter.'],
+  ['groesse4', 'Tausend Chips', 'modell', 5, ['experten'], { groesse: 120 }, 'Modelle bis 120 Milliarden Parameter.'],
   ['videomodell', 'Video-Modelle', 'modell', 5, ['diffusion', 'tonmodell'], { art: 'video' }, 'Neue Modellart: Deine KI dreht Filme.'],
   ['mehrsinn', 'Alle Sinne', 'modell', 6, ['gehoer', 'diffusion'], { technik: 'mehrsinn' }, 'Deine Modelle arbeiten zusammen. Abos mit mehreren Arten werden beliebter.'],
   ['drehbuch', 'Drehbuch', 'modell', 6, ['videomodell'], { technik: 'drehbuch' }, 'Längere Filme mit rotem Faden.'],
   ['agenten', 'Agenten', 'modell', 6, ['werkzeuge', 'groesse4'], { art: 'agent' }, 'Neue Modellart: Deine KI erledigt Aufgaben allein.'],
-  ['groesse5', 'Billionen-Netze', 'modell', 7, ['groesse4'], { groesse: 500 }, 'Modelle bis 500 Milliarden Parameter.'],
+  ['groesse5', 'Zehntausend Chips', 'modell', 7, ['groesse4'], { groesse: 500 }, 'Modelle bis 500 Milliarden Parameter.'],
   ['weltmodell', 'Weltmodell', 'modell', 7, ['videomodell'], { technik: 'weltmodell' }, 'Versteht, wie die Welt funktioniert.'],
   ['schwarm', 'Schwarm', 'modell', 8, ['agenten', 'groesse5'], { technik: 'schwarm' }, 'Viele Kopien arbeiten zusammen.'],
-  ['groesse6', 'Gehirngröße', 'modell', 8, ['groesse5'], { groesse: 2200 }, 'Modelle bis 2.200 Milliarden Parameter.'],
-  ['neugier', 'Neugier', 'modell', 9, ['schwarm', 'weltmodell'], { technik: 'neugier' }, 'Die KI stellt eigene Fragen.'],
-  ['groesse7', 'Planetennetz', 'modell', 9, ['groesse6'], { groesse: 10000 }, 'Modelle bis 10.000 Milliarden Parameter.'],
-  ['bewusst', 'Allgemeines Verstehen', 'modell', 10, ['neugier', 'gefuehl', 'einblick'], { technik: 'bewusst' }, 'Der letzte Schritt zur allgemeinen KI.'],
+  ['groesse6', 'Billionen-Netze', 'modell', 8, ['groesse5'], { groesse: 2200 }, 'Modelle bis 2.200 Milliarden Parameter.'],
+  ['neugier', 'Gründliche Recherche', 'modell', 9, ['schwarm', 'weltmodell'], { technik: 'neugier' }, 'Sucht stundenlang nach Quellen und vergleicht sie.'],
+  ['groesse7', 'Hunderttausend Chips', 'modell', 9, ['groesse6'], { groesse: 10000 }, 'Modelle bis 10.000 Milliarden Parameter.'],
+  ['bewusst', 'Forschungshelfer', 'modell', 10, ['neugier', 'gefuehl', 'einblick'], { technik: 'bewusst', lehre: 'versuche' }, 'Plant kleine Versuche und wertet sie aus. Neue Übung: Eigene Versuche.'],
 
   ['vortraining', 'Großes Vortraining', 'training', 1, ['aufmerksamkeit'], { technik: 'vortraining' }, 'Erst alles lesen, dann üben.'],
   ['lernrate', 'Kluge Lernrate', 'training', 2, ['vortraining'], { absturz: .7, alg: 15 }, 'Training stürzt seltener ab. Alle Modelle +15 Punkte.'],
   ['feedback', 'Menschliches Feedback', 'training', 2, ['vortraining'], { technik: 'feedback' }, 'Menschen bewerten Antworten. Neue Datenart: Gespräche.'],
-  ['nachtraining', 'Weitertrainieren', 'training', 2, ['vortraining'], { weiter: 1 }, 'Baue neue Versionen auf alten Modellen auf, das spart viel Rechenzeit.'],
+  ['nachtraining', 'Weitertrainieren', 'training', 2, ['vortraining'], { weiter: 1, lehrplatz: 1 }, 'Neue Modelle können auf alten aufbauen, das spart viel Rechenzeit. Dazu eine Übung mehr im Nachtraining.'],
   ['kontext', 'Langer Kontext', 'training', 3, ['feedback'], { technik: 'kontext' }, 'Merkt sich ganze Bücher.'],
+  ['lehrplan', 'Lehrplan', 'training', 3, ['nachtraining'], { lehrplatz: 1 }, 'Jedes Modell schafft im Nachtraining eine Übung mehr.'],
   ['sicherung', 'Zwischenstände', 'training', 3, ['lernrate'], { absturz: .5, alg: 15 }, 'Abstürze kosten kaum noch Zeit. Alle Modelle +15 Punkte.'],
   ['sparsam', 'Sparsames Rechnen', 'training', 4, ['kontext'], { technik: 'sparsam' }, 'Antworten werden viel billiger.'],
   ['denken', 'Erst denken, dann reden', 'training', 5, ['kontext', 'sicherung'], { technik: 'denken' }, 'Stark in Logik und Code.'],
+  ['geschmack', 'Geschmacksfragen', 'training', 4, ['feedback', 'lehrplan'], { lehre: 'geschmack' }, 'Neue Übung: Künstler bewerten Bilder, Lieder und Filme.'],
+  ['belohnung', 'Lernen mit Belohnung', 'training', 5, ['lehrplan', 'kontext'], { lehre: 'belohnung', lehrplatz: 1 }, 'Neue Übung: ausprobieren und belohnt werden. Dazu eine Übung mehr.'],
   ['mischgenau', 'Gemischte Genauigkeit', 'training', 4, ['sicherung'], { trainTempo: .2 }, 'Training läuft 20 % schneller.'],
   ['destillation', 'Destillation', 'training', 6, ['sparsam', 'nachtraining'], { technik: 'destillation' }, 'Großes Wissen in kleinen Modellen.'],
   ['optimierer', 'Neuer Optimierer', 'training', 6, ['mischgenau'], { trainTempo: .25, alg: 25 }, 'Training 25 % schneller, alle Modelle +25 Punkte.'],
-  ['selbstspiel', 'Selbstspiel', 'training', 7, ['denken', 'optimierer'], { alg: 40 }, 'Die KI übt gegen sich selbst. Alle Modelle +40 Punkte.'],
-  ['lernen', 'Ständiges Lernen', 'training', 8, ['selbstspiel', 'gedaechtnis'], { technik: 'lernen' }, 'Das Modell lernt jeden Tag dazu.'],
-  ['autotrain', 'Selbst optimierendes Training', 'training', 9, ['lernen'], { trainTempo: .5, alg: 60 }, 'Training 50 % schneller, alle Modelle +60 Punkte.'],
+  ['uebungswelten', 'Übungswelten', 'training', 7, ['belohnung', 'werkzeuge'], { lehre: 'welten', lehrplatz: 1 }, 'Neue Übung: nachgebaute Programme und Webseiten zum Ausprobieren. Dazu eine Übung mehr.'],
+  ['selbstspiel', 'Selbstspiel', 'training', 7, ['denken', 'optimierer'], { alg: 40, lehre: 'selbst' }, 'Alle Modelle +40 Punkte. Neue Übung: Modelle unterrichten Modelle.'],
+  ['lernen', 'Ständiges Lernen', 'training', 8, ['selbstspiel', 'gedaechtnis'], { technik: 'lernen', lehrplatz: 2 }, 'Das Modell lernt nach dem Start weiter. Zwei Übungen mehr.'],
+  ['autotrain', 'Automatische Einstellungen', 'training', 9, ['lernen', 'uebungswelten'], { trainTempo: .5, alg: 60, lehrplatz: 2 }, 'Training 50 % schneller, alle Modelle +60 Punkte, zwei Übungen mehr.'],
 
   ['netzsammler', 'Netzsammler', 'daten', 1, [], { sammeln: .3 }, 'Daten sammeln geht 30 % schneller.'],
   ['aufraeumen', 'Daten aufräumen', 'daten', 2, ['netzsammler'], { putzen: 1 }, 'Deine Datenleute können Daten säubern.'],
@@ -194,7 +221,7 @@ const FT = [
   ['nutzerdaten', 'Lernen von Nutzern', 'daten', 5, ['fachdaten'], { nutzerlernen: 1 }, 'Mit Erlaubnis lernst du aus Gesprächen mit Kunden.'],
   ['welttext', 'Weltbibliothek', 'daten', 7, ['synthetisch'], { sammeln: .6, qualitaet: 6 }, 'Sammeln 60 % schneller, bessere Qualität.'],
   ['sinnesdaten', 'Sensordaten', 'daten', 8, ['welttext', 'robotik'], { sammeln: .8, alg: 30 }, 'Roboter sammeln Daten in der echten Welt.'],
-  ['traumdaten', 'Traumdaten', 'daten', 9, ['sinnesdaten'], { synthetik: 3, qualitaet: 8 }, 'Die KI träumt sich ihre Übungen selbst.'],
+  ['traumdaten', 'Simulierte Welten', 'daten', 9, ['sinnesdaten'], { synthetik: 3, qualitaet: 8 }, 'Übungsdaten aus selbst gebauten Spielwelten.'],
 
   ['rack2', 'Rechenkarten G1', 'technik', 2, [], { rack: 2 }, 'Neue Chips: doppelt so schnell.'],
   ['strom1', 'Eigener Trafo', 'technik', 2, [], { }, 'Schaltet den Stromanschluss mit 260 kW frei.'],
@@ -205,15 +232,15 @@ const FT = [
   ['leitstand', 'Videowand', 'technik', 4, ['rack3'], { }, 'Neues Möbel: große Anzeige für den ganzen Raum.'],
   ['rack5', 'Superknoten S1', 'technik', 5, ['rack4'], { rack: 5 }, 'Viele Chips, die wie einer rechnen.'],
   ['solar', 'Solarpark', 'technik', 5, ['strom2'], { }, 'Sauberer Strom, 1.500 kW. Gut für den Ruf.'],
-  ['eigenchip', 'Eigener Chip F1', 'technik', 6, ['rack5', 'fluessig'], { rack: 6 }, 'Dein erster selbst entworfener Chip.'],
+  ['eigenchip', 'Superknoten S2', 'technik', 6, ['rack5', 'fluessig'], { rack: 6 }, 'Dieselbe Idee, doppelt so schnell und besser gekühlt.'],
   ['wind', 'Windpark', 'technik', 6, ['solar'], { }, 'Sauberer Strom, 3.200 kW.'],
   ['robotik', 'Testroboter', 'technik', 6, ['leitstand'], { }, 'Neues Möbel fürs Prüflabor.'],
-  ['rack7', 'Eigener Chip F2', 'technik', 7, ['eigenchip'], { rack: 7 }, 'Schneller, kleiner, kühler.'],
+  ['rack7', 'Eigener Chip F1', 'technik', 7, ['eigenchip'], { rack: 7 }, 'Dein erster selbst entworfener Chip, gebaut nur für deine Modelle.'],
   ['tauch', 'Tauchkühlung', 'technik', 7, ['eigenchip'], { }, 'Neues Möbel: Chips baden in Öl.'],
-  ['licht', 'Rechnen mit Licht', 'technik', 8, ['rack7'], { rack: 8 }, 'Licht statt Strom in den Leitungen.'],
-  ['fusion', 'Fusionsreaktor', 'technik', 8, ['wind'], { }, 'Eine kleine Sonne hinterm Haus: 12.000 kW.'],
-  ['licht2', 'Lichtrechner L2', 'technik', 9, ['licht'], { rack: 9 }, 'Ganze Rechenzentren in einem Schrank.'],
-  ['quanten', 'Quantenkern', 'technik', 10, ['licht2', 'fusion'], { rack: 10 }, 'Rechnet in vielen Welten gleichzeitig.'],
+  ['licht', 'Eigener Chip F2', 'technik', 8, ['rack7'], { rack: 8 }, 'Glasfaser statt Kupfer zwischen den Chips. Viel weniger Wartezeit.'],
+  ['fusion', 'Wasserkraftwerk', 'technik', 8, ['wind'], { }, 'Ein eigenes Kraftwerk am Fluss: 12.000 kW, Tag und Nacht.'],
+  ['licht2', 'Eigener Chip F3', 'technik', 9, ['licht'], { rack: 9 }, 'Speicher und Rechenwerk liegen jetzt übereinander.'],
+  ['quanten', 'Eigener Chip F4', 'technik', 10, ['licht2', 'fusion'], { rack: 10 }, 'Der schnellste KI-Chip, den es heute gibt.'],
 
   ['abos', 'Abos', 'produkt', 1, [], { abos: 2 }, 'Verkaufe deine Modelle: Du kannst zwei Pläne anbieten.'],
   ['app', 'Handy-App', 'produkt', 2, ['abos'], { extra: 'app' }, 'Extra für Pläne: App fürs Handy.'],
@@ -237,7 +264,7 @@ const FT = [
   ['selbstpruefung', 'Selbstprüfung', 'sicher', 6, ['angriff', 'denken'], { technik: 'selbstpruefung' }, 'Das Modell findet eigene Fehler.'],
   ['siegel', 'Prüfsiegel', 'sicher', 7, ['angriff'], { vertrauenPlus: 8, sicherPlus: 6 }, 'Kunden vertrauen dir mehr.'],
   ['einblick', 'Gläsernes Modell', 'sicher', 8, ['selbstpruefung', 'siegel'], { technik: 'einblick' }, 'Du siehst, was das Modell denkt.'],
-  ['schalter', 'Sicherer Notausschalter', 'sicher', 9, ['einblick'], { sicherPlus: 14, vertrauenPlus: 6 }, 'Für sehr starke Modelle Pflicht.'],
+  ['schalter', 'Unabhängige Prüfer', 'sicher', 9, ['einblick'], { sicherPlus: 14, vertrauenPlus: 6 }, 'Fachleute von außen testen jedes Modell vor dem Start.'],
 
   ['personal', 'Stellenanzeigen', 'firma', 1, [], { bewerber: 2 }, 'Mehr und bessere Bewerbungen.'],
   ['marketing', 'Marketing', 'firma', 1, ['abos'], { raum: 'marketing' }, 'Neuer Raum: macht deine Modelle bekannt.'],
@@ -280,7 +307,7 @@ export const MEDIEN = [{ name: 'Technikblatt', blick: 'punkte' }, { name: 'Die N
 export const KAMPAGNEN = {
   netz: { name: 'Beiträge im Netz', preis: 1500, arbeit: 14, hype: 9, stufe: 1, text: 'Kurze Clips und lustige Beispiele.' }, podcast: { name: 'Podcast-Tour', preis: 6000, arbeit: 30, hype: 16, stufe: 1, text: 'Du erzählst, warum deine KI toll ist.' },
   messe: { name: 'Messestand', preis: 24000, arbeit: 70, hype: 26, stufe: 1, bekannt: .6, text: 'Alle können dein Modell ausprobieren.' }, plakat: { name: 'Plakate in der Stadt', preis: 120000, arbeit: 160, hype: 34, stufe: 2, bekannt: 1.4, text: 'Dein Name an jeder Haltestelle.' },
-  tv: { name: 'Fernsehwerbung', preis: 700000, arbeit: 380, hype: 46, stufe: 2, bekannt: 3, text: 'Zur besten Sendezeit.' }, stadion: { name: 'Stadion-Name', preis: 5e6, arbeit: 900, hype: 60, stufe: 3, bekannt: 6, text: 'Ein ganzes Stadion trägt deinen Namen.' }, mond: { name: 'Leuchtschrift am Mond', preis: 9e7, arbeit: 3200, hype: 90, stufe: 3, bekannt: 14, text: 'Verrückt, aber jeder redet darüber.' },
+  tv: { name: 'Fernsehwerbung', preis: 700000, arbeit: 380, hype: 46, stufe: 2, bekannt: 3, text: 'Zur besten Sendezeit.' }, stadion: { name: 'Stadion-Name', preis: 5e6, arbeit: 900, hype: 60, stufe: 3, bekannt: 6, text: 'Ein ganzes Stadion trägt deinen Namen.' }, mond: { name: 'Werbespot im großen Finale', preis: 9e7, arbeit: 3200, hype: 90, stufe: 3, bekannt: 14, text: 'Dreißig Sekunden, und eine Milliarde Leute sehen zu.' },
 };
 export const KURSE = { grund: { name: 'Grundkurs', preis: 900, tage: 20, plus: 7, bis: 55 }, aufbau: { name: 'Aufbaukurs', preis: 4200, tage: 30, plus: 9, bis: 78 }, meister: { name: 'Meisterkurs', preis: 22000, tage: 45, plus: 10, bis: 100 } };
 
@@ -321,7 +348,7 @@ export const EINSTIEG = [
   { id: 'e3', titel: 'Stell zwei Schreibtische hinein', text: 'Klick den Raum an und wähle „Möbel“. Schreibtische sind Arbeitsplätze.', test: (s, k) => k.sitze('forschung') >= 2, lohn: 1500 },
   { id: 'e4', titel: 'Stell zwei Leute für Forschung ein', text: 'Unten auf „Personal“, dann „Bewerbungen“. Achte auf den Wert bei Forschen.', test: s => s.leute.filter(l => l.beruf === 'forschen').length >= 2, lohn: 3000 },
   { id: 'e5', titel: 'Such dir eine Forschung aus', text: 'Unten auf „Forschung“. „Größere Netze“ macht dein nächstes Modell schlauer.', test: s => s.forscht || Object.keys(s.fertig).length > 2, lohn: 2000 },
-  { id: 'e6', titel: 'Veröffentliche dein erstes Modell', text: 'Wenn Training und Feinschliff fertig sind, drück auf „Vorstellen“.', test: s => s.modelle.length, lohn: 6000 },
+  { id: 'e6', titel: 'Veröffentliche dein erstes Modell', text: 'Erst lernt das Modell alles auf einmal, dann übt es gezielt nach. Schau ihm unter „Modelle“ dabei zu. Gefällt es dir, drück auf „Vorstellen“.', test: s => s.modelle.length, lohn: 6000 },
   { id: 'e7', titel: 'Biete ein Abo an', text: 'Unten auf „Verkauf“, dann „Angebot“. Ein guter Preis für den Anfang: etwa 8 €.', test: s => s.plaene.length, lohn: 5000 },
   { id: 'e8', titel: 'Nimm einen Auftrag an', text: 'Unten auf „Verkauf“, dann „Aufträge“. Das bringt schnelles Geld, während die ersten Kunden kommen.', test: s => s.auftraege.length || s.statistik.auftraege, lohn: 2000 },
   { id: 'e9', titel: 'Erreiche 500 Kunden', text: 'Das geht jetzt von allein. Bau inzwischen weiter aus.', test: (s, k) => k.kunden() >= 500, lohn: 6000 },
@@ -341,7 +368,9 @@ export const ZIELE = [
   { id: 'lob', titel: '25-mal jemanden gelobt', test: s => (s.statistik.lob || 0) >= 25, stand: s => (s.statistik.lob || 0) / 25, lohn: 2e4 }, { id: 'bonus', titel: '20 Boni gezahlt', test: s => (s.statistik.bonus || 0) >= 20, stand: s => (s.statistik.bonus || 0) / 20, lohn: 5e4 },
   { id: 'lizenz', titel: '4 Firmen nutzen deinen Bauplan', test: s => (s.bau || []).some(b => b.kunden.length >= 4), stand: s => Math.max(0, ...(s.bau || []).map(b => b.kunden.length)) / 4, lohn: 3e5 }, { id: 'uebung', titel: 'Ein Bauplan mit Übung 95', test: s => (s.bau || []).some(b => b.u >= 95), stand: s => Math.max(0, ...(s.bau || []).map(b => b.u)) / 95, lohn: 1e5 },
   { id: 'spitze', titel: 'Die Nummer 1 in einer Modellart', test: (s, k) => s.best > 0 && s.tag > 400 && k.rang() === 1, lohn: 0, ruhm: 6 }, { id: 'spitze3', titel: 'Die Nummer 1 in drei Modellarten', test: (s, k) => s.tag > 400 && Object.keys(ARTEN).filter(a => k.bestes(a) && k.rang(a) === 1).length >= 3, lohn: 0, ruhm: 15 }, { id: 'zehn', titel: 'Eine 10 in der Presse', test: s => s.modelle.some(m => m.presse?.some(p => p.note >= 10)), lohn: 0, ruhm: 8 }, { id: 'preis', titel: 'Gewinne den KI-Preis', test: s => s.preise > 0, lohn: 0, ruhm: 10 }, ...[[2, 'Zwei Modellarten im Angebot', 2e4], [3, 'Drei Modellarten im Angebot', 1e5], [4, 'Vier Modellarten im Angebot', 6e5], [6, 'Alle sechs Modellarten im Angebot', 2e7]].map(([n, t, l]) => ({ id: 'a' + n, titel: t, test: s => Object.keys(s.aktiv).length >= n, stand: s => Object.keys(s.aktiv).length / n, lohn: l })),
-  ...[['code', 6e4], ['bild', 6e4], ['ton', 2e5], ['video', 1e6], ['agent', 2e6]].map(([a, l]) => ({ id: 'top_' + a, titel: `Unter den drei besten Firmen bei ${ARTEN[a].name}`, test: (s, k) => !!k.bestes(a) && k.rang(a) <= 3, lohn: l })), { id: 'agi', titel: 'Erschaffe die erste allgemeine KI', test: s => s.agi, lohn: 5e9 },
+  ...[['code', 6e4], ['bild', 6e4], ['ton', 2e5], ['video', 1e6], ['agent', 2e6]].map(([a, l]) => ({ id: 'top_' + a, titel: `Unter den drei besten Firmen bei ${ARTEN[a].name}`, test: (s, k) => !!k.bestes(a) && k.rang(a) <= 3, lohn: l })),
+  { id: 'spitze6', titel: 'Die Nummer 1 in allen sechs Modellarten', test: (s, k) => s.tag > 400 && Object.keys(ARTEN).every(a => k.bestes(a) && k.rang(a) === 1), stand: (s, k) => Object.keys(ARTEN).filter(a => k.bestes(a) && k.rang(a) === 1).length / 6, lohn: 1e9, ruhm: 20 },
+  ...[[5, 8e3], [15, 5e4], [40, 5e5], [100, 1e7]].map(([n, l]) => ({ id: 'ue' + n, titel: `${n} Übungen im Nachtraining`, test: s => (s.statistik.lehren || 0) >= n, stand: s => (s.statistik.lehren || 0) / n, lohn: l })), { id: 'lang4', titel: 'Ein Training viermal so lang wie geplant', test: s => (s.statistik.laengstes || 0) >= 4, stand: s => (s.statistik.laengstes || 0) / 4, lohn: 6e4 }, { id: 'upd', titel: 'Drei Updates für dasselbe Modell', test: s => (s.statistik.updates3 || 0) >= 1, lohn: 5e4 },
 ];
 export const BOEDEN = { teppichGrau: 'Grauer Teppich', teppichBlau: 'Blaugrauer Teppich', teppichPetrol: 'Petrol-Teppich', teppichSand: 'Sand-Teppich', teppichGruen: 'Grüner Teppich', teppichRot: 'Roter Teppich', dielen: 'Holzdielen', terrazzo: 'Terrazzo', fliesen: 'Fliesen', epoxid: 'Glatter Boden', doppelboden: 'Technikboden' };
 
@@ -349,7 +378,7 @@ export const BOEDEN = { teppichGrau: 'Grauer Teppich', teppichBlau: 'Blaugrauer 
 export const PARKS = [
   { id: 'fjord', name: 'Rechenpark am Fjord', racks: 60, braucht: 'strom2', text: 'Norwegen. Kaltes Meerwasser kühlt, Wasserkraft liefert Strom.' }, { id: 'island', name: 'Vulkan-Rechenpark', racks: 160, braucht: 'eigenchip', text: 'Island. Heiße Quellen treiben alles an.' },
   { id: 'wueste', name: 'Wüsten-Rechenpark', racks: 420, braucht: 'wind', text: 'Marokko. Spiegel bis zum Horizont.' }, { id: 'meer', name: 'Rechenpark im Meer', racks: 1100, braucht: 'tauch', text: 'Vierzig Meter tief, die Fische gucken zu.' },
-  { id: 'orbit', name: 'Rechenpark im Weltraum', racks: 3000, braucht: 'fusion', text: 'Immer Sonne, kein Nachbar.' }, { id: 'mond', name: 'Rechenpark auf dem Mond', racks: 9000, braucht: 'quanten', text: 'Das größte Gehirn, das je gebaut wurde.' }];
+  { id: 'orbit', name: 'Rechenpark in der Prärie', racks: 3000, braucht: 'fusion', text: 'Texas. Nur Wind, Gras und Hallen bis zum Horizont.' }, { id: 'mond', name: 'Gigawatt-Campus', racks: 9000, braucht: 'quanten', text: 'Arizona. Braucht so viel Strom wie eine Großstadt.' }];
 
 /* ---------- Bauwerke, die man der Stadt schenkt: stehen mit deinem Symbol in der Welt ---------- */
 export const BAUTEN = [
@@ -358,7 +387,7 @@ export const BAUTEN = [
   { id: 'museum', name: 'KI-Museum', preis: 1.4e7, tage: 70, stufe: 2, text: 'Schulklassen bestaunen dein allererstes Modell.', wirkung: 'Bekanntheit +12, Vertrauen bleibt höher' },
   { id: 'stadion', name: 'Stadion', preis: 9e7, tage: 90, stufe: 3, text: '40.000 Plätze, und überall hängt dein Symbol.', wirkung: 'Hype hält fast doppelt so lange' },
   { id: 'turm', name: 'Fernsehturm', preis: 7e8, tage: 120, stufe: 4, text: 'Sieht man aus jeder Straße der Stadt.', wirkung: 'Du erreichst 12 % mehr Leute' },
-  { id: 'rakete', name: 'Weltraumbahnhof', preis: 6e9, tage: 160, stufe: 5, text: 'Jeden Monat startet eine Rakete mit deinem Symbol.', wirkung: 'Bekanntheit +25, jeder Start bringt Hype' },
+  { id: 'rakete', name: 'Raketenstartplatz', preis: 6e9, tage: 160, stufe: 5, text: 'Jeden Monat bringt eine Rakete mit deinem Symbol Satelliten nach oben.', wirkung: 'Bekanntheit +25, jeder Start bringt Hype' },
 ];
 /* ---------- Was die Assistenz übernehmen kann ---------- */
 export const ASSISTENZ = [

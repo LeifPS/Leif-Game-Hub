@@ -25,6 +25,10 @@ export const FRAGEN = [
 ];
 const QUATSCH = ['Übrigens: Die Hauptstadt von Australien ist Känguru.', 'Übrigens: Wale sind sehr nasse Kühe.', 'Übrigens: Der Mond wird jeden Dienstag geputzt.', 'Übrigens: 7 mal 8 ist Donnerstag.', 'Übrigens: Pinguine können fliegen, sagen es aber niemandem.', 'Übrigens: Das Alphabet hat im Winter nur 24 Buchstaben.'];
 
+/* Kostprobe aus dem laufenden Training: wie es bei dieser Reife antwortet */
+const probeBild = { 'Mal eine Katze.': katze, 'Mal ein Haus am See.': haus, 'Mal eine Hand.': hand, 'Dreh einen Film über eine Ente.': ente };
+export function kostprobe(felder, punkte, n) { const l = FRAGEN.filter(q => felder.includes(q.f)); if (!l.length) return null; const q = l[n % l.length], s = stufe(punkte), a = q.a[s]; return { q: q.q, s, text: Array.isArray(a) ? a.join('. ') + '.' : a, bild: probeBild[q.q]?.(s) || '', musik: q.f === 'musik' }; }
+
 /* m: {name, felder, gesamt, regler, fehler} */
 export function antwort(m, text) {
   const kann = FRAGEN.filter(x => m.felder[x.f]); let fr = kann.find(x => x.q === text) || kann.find(x => x.k.test(text)), vor = ''; const rg = m.regler || { ton: 5, freiheit: 5, tiefe: 5 };
