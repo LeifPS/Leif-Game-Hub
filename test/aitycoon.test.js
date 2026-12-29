@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
-import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze } from '../src/aitycoon-welt.js';
+import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze, ohneAnteile } from '../src/aitycoon-welt.js';
 import { nachfolger, linie, erster, bessereNamen } from '../public/aitycoon/namen.js';
 import { Spiel } from '../public/aitycoon/kern.js';
 import { KARTE, KB, punkt } from '../public/aitycoon/karte.js';
@@ -91,11 +91,24 @@ test('Welt: Computer-Firmen bringen Modelle heraus, werden stärker und bleiben 
   assert.ok(w.riv.offenai.p > vor); for (const r of RIVALEN) assert.ok(w.riv[r.id].p <= 1648 + 160); assert.equal(Math.floor(w.tag), 900); assert.equal(w.preis.jahr, 2); assert.ok(w.news.length <= 40); assert.equal(weiter(w, 500).length, 0); assert.equal(Math.floor(w.tag), 900);
 });
 test('Welt: erfundene Zahlen machen die Computer-Firmen nicht unbesiegbar', () => { assert.ok(glaubhaft(99999, 300) < 2200); assert.equal(glaubhaft(1500, 900), 1500); });
-test('Welt: eine gekaufte Firma fehlt allen ein Jahr und fängt dann neu an', () => {
-  const w = neueWelt(); weiter(w, 900); const f = { id: 'a', name: 'Arven', best: 1700, tag: 900 }; assert.equal(aktion(w, { a: 'kauf', id: 'offenai' }, { ...f, best: 900 }), null); assert.ok(aktion(w, { a: 'kauf', id: 'offenai' }, f)); assert.equal(w.riv.offenai.p, 0); assert.equal(w.riv.offenai.chefName, 'Arven');
-  assert.equal(aktion(w, { a: 'kauf', id: 'offenai' }, f), null); weiter(w, 900 + JAHR + 1); assert.ok(w.riv.offenai.p > 1000); assert.equal(w.riv.offenai.chef, undefined);
+test('Firmenanteile: höchstens 20 Pakete, Mehrheit bestimmt mit, alte Übernahmen bleiben Eigentum', () => {
+  const w = neueWelt(); weiter(w, 700); const a = { id: 'a', name: 'A', best: 1500 }, b = { id: 'b', name: 'B', best: 1500 }, q = w.riv.offenai, kauf = (f, n, id = 'offenai') => aktion(w, { a: 'anteil', id, n }, f);
+  assert.equal(kauf(a, 3), null); assert.equal(kauf(a, -1), null); assert.equal(kauf({ ...a, best: 900 }, 1), null); for (let i = 0; i < 5; i++) assert.ok(kauf(a, 2)); assert.deepEqual(q.ant, [['a', 'A', 10]]); assert.equal(aktion(w, { a: 'fokus', id: 'offenai', art: 'code' }, a), null); // genau die Hälfte reicht nicht
+  assert.equal(kauf(a, 1)[2], 'mehrheit'); assert.equal(w.news[0].art, 'mehrheit'); assert.ok(aktion(w, { a: 'fokus', id: 'offenai', art: 'code' }, a)); assert.equal(q.fokus, 'code'); assert.equal(aktion(w, { a: 'fokus', id: 'offenai', art: 'quatsch' }, a), null); assert.equal(aktion(w, { a: 'schub', id: 'offenai' }, b), null); assert.ok(aktion(w, { a: 'schub', id: 'offenai' }, a)); assert.equal(q.schub, 30);
+  for (let i = 0; i < 4; i++) assert.ok(kauf(b, 2)); assert.equal(kauf(b, 2), null); assert.ok(kauf(b, 1)); assert.equal(q.ant.reduce((s, x) => s + x[2], 0), 20); weiter(w, w.tag + 120); assert.equal(q.schub, undefined); assert.ok(q.p > 0 && q.ant.length === 2); assert.ok(kauf(a, -2)); assert.equal(q.fokus, undefined);
+  assert.deepEqual(ohneAnteile(w, (x) => x === 'b'), ['offenai']); assert.deepEqual(q.ant, [['a', 'A', 9]]);
+  const alt = neueWelt(); weiter(alt, 900); Object.assign(alt.riv.gugel, { p: 0, chef: 'x', chefName: 'X', weg: 880, naechst: 1216 }); ergaenze(alt); assert.deepEqual(alt.riv.gugel.ant, [['x', 'X', 20]]); assert.ok(alt.riv.gugel.p >= 1000 && alt.riv.gugel.chef === undefined);
 });
-
+test('Firmenanteile im Spiel: Preis steigt mit jedem Paket, Kaufen und Verkaufen bringt keinen Gewinn', () => {
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), s = k.s, w = neueWelt(); weiter(w, 900); s.tag = 900; s.best = 1500; k.weltStand({ tag: w.tag, riv: w.riv }, 'ich1'); s.geld = 1e12; assert.equal(k.anteilGrund('gugel'), 'Erst „Beteiligungen“ erforschen'); s.fertig.beteiligung = 1; k.eff();
+  assert.ok(k.anteilPreis('gugel', 2) > k.anteilPreis('gugel') * 2); const geld = s.geld; assert.ok(k.handleAnteil('gugel', 2)); assert.ok(k.anteilGrund('gugel').startsWith('Die nächsten Anteile')); assert.ok(k.dividende() > 0); assert.ok(k.handleAnteil('gugel', -2)); assert.ok(s.geld < geld); assert.equal(k.meinAnteil('gugel'), 0);
+  s.rivalen.gugel.ant = [['ich1', 'Arven', 10]]; s.anteilTag = {}; assert.ok(k.anteilGrund('gugel').includes('Übernahmen')); s.fertig.uebernahme = 1; k.eff(); const leute = s.bewerber.length, vor = k.anteile('alltag').find((e) => e.id === 'gugel').a; assert.ok(k.handleAnteil('gugel', 1)); assert.equal(k.besitzer('gugel').ich, true); assert.equal(s.bewerber.length, leute + 6); assert.ok(k.anteile('alltag').find((e) => e.id === 'gugel').a < vor);
+});
+test('Firmenanteile über den Server: alle sehen sie, wer neu anfängt, gibt sie zurück', async () => {
+  const env = umgebung(), ruf = macher(env), neu = async () => (await ruf(null, 'neu', {}))[1], a = await neu(), b = await neu(); for (const [q, n] of [[a, 'A'], [b, 'B']]) await ruf(q, 'karte', { karte: { name: n, best: 1500, modell: n + ' 1', tag: 800 }, grundriss: null });
+  const [st, r] = await ruf(a, 'aktion', { a: 'anteil', id: 'offenai', n: 2 }); assert.equal(st, 200); assert.deepEqual(r.ant, [[a.id, 'A', 2]]); assert.equal((await ruf(a, 'aktion', { a: 'anteil', id: 'offenai', n: 2 }))[0], 429); assert.equal((await ruf(b, 'aktion', { a: 'anteil', id: 'offenai', n: 1 }))[0], 200); assert.equal((await ruf(b, 'aktion', { a: 'anteil', id: 'offenai', n: -1 }))[0], 200);
+  assert.deepEqual((await ruf(b, 'welt', {}))[1].riv.offenai.ant, [[a.id, 'A', 2]]); await ruf(a, 'karte', { karte: { name: 'A2', tag: 3 }, grundriss: null }); assert.equal((await ruf(b, 'welt', {}))[1].riv.offenai.ant, undefined);
+});
 test('Live: alle sehen denselben Stand, der Kalender folgt der schnellsten Firma und nicht der Summe', async () => {
   const env = umgebung(), ruf = macher(env), [, a] = await ruf(null, 'neu', {}), [, b] = await ruf(null, 'neu', {}), A = new Leitung(env), B = new Leitung(env);
   A.sag({ t: 'puls', tag: 5 }); assert.equal(A.raus.length, 0); // ohne Anmeldung passiert nichts
@@ -110,9 +123,9 @@ test('Live: alle sehen denselben Stand, der Kalender folgt der schnellsten Firma
   assert.equal(f.n[0].art, 'neu'); assert.equal(A.von('firma').length, 0);
   await ruf(a, 'karte', { karte: { name: 'Arven', best: 1300, modell: 'Skip 4', tag: 310 }, grundriss: { stufe: 1 } }); assert.equal(B.von('firma').at(-1).plan, 0); assert.equal(B.von('firma').at(-1).n[0].was, 'Skip 4');
   B.sag({ t: 'besuch', id: a.id }); assert.equal(A.von('gast')[0].id, b.id); await ruf(b, 'gruss', { an: a.id, text: 'Hallo', name: 'Mia' }); assert.equal(A.von('neues').at(-1).was, 'post');
-  assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'offenai' }))[0], 200); assert.equal(B.von('rivale').at(-1).q.chefName, 'Arven'); assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'antropisch' }))[0], 429); assert.equal((await ruf(b, 'aktion', { a: 'kopf', id: 'x' }))[0], 400);
+  assert.equal((await ruf(a, 'aktion', { a: 'anteil', id: 'offenai', n: 2 }))[0], 200); assert.deepEqual(B.von('rivale').at(-1).q.ant, [[a.id, 'Arven', 2]]); assert.equal((await ruf(a, 'aktion', { a: 'kauf', id: 'antropisch' }))[0], 400); assert.equal((await ruf(b, 'aktion', { a: 'kopf', id: 'x' }))[0], 400);
   B.zu = 1; env.welt.webSocketClose(B); assert.deepEqual(A.von('da').at(-1), { t: 'da', id: b.id, an: 0 });
-  const neu = new AiTycoonWelt({ storage: { sql: env.sql }, getWebSockets: () => [] }, {}); assert.equal(neu.w.riv.offenai.chefName, 'Arven'); // übersteht einen Neustart
+  const neu = new AiTycoonWelt({ storage: { sql: env.sql }, getWebSockets: () => [] }, {}); assert.equal(neu.w.riv.offenai.ant[0][1], 'Arven'); // übersteht einen Neustart
 });
 test('Modellarten: jede Art kommt mit Name und Punkten an, Unbekanntes nicht', async () => {
   const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}); await ruf(a, 'karte', { karte: { name: 'Arven', best: 1300, modell: 'Skip 3', tag: 90, arten: { chat: ['Skip 3', 1300], bild: ['Skip Bild 1<script>', 1210], zauber: ['X', 9] }, felder: { wissen: 1310, kunst: 1220, quatsch: 5 } }, grundriss: { stufe: 1 } });

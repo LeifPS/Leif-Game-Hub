@@ -276,13 +276,16 @@ const FT = [
   ['ergonomie', 'Gute Arbeitsplätze', 'firma', 2, ['personal'], { }, 'Neues Möbel: Profi-Schreibtisch.'],
   ['schulung', 'Schulungen', 'firma', 3, ['ergonomie'], { raum: 'schulung' }, 'Neuer Raum: Mitarbeiter lernen in Kursen.'],
   ['investoren', 'Investoren', 'firma', 3, ['marketing'], { investoren: 1 }, 'Verkaufe Anteile gegen viel Geld.'],
+  ['beteiligung', 'Beteiligungen', 'firma', 4, ['investoren'], { beteiligung: 1 }, 'Kauf Anteile an Computer-Firmen und verdien jeden Monat mit.'],
   ['ausland', 'Büro im Ausland', 'firma', 4, ['support', 'personal'], { standorte: 2 }, 'Zwei Standorte in der Welt. Jedes Büro öffnet dir einen neuen Markt.'],
   ['werbung2', 'Große Kampagnen', 'firma', 4, ['investoren'], { kampagne: 2 }, 'Plakate und Fernsehwerbung.'],
   ['kultur', 'Firmenkultur', 'firma', 5, ['schulung'], { launePlus: 6 }, 'Alle haben bessere Laune.'],
   ['weltfirma', 'Weltfirma', 'firma', 6, ['ausland', 'kultur'], { standorte: 4 }, 'Vier Standorte mehr.'],
+  ['uebernahme', 'Übernahmen', 'firma', 6, ['beteiligung', 'werbung2'], { mehrheiten: 3 }, 'Du darfst mehr als die Hälfte einer Firma besitzen, bei bis zu drei Firmen. Dann gehört sie dir.'],
   ['kopfjagd', 'Talentsuche', 'firma', 5, ['schulung', 'investoren'], { bewerber: 4 }, 'Spitzenleute bewerben sich bei dir.'],
   ['assistenz', 'KI im eigenen Haus', 'firma', 6, ['kultur'], { arbeitPlus: .1 }, 'Alle 10 % schneller. Neues Möbel: Leitplatz.'],
   ['werbung3', 'Weltweite Kampagnen', 'firma', 7, ['werbung2', 'kopfjagd'], { kampagne: 3 }, 'Dein Name überall.'],
+  ['gruppe', 'Firmengruppe', 'firma', 9, ['uebernahme', 'konzern'], { mehrheiten: 3 }, 'Bis zu sechs Firmen dürfen dir gehören.'],
   ['konzern', 'Konzern', 'firma', 8, ['weltfirma', 'werbung3'], { standorte: 8 }, 'So viele Standorte, wie du willst.'],
   ['automatik', 'Selbst laufende Firma', 'firma', 8, ['assistenz'], { arbeitPlus: .2 }, 'Alle 20 % schneller.'],
   ['ki_chef', 'KI als Kollegin', 'firma', 9, ['automatik'], { arbeitPlus: .35 }, 'Alle 35 % schneller.'],
@@ -308,6 +311,8 @@ export const RIVALEN = [
   { id: 'elfenlaut', logo: { z: 'noten', f: 'raute', m: 'ring', c: '#ffffff' }, raeume: 'entwicklung,daten,rechen,forschung,marketing,entwicklung', name: 'Elfenlaut', modell: 'Stimme', farbe: '#3d3a4e', kraft: .93, takt: 42, stil: { musiker: 40, spiele: 10 }, arten: { ton: 50 }, linien: [['Melodie', '', 26, 4, 'ton', 28], ['Flüstern', '', 84, 3, 'ton', 14]], preis: .9, bekannt: .35, ab: 3, zeile: 'Klingt echter als echte Leute.' },
   { id: 'laufsteg', logo: { z: 'stern', f: 'schild', m: 'streifen', c: '#ffffff' }, raeume: 'rechen,entwicklung,rechen,marketing,daten,forschung', name: 'Laufsteg', modell: 'Szene', farbe: '#8a4b5e', kraft: .93, takt: 46, stil: { film: 40, kreative: 10 }, arten: { video: 45, bild: -20 }, linien: [['Szene', 'Turbo', 68, 5, 'video', 18]], preis: 1.2, bekannt: .35, ab: 4.8, zeile: 'Dreht Filme ohne Kamera.' },
 ];
+/* Firmenanteile: Jede Computer-Firma hat 20 Pakete zu je 5 %. Wem mehr als die Hälfte gehört, der bestimmt mit. */
+export const PAKETE = 20, MEHRHEIT = 11;
 export const MEDIEN = [{ name: 'Technikblatt', blick: 'punkte' }, { name: 'Die Netzwoche', blick: 'passung' }, { name: 'KI-Kompass', blick: 'neu' }, { name: 'Alltag Digital', blick: 'fehler' }, { name: 'Sicher im Netz', blick: 'sicher' }];
 
 /* ---------- Kampagnen ---------- */
@@ -374,6 +379,7 @@ export const ZIELE = [
   ...[[5, 5e3], [10, 2e4], [20, 6e4], [30, 2e5], [60, 4e6], [90, 1e8]].map(([n, l], i) => ({ id: 'f' + n, titel: `${n} Forschungen`, test: s => Object.keys(s.fertig).length >= n, stand: s => Object.keys(s.fertig).length / n, lohn: l })),
   { id: 'lob', titel: '25-mal jemanden gelobt', test: s => (s.statistik.lob || 0) >= 25, stand: s => (s.statistik.lob || 0) / 25, lohn: 2e4 }, { id: 'bonus', titel: '20 Boni gezahlt', test: s => (s.statistik.bonus || 0) >= 20, stand: s => (s.statistik.bonus || 0) / 20, lohn: 5e4 },
   ...[[1, 'Ein Büro im Ausland', 8e4], [3, 'Drei Standorte', 1e6], [6, 'Sechs Standorte', 1.5e7], [10, 'Zehn Standorte', 2e8], [13, 'Auf der ganzen Welt zu Hause', 1e9]].map(([n, t, l]) => ({ id: 'st' + n, titel: t, test: s => (s.orte || []).length >= n, stand: s => (s.orte || []).length / n, lohn: l })), ...[[1, 'Ein neuer Markt erobert', 3e5], [4, 'Vier neue Märkte erobert', 2e7], [8, 'Alle Märkte der Welt erobert', 5e8]].map(([n, t, l]) => ({ id: 'mk' + n, titel: t, test: s => Object.values(s.regionen || {}).filter(z => z >= .7).length >= n, stand: s => Object.values(s.regionen || {}).filter(z => z >= .7).length / n, lohn: l })),
+  ...[[1, 'Der erste Firmenanteil', 2e5], [10, 'Zehn Pakete Firmenanteile', 2e7], [40, 'Vierzig Pakete Firmenanteile', 1e9]].map(([n, t, l]) => ({ id: 'an' + n, titel: t, test: (s, k) => k.allePakete() >= n, stand: (s, k) => k.allePakete() / n, lohn: l })), ...[[1, 'Eine Computer-Firma gehört dir', 1e8], [3, 'Drei Computer-Firmen gehören dir', 2e9], [6, 'Sechs Computer-Firmen gehören dir', 2e10]].map(([n, t, l]) => ({ id: 'ub' + n, titel: t, test: (s, k) => k.mehrheiten() >= n, stand: (s, k) => k.mehrheiten() / n, lohn: l })),
   { id: 'lizenz', titel: '4 Firmen nutzen deinen Bauplan', test: s => (s.bau || []).some(b => b.kunden.length >= 4), stand: s => Math.max(0, ...(s.bau || []).map(b => b.kunden.length)) / 4, lohn: 3e5 }, { id: 'uebung', titel: 'Ein Bauplan mit Übung 95', test: s => (s.bau || []).some(b => b.u >= 95), stand: s => Math.max(0, ...(s.bau || []).map(b => b.u)) / 95, lohn: 1e5 },
   { id: 'spitze', titel: 'Die Nummer 1 in einer Modellart', test: (s, k) => s.best > 0 && s.tag > 400 && k.rang() === 1, lohn: 0, ruhm: 6 }, { id: 'spitze3', titel: 'Die Nummer 1 in drei Modellarten', test: (s, k) => s.tag > 400 && Object.keys(ARTEN).filter(a => k.bestes(a) && k.rang(a) === 1).length >= 3, lohn: 0, ruhm: 15 }, { id: 'zehn', titel: 'Eine 10 in der Presse', test: s => s.modelle.some(m => m.presse?.some(p => p.note >= 10)), lohn: 0, ruhm: 8 }, { id: 'preis', titel: 'Gewinne den KI-Preis', test: s => s.preise > 0, lohn: 0, ruhm: 10 }, ...[[2, 'Zwei Modellarten im Angebot', 2e4], [3, 'Drei Modellarten im Angebot', 1e5], [4, 'Vier Modellarten im Angebot', 6e5], [6, 'Alle sechs Modellarten im Angebot', 2e7]].map(([n, t, l]) => ({ id: 'a' + n, titel: t, test: s => Object.keys(s.aktiv).length >= n, stand: s => Object.keys(s.aktiv).length / n, lohn: l })),
   ...[['code', 6e4], ['bild', 6e4], ['ton', 2e5], ['video', 1e6], ['agent', 2e6]].map(([a, l]) => ({ id: 'top_' + a, titel: `Unter den drei besten Firmen bei ${ARTEN[a].name}`, test: (s, k) => !!k.bestes(a) && k.rang(a) <= 3, lohn: l })),

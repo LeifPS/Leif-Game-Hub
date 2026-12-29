@@ -1,7 +1,7 @@
 // AI Tycoon: die gemeinsame Welt aller Spieler (Kalender, Computer-Firmen, Firmen der Spieler, Büros zum Besuchen, Handel, Bündnisse, Grüße).
 // Ein Durable Object „welt“ mit eigener SQLite-Datenbank. Eigene, namenlose Firmenkonten (id + Schlüssel im Browser), nichts davon hängt am Hub-Konto.
 // Das Spiel liegt in public/aitycoon/ und spricht nur mit /api/aitycoon/. Neuigkeiten kommen sofort über den WebSocket /api/aitycoon/live, ohne ihn fragt das Spiel regelmäßig nach.
-import { neueWelt, weiter, aktion, glaubhaft, melde, ergaenze } from './aitycoon-welt.js';
+import { neueWelt, weiter, aktion, glaubhaft, melde, ergaenze, ohneAnteile } from './aitycoon-welt.js';
 import { ARTEN, FELDER } from '../public/aitycoon/daten.js';
 
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -54,10 +54,13 @@ export class AiTycoonWelt {
     const schritt = Math.min(tag - a.tag, (jetzt - a.zeit) / 1000 * 2.3 + 6), ziel = a.w + schritt; a.tag = tag; a.zeit = jetzt; if (ziel > this.w.tag) this.vor(ziel); a.w = this.w.tag;
   }
   vor(ziel) {
-    const l = weiter(this.w, ziel, () => this.aktive()); for (const e of l) this.rundruf(e.t === 'rivale' ? { t: 'rivale', id: e.id, q: this.w.riv[e.id], tag: this.w.tag, n: this.w.news.find((n) => n.id === e.id) } : { ...e, tag: this.w.tag });
+    const l = weiter(this.w, ziel, () => this.aktive()); if (l.some((e) => e.t === 'preis')) { const ab = Date.now() - 60 * 864e5, da = new Set(this.firmen().filter((f) => f.zeit > ab).map((f) => f.id)); this.ohneAnteile((q) => !da.has(q)); } for (const e of l) this.rundruf(e.t === 'rivale' ? { t: 'rivale', id: e.id, q: this.w.riv[e.id], tag: this.w.tag, n: this.w.news.find((n) => n.id === e.id) } : { ...e, tag: this.w.tag });
     if (l.length || this.w.tag - (this.gesichert || 0) > 6) this.sichere(); if (Math.floor(this.w.tag) !== this.gemeldet) { this.gemeldet = Math.floor(this.w.tag); this.rundruf({ t: 'zeit', tag: this.w.tag }); }
   }
+  /* Wer neu anfängt oder 60 Tage nicht da war, gibt seine Firmenanteile zurück */
+  ohneAnteile(weg) { const l = ohneAnteile(this.w, weg); for (const q of l) this.rundruf({ t: 'rivale', id: q, q: this.w.riv[q], tag: this.w.tag, still: 1 }); if (l.length) this.sichere(); }
   neueKarte(id, k, alt) {
+    if (alt && k.tag < 60 && (alt.tag || 0) > 150) this.ohneAnteile((q) => q === id);
     if (!alt && this.w.tag < 30 && k.tag > 60 && this.firmen().length < 2) { this.w.best = Math.min(1040, k.best); weiter(this.w, k.tag * .8); this.w.best = glaubhaft(k.best, k.tag); this.w.bestTag = this.w.tag; weiter(this.w, k.tag); this.w.news = this.w.news.slice(0, 6); this.rundruf({ t: 'welt', ...this.weltPaket() }); } // eine ältere Firma zieht in die leere Welt ein
     const g = glaubhaft(k.best, k.tag); if (g > this.w.best) { this.w.best = g; this.w.bestTag = this.w.tag; } const n = [];
     if (!alt) n.push(melde(this.w, { art: 'neu', id, wer: k.name })); else { if (k.best > (alt.best || 0) && k.modell && k.modell !== alt.modell) n.push(melde(this.w, { art: 'modell', id, wer: k.name, was: k.modell, p: Math.round(k.best) })); if (k.agi && !alt.agi) n.push(melde(this.w, { art: 'agi', id, wer: k.name })); for (const b of k.bauten) if (!(alt.bauten || []).includes(b)) n.push(melde(this.w, { art: 'bau', id, wer: k.name, was: b })); for (const o of (k.orte || []).filter((q) => !(alt.orte || []).includes(q)).slice(0, 2)) n.push(melde(this.w, { art: 'ort', id, wer: k.name, was: o })); if (k.stufe > (alt.stufe || 0)) n.push(melde(this.w, { art: 'umzug', id, wer: k.name, was: k.stufe })); }
@@ -99,8 +102,8 @@ export class AiTycoonWelt {
           this.sql.exec('UPDATE firmen SET karte=?,grundriss=?,zeit=? WHERE id=?', JSON.stringify(s), neuPlan, jetzt, id); const platz = this.platz(id), n = this.neueKarte(id, s, vor.karte ? JSON.parse(vor.karte) : null); this.rundruf({ t: 'firma', f: { ...s, id, zeit: jetzt, platz }, plan: vor.grundriss !== neuPlan ? 1 : 0, n }, id); return j({ ok: 1, platz });
         }
         case 'aktion': { // etwas an einer Computer-Firma verändern, höchstens so oft wie im Spiel erlaubt
-          const f = this.firmen().find((q) => q.id === id), art = text(d.a, 8) + (d.a === 'kopf' ? ':' + text(d.id, 14) : ''), pause = { kopf: 50, offen: 25, kauf: 300 }[d.a]; if (!f || !pause) return j({ fehler: 'Geht nicht' }, 400); const l = this.alle('SELECT tag FROM aktionen WHERE firma=? AND art=?', id, art)[0]; if (l && this.w.tag - l.tag < pause) return j({ fehler: 'Das geht erst später wieder' }, 429);
-          const r = aktion(this.w, { a: d.a, id: text(d.id, 14) }, f); if (!r) return j({ fehler: 'Diese Firma ist gerade nicht zu haben' }, 409); this.sql.exec('INSERT OR REPLACE INTO aktionen VALUES(?,?,?)', id, art, this.w.tag); this.sichere(); for (const q of [].concat(r[1])) this.rundruf({ t: 'rivale', id: q, q: this.w.riv[q], tag: this.w.tag, still: 1 }); if (d.a !== 'kopf') this.rundruf({ t: 'news', n: this.w.news[0] }); return j({ ok: 1 });
+          const f = this.firmen().find((q) => q.id === id), art = text(d.a, 8) + (['kopf', 'anteil', 'fokus', 'schub'].includes(d.a) ? ':' + text(d.id, 14) : ''), pause = { kopf: 50, offen: 25, anteil: Number(d.n) > 0 ? 13 : -1, fokus: 40, schub: 25 }[d.a]; if (!f || pause === undefined) return j({ fehler: 'Geht nicht' }, 400); const l = this.alle('SELECT tag FROM aktionen WHERE firma=? AND art=?', id, art)[0]; if (l && this.w.tag - l.tag < pause) return j({ fehler: 'Das geht erst später wieder' }, 429);
+          const r = aktion(this.w, { a: d.a, id: text(d.id, 14), n: d.n, art: text(d.art, 8) }, f); if (!r) return j({ fehler: 'Das geht bei dieser Firma gerade nicht' }, 409); if (pause > 0) this.sql.exec('INSERT OR REPLACE INTO aktionen VALUES(?,?,?)', id, art, this.w.tag); this.sichere(); for (const q of [].concat(r[1])) this.rundruf({ t: 'rivale', id: q, q: this.w.riv[q], tag: this.w.tag, still: 1 }); if (d.a === 'offen' || r[2]) this.rundruf({ t: 'news', n: this.w.news[0] }); return j({ ok: 1, ant: this.w.riv[text(d.id, 14)]?.ant || [] });
         }
         case 'grundriss': { const f = this.alle('SELECT grundriss FROM firmen WHERE id=?', u.searchParams.get('id'))[0]; return j(ohneArbeit(JSON.parse(f?.grundriss || 'null'))); }
         case 'handel': this.sql.exec('DELETE FROM handel WHERE zeit<?', jetzt - 14 * 864e5); return j(this.alle("SELECT * FROM handel WHERE stand='offen' OR von=? LIMIT 200", id).map((h) => ({ ...JSON.parse(h.daten), id: h.id, von: h.von, stand: h.stand, kaeufer: h.kaeufer, kname: h.kname, zeit: h.zeit })));
