@@ -6,6 +6,7 @@ import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
 import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze, ohneAnteile } from '../src/aitycoon-welt.js';
 import { nachfolger, linie, erster, bessereNamen } from '../public/aitycoon/namen.js';
 import { Spiel } from '../public/aitycoon/kern.js';
+import { plane, setzeUm, streifen, ZWECKE } from '../public/aitycoon/planer.js';
 import { KARTE, KB, punkt } from '../public/aitycoon/karte.js';
 import { BAUTEN, FORSCHUNG, GEBAEUDE, KAMPAGNEN, ORTE, PARKS, REGIONEN, RACKS, RIVALEN, STROM, TECHNIK, ZIELE } from '../public/aitycoon/daten.js';
 
@@ -182,3 +183,12 @@ test('Stadt: jede Firma behält ihren Platz, egal wer zuletzt gespielt hat', asy
   env.sql.exec('UPDATE firmen SET platz=NULL WHERE platz>=?', 0); new AiTycoonWelt({ storage: { sql: env.sql }, getWebSockets: () => [] }, {}); assert.deepEqual(await wo(a), { [a.id]: 0, [b.id]: 1, [c.id]: 2, [d.id]: 3 }); // Firmen von früher bekommen ihren Platz nach dem Alter
 });
 test('Live: Verbindung nur von den eigenen Seiten', async () => { const env = umgebung(); assert.equal((await aitycoonWeiche(new Request('https://hub.leifps.de/api/aitycoon/live', { headers: { upgrade: 'websocket', origin: 'https://boese.example' } }), env)).status, 403); });
+test('Einrichten: das ganze Gebäude auf einmal, jeder Raum ist erreichbar und niemand verliert seinen Platz', () => {
+  for (const g of GEBAEUDE.filter((q) => !q.halle)) { const l = streifen(g.w, g.h); assert.ok(l.every((q) => q.x >= 0 && q.z >= 0 && q.x + q.w <= g.w && q.z + q.h <= g.h && q.h >= 4 && q.w >= 6), g.name); }
+  for (const art of ['voll', 'neu']) for (const zweck in ZWECKE) {
+    const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), s = k.s; for (const f of ['prueflabor', 'support', 'marketing', 'schulung', 'rack2', 'rack3', 'ergonomie']) s.fertig[f] = 1; k.eff(); s.geld = 5e7; k.vergroessere(); k.vergroessere(); s.geld = 3e6; const leute = s.leute.length, p = plane(k, { art, zweck, teil: .5 });
+    assert.ok(p.ok && !p.leer); assert.equal(s.raeume.length, 1); assert.ok(p.kosten > 0 && p.kosten <= p.budget); assert.ok(setzeUm(k, p)); assert.equal(s.geld, 3e6 - p.kosten); assert.ok(s.raeume.length > 6 && s.raeume.some((r) => r.typ === 'wc') && s.raeume.some((r) => r.typ === 'rechen')); assert.equal(s.leute.filter((l) => l.platz).length, leute);
+    const P = k.plan, w = P.flut(P.eingang.x, P.eingang.z); for (const r of s.raeume) { assert.ok(P.raumBegehbar(r), r.typ); const t = r.tuer, [x, z] = [[0, -1], [1, 0], [0, 1], [-1, 0]][t.s]; assert.ok(w[P.i(t.x + x, t.z + z)] >= 0, r.typ + ' hat keinen Weg'); } assert.equal(new Set(s.moebel.map((m) => m.id)).size, s.moebel.length); for (let i = 0; i < 20; i++) { k.tagVor(); s.ereignis = null; }
+  }
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }); k.s.geld = 1e6; setzeUm(k, plane(k, { art: 'neu', zweck: 'forschung', teil: .6 })); for (let i = 0; i < 9; i++) k.s.bewerber.push(k.mensch('forschen', 50)); const { l } = k.besetzung(); assert.ok(l.length > 1); assert.equal(k.besetze(), l.length); assert.ok(k.s.leute.every((q) => q.platz));
+});
