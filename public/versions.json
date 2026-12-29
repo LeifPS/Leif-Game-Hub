@@ -112,11 +112,11 @@
   "version": "1.3.0.0"
  },
  "heisserasphalt": {
-  "anzahl": 99,
-  "datum": "2026-12-27T15:36:26+01:00",
+  "anzahl": 101,
+  "datum": "2026-12-29T13:55:20+01:00",
   "erste": "2026-12-22T18:06:07+01:00",
   "offiziell": false,
-  "version": "0.52.3.0"
+  "version": "0.52.4.0"
  },
  "kristallrng": {
   "anzahl": 4,
