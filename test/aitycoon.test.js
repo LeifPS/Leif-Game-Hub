@@ -6,7 +6,8 @@ import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
 import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze } from '../src/aitycoon-welt.js';
 import { nachfolger, linie, erster, bessereNamen } from '../public/aitycoon/namen.js';
 import { Spiel } from '../public/aitycoon/kern.js';
-import { BAUTEN, FORSCHUNG, KAMPAGNEN, PARKS, RACKS, RIVALEN, STROM, TECHNIK, ZIELE } from '../public/aitycoon/daten.js';
+import { KARTE, KB, punkt } from '../public/aitycoon/karte.js';
+import { BAUTEN, FORSCHUNG, GEBAEUDE, KAMPAGNEN, ORTE, PARKS, REGIONEN, RACKS, RIVALEN, STROM, TECHNIK, ZIELE } from '../public/aitycoon/daten.js';
 
 const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Speicher eines Durable Objects, nachgestellt mit node:sqlite
@@ -138,6 +139,20 @@ test('Räume: lassen sich vergrößern, Möbel und Wege bleiben heil', () => {
   const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), r = k.s.raeume[0], geld = (k.s.geld = 50000), leute = k.s.leute.length;
   const wo = [[0, 0, 1, 0], [0, 0, 0, 1], [-1, 0, 1, 0], [0, -1, 0, 1]].map(([x, z, w, h]) => [r.x + x, r.z + z, r.w + w, r.h + h]).find((q) => !k.kannRaumGroesse(r.id, ...q).grund); assert.ok(wo);
   assert.ok(k.aendereRaum(r.id, ...wo).raum); assert.deepEqual([r.x, r.z, r.w, r.h], wo); assert.ok(k.s.geld < geld); assert.equal(k.s.leute.filter((l) => l.platz).length, leute); assert.ok(k.kannRaumGroesse(r.id, r.x, r.z, 1, 1).grund); assert.ok(k.kannRaumGroesse(r.id, -3, 0, 9, 9).grund);
+});
+test('Standorte: Büro im Ausland öffnet einen Markt, die Halle rechnet mit eigenem Strom', () => {
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), s = k.s; assert.equal(k.ortGrund('paris'), 'Erst „Büro im Ausland“ erforschen'); s.geld = 5e8; for (const f of ['ausland', 'rechenhalle', 'support', 'marketing', 'rack2', 'rack3', 'strom1', 'strom2']) s.fertig[f] = 1; k.eff(); assert.equal(k.standorteMax(), 3);
+  const zuHause = s.raeume.length, o = k.eroeffne('paris', true); assert.ok(o && k.hier === 0); assert.equal(k.sicht.raeume.length, zuHause); assert.ok(s.raeume.some((r) => r.o === o.id && r.typ === 'support')); assert.equal(k.ortGrund('paris'), 'Gehört dir schon');
+  for (let i = 0; i < 6; i++) { const m = k.mensch(['helfen', 'werben', 'daten'][i % 3], 60); s.bewerber.push(m); k.stelleEin(m.id); } const markt = k.weltFaktor('alltag'); for (let i = 0; i < 90; i++) { k.tagVor(); s.ereignis = null; } assert.ok(s.regionen.europa > .1); assert.ok(k.weltFaktor('alltag') > markt);
+  const vor = k.rechen().eigen, h = k.eroeffne('lahti', true), r = k.rechen(), q = r.orte.find((x) => x.o === h.id); assert.ok(r.eigen > vor + 50 && q.racks > 50); assert.ok(q.kw <= q.max); assert.equal(r.kwSoll, r.orte[0].kw); // zu Hause zählt nur der eigene Anschluss
+  assert.ok(k.geheZu(h.id)); assert.equal(k.plan.w, GEBAEUDE[6].w); assert.ok(k.vergroessere()); assert.equal(h.stufe, 7); assert.ok(k.geheZu(0)); assert.equal(k.plan.w, GEBAEUDE[s.stufe].w); const geld = s.geld; assert.ok(k.schliesseOrt(h.id)); assert.ok(s.geld > geld); assert.ok(!s.raeume.some((x) => x.o === h.id));
+  const neu = new Spiel(JSON.parse(JSON.stringify(s))); assert.equal(neu.hier, 0); assert.equal(neu.sicht.raeume.length, zuHause);
+});
+test('Weltkarte: jeder Ort liegt an Land in seiner Region', () => {
+  for (const o of ORTE) { const [x, y] = punkt(...o.wo), nah = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) nah.push(KARTE[Math.floor(y) + j]?.[Math.floor(x) + i]); assert.ok(o.region ? nah.includes(REGIONEN[o.region].b) : nah.some((b) => b && b !== '.'), o.name); } assert.ok(KARTE.every((z) => z.length <= KB));
+});
+test('Standorte der anderen kommen sauber an', async () => {
+  const env = umgebung(), ruf = macher(env), a = (await ruf(null, 'neu', {}))[1]; await ruf(a, 'karte', { karte: { name: 'A', tag: 5, orte: ['paris', '<b>', 7, 'lahti'] }, grundriss: null }); assert.deepEqual((await ruf(a, 'firmen'))[1][0].orte, ['paris', 'lahti']);
 });
 test('Welt: neue Computer-Firmen ziehen auch in eine laufende Welt ein', () => {
   const w = neueWelt(); weiter(w, 700); delete w.riv.elfenlaut; delete w.riv.laufsteg; ergaenze(w); assert.ok(w.riv.elfenlaut.naechst > 700); weiter(w, 2400); assert.ok(w.riv.elfenlaut.p > 1000 && w.riv.laufsteg.p > 1000);

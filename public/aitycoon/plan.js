@@ -19,10 +19,10 @@ export function mitte(typ, x, z, r) { const [w, t] = MOEBEL[typ].platz, q = r % 
 export class Plan {
   constructor(s) { this.s = s; this.neu(); }
   neu() {
-    const s = this.s, g = GEBAEUDE[s.stufe]; this.w = g.w; this.h = g.h; this.n = g.w * g.h;
+    const s = this.s, g = GEBAEUDE[s.stufe]; this.R = s.raeume; this.M = s.moebel; this.w = g.w; this.h = g.h; this.n = g.w * g.h;
     this.raum = new Int32Array(this.n).fill(0); this.fest = new Uint8Array(this.n); this.belegt = new Int32Array(this.n); this.teppich = new Int32Array(this.n); this.tueren = new Set();
-    for (const r of s.raeume) { for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) this.raum[this.i(x, z)] = r.id; if (r.tuer) this.tueren.add(this.kante(r.tuer.x, r.tuer.z, r.tuer.s)); }
-    for (const m of s.moebel) for (const c of zellen(m.typ, m.x, m.z, m.r)) { const i = this.i(c.x, c.z); if (MOEBEL[m.typ].flach) this.teppich[i] = m.id; else { this.belegt[i] = m.id; if (!c.frei) this.fest[i] = 1; } }
+    for (const r of this.R) { for (let x = r.x; x < r.x + r.w; x++) for (let z = r.z; z < r.z + r.h; z++) this.raum[this.i(x, z)] = r.id; if (r.tuer) this.tueren.add(this.kante(r.tuer.x, r.tuer.z, r.tuer.s)); }
+    for (const m of this.M) for (const c of zellen(m.typ, m.x, m.z, m.r)) { const i = this.i(c.x, c.z); if (MOEBEL[m.typ].flach) this.teppich[i] = m.id; else { this.belegt[i] = m.id; if (!c.frei) this.fest[i] = 1; } }
     this.eingang = { x: Math.floor(g.w / 2), z: g.h - 1 };
   }
   i(x, z) { return z * this.w + x; }
@@ -60,27 +60,27 @@ export class Plan {
     const e = this.eingang; if (e.x >= x && e.x < x + w && e.z >= z && e.z < z + h) return { grund: 'Der Eingang muss frei bleiben' };
     for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) this.raum[this.i(a, b)] = -9;
     const tuer = this.tuerSuchen(x, z, w, h); let grund = tuer ? null : 'Der Raum braucht eine Tür zum Flur';
-    if (!grund) { const d = this.flut(e.x, e.z); for (const r of this.s.raeume) if (r.tuer) { const nx = r.tuer.x + DX[r.tuer.s], nz = r.tuer.z + DZ[r.tuer.s]; if (this.raumBei(nx, nz) !== 0 || d[this.i(nx, nz)] < 0) { grund = 'Der Weg zu einem anderen Raum wäre versperrt'; break; } } }
+    if (!grund) { const d = this.flut(e.x, e.z); for (const r of this.R) if (r.tuer) { const nx = r.tuer.x + DX[r.tuer.s], nz = r.tuer.z + DZ[r.tuer.s]; if (this.raumBei(nx, nz) !== 0 || d[this.i(nx, nz)] < 0) { grund = 'Der Weg zu einem anderen Raum wäre versperrt'; break; } } }
     for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) this.raum[this.i(a, b)] = 0;
     return grund ? { grund } : { tuer };
   }
   kannTuer(r, x, z, s) { const nx = x + DX[s], nz = z + DZ[s]; if (this.raumBei(x, z) !== r.id || this.raumBei(nx, nz) !== 0) return false; if (this.fest[this.i(x, z)]) return false; const d = this.flut(this.eingang.x, this.eingang.z); if (d[this.i(nx, nz)] < 0) return false; const alt = r.tuer; r.tuer = { x, z, s }; const ok = this.raumBegehbar(r); r.tuer = alt; return ok; }
   raumBegehbar(r) { // alle Sitz- und Bedienzellen von der Tür erreichbar?
     if (this.fest[this.i(r.tuer.x, r.tuer.z)]) return false; const d = this.flut(r.tuer.x, r.tuer.z, r.id);
-    for (const m of this.s.moebel) if (m.raum === r.id && !MOEBEL[m.typ].flach) { const cs = zellen(m.typ, m.x, m.z, m.r), fr = cs.filter(c => c.frei); if (fr.length) { if (!fr.some(c => d[this.i(c.x, c.z)] >= 0)) return false; } else if (MOEBEL[m.typ].ruhe || MOEBEL[m.typ].wc >= 1 || MOEBEL[m.typ].kraft) { if (!cs.some(c => [0, 1, 2, 3].some(s => { const nx = c.x + DX[s], nz = c.z + DZ[s]; return this.raumBei(nx, nz) === r.id && d[this.i(nx, nz)] >= 0; }))) return false; } }
+    for (const m of this.M) if (m.raum === r.id && !MOEBEL[m.typ].flach) { const cs = zellen(m.typ, m.x, m.z, m.r), fr = cs.filter(c => c.frei); if (fr.length) { if (!fr.some(c => d[this.i(c.x, c.z)] >= 0)) return false; } else if (MOEBEL[m.typ].ruhe || MOEBEL[m.typ].wc >= 1 || MOEBEL[m.typ].kraft) { if (!cs.some(c => [0, 1, 2, 3].some(s => { const nx = c.x + DX[s], nz = c.z + DZ[s]; return this.raumBei(nx, nz) === r.id && d[this.i(nx, nz)] >= 0; }))) return false; } }
     return true;
   }
   kannMoebel(typ, x, z, r, ohne = 0) {
     const M = MOEBEL[typ], cs = zellen(typ, x, z, r); let id = null;
     for (const c of cs) { if (!this.drin(c.x, c.z)) return { grund: 'Außerhalb des Gebäudes' }; const q = this.raum[this.i(c.x, c.z)]; if (id === null) id = q; else if (id !== q) return { grund: 'Passt nicht über eine Wand' }; const b = M.flach ? this.teppich[this.i(c.x, c.z)] : this.belegt[this.i(c.x, c.z)]; if (b && b !== ohne) return { grund: 'Hier steht schon etwas' }; }
-    const raum = this.s.raeume.find(q => q.id === id);
+    const raum = this.R.find(q => q.id === id);
     if (M.raeume) { if (!raum) return { grund: 'Gehört in: ' + M.raeume.map(q => RAEUME[q].name).join(', ') }; if (!M.raeume.includes(raum.typ)) return { grund: 'Gehört in: ' + M.raeume.map(q => RAEUME[q].name).join(', ') }; }
     if (M.flach) return { raum: id };
     // probeweise hinstellen
     const alt = []; for (const c of cs) { const i = this.i(c.x, c.z); alt.push([i, this.fest[i]]); if (!c.frei) this.fest[i] = 1; }
-    const neu = { id: -1, typ, x, z, r, raum: id }; this.s.moebel.push(neu); let ok = true;
-    if (raum) ok = this.raumBegehbar(raum); else { const e = this.eingang; if (this.fest[this.i(e.x, e.z)]) ok = false; else { const d = this.flut(e.x, e.z); for (const q of this.s.raeume) if (q.tuer && d[this.i(q.tuer.x + DX[q.tuer.s], q.tuer.z + DZ[q.tuer.s])] < 0) { ok = false; break; } } }
-    this.s.moebel.pop(); for (const [i, f] of alt) this.fest[i] = f;
+    const neu = { id: -1, typ, x, z, r, raum: id }; this.M.push(neu); let ok = true;
+    if (raum) ok = this.raumBegehbar(raum); else { const e = this.eingang; if (this.fest[this.i(e.x, e.z)]) ok = false; else { const d = this.flut(e.x, e.z); for (const q of this.R) if (q.tuer && d[this.i(q.tuer.x + DX[q.tuer.s], q.tuer.z + DZ[q.tuer.s])] < 0) { ok = false; break; } } }
+    this.M.pop(); for (const [i, f] of alt) this.fest[i] = f;
     return ok ? { raum: id } : { grund: 'Der Weg wäre versperrt' };
   }
 }

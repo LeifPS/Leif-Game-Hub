@@ -71,7 +71,10 @@ export const RACKPREIS = s => Math.round(9000 * Math.pow(1.95, s - 1) / 100) * 1
 /* ---------- Gebäude und Strom ---------- */
 export const GEBAEUDE = [
   { name: 'Hinterhof-Büro', w: 14, h: 10, preis: 0, miete: 1800 }, { name: 'Ladenbüro', w: 18, h: 13, preis: 110000, miete: 5200 }, { name: 'Bürohaus', w: 24, h: 15, preis: 900000, miete: 19000 },
-  { name: 'Technikhalle', w: 30, h: 18, preis: 7500000, miete: 78000 }, { name: 'Firmensitz', w: 36, h: 21, preis: 55000000, miete: 380000 }, { name: 'Campus', w: 44, h: 24, preis: 400000000, miete: 2200000 }];
+  { name: 'Technikhalle', w: 30, h: 18, preis: 7500000, miete: 78000 }, { name: 'Firmensitz', w: 36, h: 21, preis: 55000000, miete: 380000 }, { name: 'Campus', w: 44, h: 24, preis: 400000000, miete: 2200000 },
+  { name: 'Rechenhalle', w: 34, h: 20, preis: 0, miete: 32000, halle: 1 }, { name: 'Große Rechenhalle', w: 44, h: 26, preis: 14000000, miete: 130000, halle: 1 }, { name: 'Riesenhalle', w: 54, h: 30, preis: 120000000, miete: 640000, halle: 1 }];
+/* Das nächstgrößere Gebäude. Büros im Ausland wachsen bis zur Technikhalle, die Zentrale bis zum Campus. */
+export const naechstesHaus = O => { const i = O.stufe + 1, g = GEBAEUDE[i]; return !g || !!g.halle !== !!GEBAEUDE[O.stufe].halle || O.ort && i === 4 ? null : g; };
 export const STROM = [
   { name: 'Hausanschluss', kw: 30, preis: 0 }, { name: 'Starkstrom', kw: 90, preis: 18000 }, { name: 'Eigener Trafo', kw: 260, preis: 85000, braucht: 'strom1' }, { name: 'Umspannstation', kw: 700, preis: 420000, braucht: 'strom2' },
   { name: 'Solarpark', kw: 1500, preis: 2200000, braucht: 'solar', oeko: 1 }, { name: 'Windpark am Meer', kw: 3200, preis: 9500000, braucht: 'wind', oeko: 1 }, { name: 'Wasserkraftwerk', kw: 12000, preis: 90000000, braucht: 'fusion', oeko: 1 }];
@@ -228,6 +231,7 @@ const FT = [
   ['rack3', 'KI-Beschleuniger B1', 'technik', 3, ['rack2'], { rack: 3 }, 'Chips nur für KI.'],
   ['strom2', 'Umspannstation', 'technik', 4, ['strom1'], { }, 'Schaltet den Stromanschluss mit 700 kW frei.'],
   ['fluessig', 'Flüssigkühlung', 'technik', 4, ['rack3'], { }, 'Neues Möbel: kühlt viel mehr auf weniger Platz.'],
+  ['rechenhalle', 'Eigene Rechenhalle', 'technik', 4, ['rack3', 'strom1'], { standorte: 1, halle: 1 }, 'Ein Standort mehr, und du kannst irgendwo auf der Welt eine ganze Halle nur für Server bauen.'],
   ['rack4', 'KI-Beschleuniger B2', 'technik', 4, ['rack3'], { rack: 4 }, 'Noch einmal doppelt so schnell.'],
   ['leitstand', 'Videowand', 'technik', 4, ['rack3'], { }, 'Neues Möbel: große Anzeige für den ganzen Raum.'],
   ['rack5', 'Superknoten S1', 'technik', 5, ['rack4'], { rack: 5 }, 'Viele Chips, die wie einer rechnen.'],
@@ -272,11 +276,14 @@ const FT = [
   ['ergonomie', 'Gute Arbeitsplätze', 'firma', 2, ['personal'], { }, 'Neues Möbel: Profi-Schreibtisch.'],
   ['schulung', 'Schulungen', 'firma', 3, ['ergonomie'], { raum: 'schulung' }, 'Neuer Raum: Mitarbeiter lernen in Kursen.'],
   ['investoren', 'Investoren', 'firma', 3, ['marketing'], { investoren: 1 }, 'Verkaufe Anteile gegen viel Geld.'],
+  ['ausland', 'Büro im Ausland', 'firma', 4, ['support', 'personal'], { standorte: 2 }, 'Zwei Standorte in der Welt. Jedes Büro öffnet dir einen neuen Markt.'],
   ['werbung2', 'Große Kampagnen', 'firma', 4, ['investoren'], { kampagne: 2 }, 'Plakate und Fernsehwerbung.'],
   ['kultur', 'Firmenkultur', 'firma', 5, ['schulung'], { launePlus: 6 }, 'Alle haben bessere Laune.'],
+  ['weltfirma', 'Weltfirma', 'firma', 6, ['ausland', 'kultur'], { standorte: 4 }, 'Vier Standorte mehr.'],
   ['kopfjagd', 'Talentsuche', 'firma', 5, ['schulung', 'investoren'], { bewerber: 4 }, 'Spitzenleute bewerben sich bei dir.'],
   ['assistenz', 'KI im eigenen Haus', 'firma', 6, ['kultur'], { arbeitPlus: .1 }, 'Alle 10 % schneller. Neues Möbel: Leitplatz.'],
   ['werbung3', 'Weltweite Kampagnen', 'firma', 7, ['werbung2', 'kopfjagd'], { kampagne: 3 }, 'Dein Name überall.'],
+  ['konzern', 'Konzern', 'firma', 8, ['weltfirma', 'werbung3'], { standorte: 8 }, 'So viele Standorte, wie du willst.'],
   ['automatik', 'Selbst laufende Firma', 'firma', 8, ['assistenz'], { arbeitPlus: .2 }, 'Alle 20 % schneller.'],
   ['ki_chef', 'KI als Kollegin', 'firma', 9, ['automatik'], { arbeitPlus: .35 }, 'Alle 35 % schneller.'],
 ];
@@ -366,6 +373,7 @@ export const ZIELE = [
   ...[[10, 1e4], [20, 3e4], [100, 1e5], [1000, 1e6], [10000, 1.2e7], [100000, 1.5e8]].map(([n, l], i) => ({ id: 'r' + n, titel: `${n.toLocaleString('de-DE')} PF Rechenleistung`, test: (s, k) => k.rechen().eigen >= n, stand: (s, k) => k.rechen().eigen / n, lohn: l })),
   ...[[5, 5e3], [10, 2e4], [20, 6e4], [30, 2e5], [60, 4e6], [90, 1e8]].map(([n, l], i) => ({ id: 'f' + n, titel: `${n} Forschungen`, test: s => Object.keys(s.fertig).length >= n, stand: s => Object.keys(s.fertig).length / n, lohn: l })),
   { id: 'lob', titel: '25-mal jemanden gelobt', test: s => (s.statistik.lob || 0) >= 25, stand: s => (s.statistik.lob || 0) / 25, lohn: 2e4 }, { id: 'bonus', titel: '20 Boni gezahlt', test: s => (s.statistik.bonus || 0) >= 20, stand: s => (s.statistik.bonus || 0) / 20, lohn: 5e4 },
+  ...[[1, 'Ein Büro im Ausland', 8e4], [3, 'Drei Standorte', 1e6], [6, 'Sechs Standorte', 1.5e7], [10, 'Zehn Standorte', 2e8], [13, 'Auf der ganzen Welt zu Hause', 1e9]].map(([n, t, l]) => ({ id: 'st' + n, titel: t, test: s => (s.orte || []).length >= n, stand: s => (s.orte || []).length / n, lohn: l })), ...[[1, 'Ein neuer Markt erobert', 3e5], [4, 'Vier neue Märkte erobert', 2e7], [8, 'Alle Märkte der Welt erobert', 5e8]].map(([n, t, l]) => ({ id: 'mk' + n, titel: t, test: s => Object.values(s.regionen || {}).filter(z => z >= .7).length >= n, stand: s => Object.values(s.regionen || {}).filter(z => z >= .7).length / n, lohn: l })),
   { id: 'lizenz', titel: '4 Firmen nutzen deinen Bauplan', test: s => (s.bau || []).some(b => b.kunden.length >= 4), stand: s => Math.max(0, ...(s.bau || []).map(b => b.kunden.length)) / 4, lohn: 3e5 }, { id: 'uebung', titel: 'Ein Bauplan mit Übung 95', test: s => (s.bau || []).some(b => b.u >= 95), stand: s => Math.max(0, ...(s.bau || []).map(b => b.u)) / 95, lohn: 1e5 },
   { id: 'spitze', titel: 'Die Nummer 1 in einer Modellart', test: (s, k) => s.best > 0 && s.tag > 400 && k.rang() === 1, lohn: 0, ruhm: 6 }, { id: 'spitze3', titel: 'Die Nummer 1 in drei Modellarten', test: (s, k) => s.tag > 400 && Object.keys(ARTEN).filter(a => k.bestes(a) && k.rang(a) === 1).length >= 3, lohn: 0, ruhm: 15 }, { id: 'zehn', titel: 'Eine 10 in der Presse', test: s => s.modelle.some(m => m.presse?.some(p => p.note >= 10)), lohn: 0, ruhm: 8 }, { id: 'preis', titel: 'Gewinne den KI-Preis', test: s => s.preise > 0, lohn: 0, ruhm: 10 }, ...[[2, 'Zwei Modellarten im Angebot', 2e4], [3, 'Drei Modellarten im Angebot', 1e5], [4, 'Vier Modellarten im Angebot', 6e5], [6, 'Alle sechs Modellarten im Angebot', 2e7]].map(([n, t, l]) => ({ id: 'a' + n, titel: t, test: s => Object.keys(s.aktiv).length >= n, stand: s => Object.keys(s.aktiv).length / n, lohn: l })),
   ...[['code', 6e4], ['bild', 6e4], ['ton', 2e5], ['video', 1e6], ['agent', 2e6]].map(([a, l]) => ({ id: 'top_' + a, titel: `Unter den drei besten Firmen bei ${ARTEN[a].name}`, test: (s, k) => !!k.bestes(a) && k.rang(a) <= 3, lohn: l })),
@@ -374,11 +382,41 @@ export const ZIELE = [
 ];
 export const BOEDEN = { teppichGrau: 'Grauer Teppich', teppichBlau: 'Blaugrauer Teppich', teppichPetrol: 'Petrol-Teppich', teppichSand: 'Sand-Teppich', teppichGruen: 'Grüner Teppich', teppichRot: 'Roter Teppich', dielen: 'Holzdielen', terrazzo: 'Terrazzo', fliesen: 'Fliesen', epoxid: 'Glatter Boden', doppelboden: 'Technikboden' };
 
-/* ---------- Rechenparks in aller Welt: viel Leistung ohne Platz im Büro ---------- */
+/* ---------- Die Welt: Regionen und Standorte ----------
+   b: Buchstabe auf der Karte, w: Größe des Markts (1 = Heimatmarkt), mag: wovon es dort besonders viele gibt */
+export const REGIONEN = {
+  europa: { name: 'Europa', b: 'e', w: .9, mag: { firmen: 1.3, staat: 1.4, medizin: 1.2 }, text: 'Viele Sprachen, strenge Regeln, treue Kunden.' },
+  nordamerika: { name: 'Nordamerika', b: 'n', w: 1.2, mag: { entwickler: 1.7, firmen: 1.5, film: 1.8, spiele: 1.3 }, text: 'Hier sitzen die meisten Entwickler und Filmstudios.' },
+  ostasien: { name: 'Ostasien', b: 'o', w: 1.4, mag: { spiele: 2, kreative: 1.6, roboter: 2.2, schule: 1.3 }, text: 'Fabriken, Spielestudios und Leute, die alles sofort ausprobieren.' },
+  suedasien: { name: 'Süd- und Südostasien', b: 's', w: 1.5, mag: { schule: 1.8, entwickler: 1.7, alltag: 1.1, firmen: .7 }, text: 'Der größte Markt der Welt, und er wächst am schnellsten.' },
+  lateinamerika: { name: 'Lateinamerika', b: 'l', w: .7, mag: { musiker: 2.2, alltag: 1.2, kreative: 1.2 }, text: 'Musik, Fußball und sehr viele Sprachnachrichten.' },
+  afrika: { name: 'Afrika', b: 'a', w: .8, mag: { schule: 1.7, medizin: 1.5, alltag: 1.1 }, text: 'Die jüngste Bevölkerung der Welt, fast alles läuft übers Handy.' },
+  golf: { name: 'Naher Osten', b: 'g', w: .4, mag: { staat: 3, firmen: 1.8, film: 1.3 }, text: 'Behörden mit großen Plänen und großem Budget.' },
+  ozeanien: { name: 'Australien und Ozeanien', b: 'u', w: .25, mag: { firmen: 1.6, film: 1.6, medizin: 1.6 }, text: 'Klein, aber zahlungskräftig.' },
+};
+/* Orte, an denen man ein eigenes Gebäude haben kann. Büros öffnen einen Markt, Hallen sind für Server da.
+   strom: Preis je kW gegenüber zu Hause, kuehl: so gut hilft das Wetter beim Kühlen */
+export const ORTE = [
+  { id: 'paris', name: 'Paris', land: 'Frankreich', region: 'europa', bild: 'stadt', wo: [48.9, 2.3], preis: 320000, miete: 1.1, strom: 1, kuehl: 1 },
+  { id: 'bengaluru', name: 'Bengaluru', land: 'Indien', region: 'suedasien', bild: 'tropen', wo: [13, 77.6], preis: 480000, miete: .6, strom: .8, kuehl: .9 },
+  { id: 'saopaulo', name: 'São Paulo', land: 'Brasilien', region: 'lateinamerika', bild: 'tropen', wo: [-23.5, -46.6], preis: 420000, miete: .7, strom: .8, kuehl: .95 },
+  { id: 'nairobi', name: 'Nairobi', land: 'Kenia', region: 'afrika', bild: 'savanne', wo: [-1.3, 36.8], preis: 360000, miete: .5, strom: .9, kuehl: 1 },
+  { id: 'sanfrancisco', name: 'San Francisco', land: 'USA', region: 'nordamerika', bild: 'kueste', wo: [37.8, -122.4], preis: 1400000, miete: 2.4, strom: 1.1, kuehl: 1.05 },
+  { id: 'tokio', name: 'Tokio', land: 'Japan', region: 'ostasien', bild: 'grossstadt', wo: [35.7, 139.7], preis: 1200000, miete: 2, strom: 1.2, kuehl: 1 },
+  { id: 'dubai', name: 'Dubai', land: 'Emirate', region: 'golf', bild: 'wueste', wo: [25.2, 55.3], preis: 1700000, miete: 1.8, strom: .7, kuehl: .75 },
+  { id: 'sydney', name: 'Sydney', land: 'Australien', region: 'ozeanien', bild: 'kueste', wo: [-33.9, 151.2], preis: 900000, miete: 1.5, strom: 1, kuehl: 1 },
+  { id: 'lahti', name: 'Lahti', land: 'Finnland', halle: 1, bild: 'wald', wo: [61, 25.7], preis: 1800000, miete: .8, strom: .5, kuehl: 1.6, text: 'Kühle Seeluft spart fast die halbe Kühlung.' },
+  { id: 'teruel', name: 'Teruel', land: 'Spanien', halle: 1, bild: 'ebene', wo: [40.3, -1.1], preis: 2400000, miete: .6, strom: .4, kuehl: .9, text: 'Wind und Sonne im Überfluss, der Strom ist billig.' },
+  { id: 'quebec', name: 'Saguenay', land: 'Kanada', halle: 1, bild: 'schnee', wo: [48.4, -71.1], preis: 6000000, miete: .8, strom: .35, kuehl: 1.8, text: 'Wasserkraft und lange Winter. Besser kühlt nur der Nordpol.' },
+  { id: 'johor', name: 'Johor', land: 'Malaysia', halle: 1, bild: 'tropen', wo: [1.6, 103.6], preis: 9000000, miete: .5, strom: .6, kuehl: .8, text: 'Mitten in Asien, dicke Datenkabel, aber warm.' },
+  { id: 'utah', name: 'Millard County', land: 'USA, Utah', halle: 1, bild: 'wueste', wo: [39.3, -112.6], preis: 22000000, miete: .4, strom: .45, kuehl: .85, text: 'Platz ohne Ende. Nachts wird es kalt, das hilft.' },
+];
+
+/* ---------- Rechenparks: ganze Felder voller Server, in Bauabschnitten erweiterbar. Die baut und betreibt ein Partner, hinein kann man nicht. ---------- */
 export const PARKS = [
-  { id: 'fjord', name: 'Rechenpark am Fjord', racks: 60, braucht: 'strom2', text: 'Norwegen. Kaltes Meerwasser kühlt, Wasserkraft liefert Strom.' }, { id: 'island', name: 'Vulkan-Rechenpark', racks: 160, braucht: 'eigenchip', text: 'Island. Heiße Quellen treiben alles an.' },
-  { id: 'wueste', name: 'Wüsten-Rechenpark', racks: 420, braucht: 'wind', text: 'Marokko. Spiegel bis zum Horizont.' }, { id: 'meer', name: 'Rechenpark im Meer', racks: 1100, braucht: 'tauch', text: 'Vierzig Meter tief, die Fische gucken zu.' },
-  { id: 'orbit', name: 'Rechenpark in der Prärie', racks: 3000, braucht: 'fusion', text: 'Texas. Nur Wind, Gras und Hallen bis zum Horizont.' }, { id: 'mond', name: 'Gigawatt-Campus', racks: 9000, braucht: 'quanten', text: 'Arizona. Braucht so viel Strom wie eine Großstadt.' }];
+  { id: 'fjord', name: 'Rechenpark am Fjord', racks: 60, wo: [60.5, 6], braucht: 'strom2', text: 'Norwegen. Kaltes Meerwasser kühlt, Wasserkraft liefert Strom.' }, { id: 'island', name: 'Vulkan-Rechenpark', racks: 160, wo: [64.3, -19], braucht: 'eigenchip', text: 'Island. Heiße Quellen treiben alles an.' },
+  { id: 'wueste', name: 'Wüsten-Rechenpark', racks: 420, wo: [31, -6.5], braucht: 'wind', text: 'Marokko. Spiegel bis zum Horizont.' }, { id: 'meer', name: 'Rechenpark im Meer', racks: 1100, wo: [43.5, -11], braucht: 'tauch', text: 'Vierzig Meter tief, die Fische gucken zu.' },
+  { id: 'orbit', name: 'Rechenpark in der Prärie', racks: 3000, wo: [32.3, -99.8], braucht: 'fusion', text: 'Texas. Nur Wind, Gras und Hallen bis zum Horizont.' }, { id: 'mond', name: 'Gigawatt-Campus', racks: 9000, wo: [33.4, -112.8], braucht: 'quanten', text: 'Arizona. Braucht so viel Strom wie eine Großstadt.' }];
 
 /* ---------- Bauwerke, die man der Stadt schenkt: stehen mit deinem Symbol in der Welt ---------- */
 export const BAUTEN = [
