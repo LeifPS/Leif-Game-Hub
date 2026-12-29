@@ -150,3 +150,9 @@ dialog { border: 0; border-radius: 8px; padding: 28px; max-width: 440px; width: 
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @keyframes auf { from { opacity: 0; transform: translateY(-6px); } } @keyframes da { from { opacity: 0; } } @keyframes breit { from { transform: scaleX(0); } } @keyframes hoch { from { transform: scaleY(0); } } @keyframes herein { from { transform: translateX(60px); opacity: 0; } }
+
+/* Hinweis ohne Freigabe und Liste der Freigaben */
+.kontakt { margin-bottom: 28px; } .kontakt h1 { font-size: clamp(21px, 3.4vw, 46px); overflow-wrap: anywhere; }
+.kontakt-sprachen { display: grid; gap: 16px; }
+.freiliste { display: grid; margin-top: 12px; }
+.freizeile { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--linie); overflow-wrap: anywhere; }

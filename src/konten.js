@@ -7,7 +7,7 @@
 import { SCHEMA } from './schema.js';
 import { gruppenModul } from './gruppen.js';
 import { dlcModul, KATALOG } from './dlc.js';
-import { devModul } from './dev.js';
+import { devModul, betreiberEintragen } from './dev.js';
 import { kosmetikModul, adventAufraeumen } from './kosmetik.js';
 
 const enc = new TextEncoder();
@@ -58,6 +58,7 @@ const schemaFertig = new WeakMap();
 function schemaSichern(db) {
   if (!schemaFertig.has(db)) schemaFertig.set(db, (async () => {
     await db.batch(SCHEMA.map((s) => db.prepare(s)));
+    await betreiberEintragen(db);
     await adventAufraeumen(db);   // Adventskalender entfernt: Besitz von Schneeflocke/Tannenzweig übernehmen, Rest löschen
     // Ältere Datenbanken haben noch keine Spalte für den Anzeigenamen (NULL = Benutzername wird angezeigt)
     const spalten = await db.prepare('PRAGMA table_info(users)').all();

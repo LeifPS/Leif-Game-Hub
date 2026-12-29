@@ -2177,6 +2177,22 @@
     ansichtSpeicher = {}; ansichtKey = null; seiteFertig = false;
     if (body.getAttribute('data-view') !== 'play') route();
   }
+  // Konto hat ein Spiel eingereicht, ist aber nicht freigegeben: Bitte um Kontakt in fünf Sprachen (Texte in dev/kontakt.js)
+  function kontaktHinweis() {
+    if (document.querySelector('.dlg-kontakt')) return;
+    var sk = document.createElement('script'); sk.src = 'dev/kontakt.js';
+    sk.onload = function () {
+      if (document.querySelector('.dlg-kontakt')) return;
+      var hinter = document.createElement('div'); hinter.className = 'dlg-hinter dlg-kontakt';
+      hinter.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="kontakt-t" style="max-height:calc(100dvh - 32px);overflow:auto"><div class="dlg-titel" id="kontakt-t" style="margin-bottom:10px">' + esc(window.LghKontakt.mail) + '</div>' +
+        '<div style="line-height:1.5">' + window.LghKontakt.html() + '</div><div class="dlg-fuss"><button type="button" class="btn btn-primary" data-zu>OK</button></div></div>';
+      function zu() { hinter.remove(); document.removeEventListener('keydown', taste); }
+      function taste(e) { if (e.key === 'Escape') zu(); }
+      hinter.addEventListener('click', function (e) { if (e.target === hinter || e.target.closest('[data-zu]')) zu(); });
+      document.addEventListener('keydown', taste); document.body.appendChild(hinter); hinter.querySelector('[data-zu]').focus({ preventScroll: true });
+    };
+    document.head.appendChild(sk);
+  }
   var devGeladen = false, devZiel = null;   // devZiel: direkter Link auf ein Spiel, das beim Öffnen noch nicht in der Liste stand
   function devLaden() {
     if (!window.LghKonto || !LghKonto.devSpiele) return;
@@ -2185,6 +2201,7 @@
       if (res.j.jetzt) zeitVersatz = res.j.jetzt * 1000 - Date.now();
       devGeladen = true;
       devAnwenden(res.j.spiele || []);
+      if (res.j.kontakt) kontaktHinweis();
       var ziel = devZiel; devZiel = null;
       if (ziel && !location.hash.replace('#', '')) location.replace(ziel);
     });

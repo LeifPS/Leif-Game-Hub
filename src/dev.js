@@ -1,4 +1,4 @@
-// dev.leifps.de: Entwickler-Seite. Jedes Hub-Konto kann eigene Spiele einreichen (keine Prüfung vorab), Mitentwickler einladen
+// dev.leifps.de: Entwickler-Seite. Vom Betreiber freigegebene Konten (dev_rechte) können eigene Spiele einreichen, Mitentwickler einladen
 // (sie müssen auf ihrem Konto zustimmen) und Statistiken sehen. Die Spiele erscheinen im Hub neben denen aus games.json.
 // Läuft im Konten-Worker (src/konten.js reicht die Helfer durch). Tabellen: dev_games, dev_co, spiel_tag (src/schema.js).
 export const ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
@@ -8,6 +8,11 @@ export const SHOTS_MIN = 3, SHOTS_MAX = 20, TRAILER_MAX = 2, TAGS_MAX = 5;
 const RESERVIERT = new Set(['api', 'dev', 'hub', 'admin', 'wiki', 'wikis', 'profil', 'spiel', 'konto', 'neu', 'alle']);
 const HUB_HOSTS = ['hub.leifps.de', 'dev.leifps.de', 'leifps.de', 'lgh.leifps.workers.dev', 'leif-game-hub.leifps.workers.dev'];
 const FARBEN = ['#5b8fc9', '#6fa86a', '#c9795b', '#a06fc9', '#c9b45b', '#5bb5b0', '#c95b8f', '#7a8fa8'];
+
+// Das Konto des Betreibers. Der Name zählt nur ein einziges Mal: Danach hängt das Recht an der Konto-Nummer, ein späteres
+// Umbenennen ändert nichts, und wer den Namen danach bekommt, hat keine Rechte.
+export const BETREIBER = 'leif3';
+export const betreiberEintragen = (db) => db.prepare("INSERT OR REPLACE INTO dev_rechte (user_id, rolle, seit) SELECT id, 'betreiber', created FROM users WHERE name_lc = ? AND NOT EXISTS (SELECT 1 FROM dev_rechte WHERE rolle = 'betreiber')").bind(BETREIBER).run();
 
 const sauber = (t, max) => (typeof t === 'string' ? t.normalize('NFC').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f<>]/g, '').trim() : '').slice(0, max);
 const ohneBreaks = (t) => t.replace(/\s+/g, ' ').trim();
@@ -39,6 +44,26 @@ export function youtubeId(v) {
 export function devModul(h) {
   const { antwort, fehler, lies, gesperrt, zaehle } = h;
   const lesen = (t, f) => { try { const x = JSON.parse(t); return Array.isArray(x) ? x : f; } catch (e) { return f; } };
+
+  const rolle = async (db, uid) => ((await db.prepare('SELECT rolle FROM dev_rechte WHERE user_id = ?').bind(uid).first()) || {}).rolle || null;
+
+  /* ---------- Freigaben (nur Betreiber) ---------- */
+  async function freigaben(db) {
+    const r = await db.prepare("SELECT u.name, r.rolle FROM dev_rechte r JOIN users u ON u.id = r.user_id ORDER BY r.rolle, u.name_lc").all();
+    // Konten, die schon ein Spiel im Hub haben, aber (noch) nicht freigegeben sind
+    const w = await db.prepare('SELECT u.name, g.title FROM dev_games g JOIN users u ON u.id = g.owner_id WHERE NOT EXISTS (SELECT 1 FROM dev_rechte r WHERE r.user_id = g.owner_id) ORDER BY g.created').all();
+    return antwort({ frei: r.results.map((x) => ({ name: x.name, betreiber: x.rolle === 'betreiber' })), ohne: w.results.map((x) => ({ name: x.name, spiel: x.title })) });
+  }
+  async function freigeben(request, db, jetzt) {
+    const { b } = await lies(request);
+    const lc = String((b && b.name) || '').trim().replace(/^@/, '').normalize('NFC').toLowerCase();
+    if (!lc || typeof b.an !== 'boolean') return fehler(400, 'eingabe');
+    const u = await db.prepare('SELECT id FROM users WHERE name_lc = ?').bind(lc).first();
+    if (!u) return fehler(404, 'konto_unbekannt');
+    if (b.an) await db.prepare("INSERT OR IGNORE INTO dev_rechte (user_id, rolle, seit) VALUES (?, 'frei', ?)").bind(u.id, jetzt).run();
+    else await db.prepare("DELETE FROM dev_rechte WHERE user_id = ? AND rolle = 'frei'").bind(u.id).run();
+    return await freigaben(db);
+  }
 
   async function namenZu(db, ids) {
     if (!ids.length) return new Map();
@@ -89,7 +114,9 @@ export function devModul(h) {
         ...(live ? {} : { fruehzugang: true }),
       });
     }
-    return antwort({ spiele: out, jetzt });
+    // Eigenes Spiel im Hub, aber keine Freigabe: Der Hub bittet das Konto, sich zu melden
+    const kontakt = gs.some((g) => g.owner_id === s.id) && !(await rolle(db, s.id));
+    return antwort({ spiele: out, jetzt, ...(kontakt ? { kontakt: true } : {}) });
   }
 
   // Meine Spiele (Besitzer oder zugestimmter Mitentwickler) und offene Einladungen an mich
@@ -116,7 +143,8 @@ export function devModul(h) {
       });
     }
     const n2 = await namenZu(db, einl.map((e) => e.owner_id));
-    return antwort({ spiele, hub: await hubSpiele(db, s, games, new Set(gs.map((g) => g.id))), einladungen: einl.map((e) => ({ spiel: e.id, titel: e.title, von: (n2.get(e.owner_id) || {}).name })), max: MAX_SPIELE });
+    const ro = await rolle(db, s.id);
+    return antwort({ darf: !!ro, betreiber: ro === 'betreiber', spiele, hub: await hubSpiele(db, s, games, new Set(gs.map((g) => g.id))), einladungen: einl.map((e) => ({ spiel: e.id, titel: e.title, von: (n2.get(e.owner_id) || {}).name })), max: MAX_SPIELE });
   }
 
   /* ---------- Prüfen der Eingaben ---------- */
@@ -342,6 +370,14 @@ export function devModul(h) {
 
   async function route(request, env, db, s, jetzt, m, pfad, games, f) {
     const gamesIds = games.ids;
+    if (pfad === '/api/dev/freigaben' && (m === 'GET' || m === 'POST')) {
+      if ((await rolle(db, s.id)) !== 'betreiber') return fehler(403, 'nur_betreiber');
+      return m === 'GET' ? await freigaben(db) : await freigeben(request, db, jetzt);
+    }
+    // Einreichen, Bearbeiten und Adresse prüfen nur mit Freigabe. Das eigene Spiel löschen darf man immer.
+    if ((pfad === '/api/dev/pruefen' && m === 'POST') || (pfad.startsWith('/api/dev/spiel') && (m === 'PUT' || (pfad === '/api/dev/spiel' && m === 'POST')))) {
+      if (!(await rolle(db, s.id))) return fehler(403, 'nicht_freigegeben');
+    }
     if (pfad === '/api/dev/spiele' && m === 'GET') return await oeffentlich(db, s, jetzt);
     if (pfad === '/api/dev/meine' && m === 'GET') return await meine(db, s, jetzt, games);
     if (pfad === '/api/dev/spiel' && m === 'POST') return await speichern(request, env, db, s, jetzt, null, gamesIds);
@@ -363,6 +399,7 @@ export function devModul(h) {
     const eigene = (await db.prepare('SELECT id FROM dev_games WHERE owner_id = ?').bind(uid).all()).results;
     const st = [
       db.prepare('DELETE FROM dev_co WHERE user_id = ?').bind(uid), db.prepare('DELETE FROM spiel_tag WHERE user_id = ?').bind(uid),
+      db.prepare("DELETE FROM dev_rechte WHERE user_id = ? AND rolle = 'frei'").bind(uid),   // der Betreiber-Eintrag bleibt, damit niemand über den frei gewordenen Namen nachrückt
     ];
     for (const g of eigene) {
       st.push(db.prepare('DELETE FROM dev_co WHERE game = ?').bind(g.id), db.prepare('DELETE FROM spiel_tag WHERE game = ?').bind(g.id));

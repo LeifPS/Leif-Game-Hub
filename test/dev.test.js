@@ -13,9 +13,10 @@ async function call(e, methode, pfad, body, token) {
   const r = await handle(new Request('https://dev.test' + pfad, { method: methode, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }), e, uhr);
   return { status: r.status, j: await r.json() };
 }
-async function konto(e, name) {
+async function konto(e, name, frei = true) {
   const r = await call(e, 'POST', '/api/registrieren', { name, key: await schluessel(name, 'geheim123'), geraet: 'x' });
   assert.equal(r.status, 200);
+  if (frei) e.DB.raw.prepare("INSERT INTO dev_rechte SELECT id, 'frei', 0 FROM users WHERE name = ?").run(name);
   return r.j.token;
 }
 const gut = (extra = {}) => ({
@@ -160,4 +161,33 @@ test('Statistik auch für Spiele aus games.json, nur für die eingetragenen Entw
   assert.deepEqual((await call(e, 'GET', '/api/dev/meine', undefined, l)).j.hub.map((g) => g.id), ['ohne']);
   assert.equal((await call(e, 'GET', '/api/dev/spiel/gibtsnicht/statistik', undefined, t)).status, 404);
   assert.equal((await call(e, 'PUT', '/api/dev/spiel/altspiel', gut(), t)).status, 404, 'Bearbeiten geht dort nicht');
+});
+
+test('Nur freigegebene Konten reichen ein, der Betreiber verwaltet die Freigaben', async () => {
+  const e = env(); const y = await konto(e, 'Yixi', false); const l = await konto(e, 'leif3', false); const f = await konto(e, 'Frei');
+  // Wie nach dem Deploy: Das Betreiber-Konto gibt es schon, der Worker startet neu (neues DB-Objekt, gleiche Daten)
+  e.DB = { ...e.DB };
+  const x = await call(e, 'POST', '/api/dev/spiel', gut(), y);
+  assert.equal(x.status, 403); assert.equal(x.j.fehler, 'nicht_freigegeben');
+  assert.equal((await call(e, 'POST', '/api/dev/pruefen', { website: 'https://a.de' }, y)).status, 403);
+  assert.equal((await call(e, 'GET', '/api/dev/meine', undefined, y)).j.darf, false);
+  assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, y)).j.kontakt, undefined, 'ohne eigenes Spiel kein Hinweis im Hub');
+  for (const t of [y, f]) { assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, t)).status, 403); assert.equal((await call(e, 'POST', '/api/dev/freigaben', { name: 'yixi', an: true }, t)).status, 403); }
+  assert.equal((await call(e, 'GET', '/api/dev/meine', undefined, l)).j.betreiber, true);
+  assert.equal((await call(e, 'POST', '/api/dev/freigaben', { name: '@gibtsnicht', an: true }, l)).status, 404);
+  assert.equal((await call(e, 'POST', '/api/dev/freigaben', { name: '@YIXI', an: true }, l)).status, 200);
+  assert.equal((await call(e, 'POST', '/api/dev/spiel', gut(), y)).status, 200);
+  // Freigabe entzogen: Spiel bleibt, Ändern geht nicht mehr, Hinweis im Hub, Löschen geht
+  const r = (await call(e, 'POST', '/api/dev/freigaben', { name: 'yixi', an: false }, l)).j;
+  assert.deepEqual(r.ohne, [{ name: 'Yixi', spiel: 'Idle Fisch' }]);
+  assert.equal((await call(e, 'PUT', '/api/dev/spiel/idle-fisch', gut(), y)).status, 403);
+  const s = (await call(e, 'GET', '/api/dev/spiele', undefined, y)).j; assert.equal(s.kontakt, true); assert.equal(s.spiele.length, 1);
+  assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, f)).j.kontakt, undefined);
+  assert.equal((await call(e, 'DELETE', '/api/dev/spiel/idle-fisch', undefined, y)).status, 200);
+  // Der Betreiber kann sich nicht selbst aussperren; nach dem Löschen rückt niemand über den Namen nach
+  await call(e, 'POST', '/api/dev/freigaben', { name: 'leif3', an: false }, l);
+  assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, l)).status, 200);
+  await call(e, 'POST', '/api/loeschen', { key: await schluessel('leif3', 'geheim123') }, l);
+  const l2 = await konto(e, 'leif3', false); e.DB = { ...e.DB };
+  assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, l2)).status, 403);
 });

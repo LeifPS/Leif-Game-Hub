@@ -1,5 +1,5 @@
 /* dev.leifps.de – Entwickler-Seite des Leif Game Hub. Eigene Anmeldung (dieselben Konten wie im Hub), Hash-Routen:
-   #/ Übersicht · #/neu · #/spiel/<id>/bearbeiten · #/spiel/<id>/statistik · #/vorgaben */
+   #/ Übersicht · #/neu · #/spiel/<id>/bearbeiten · #/spiel/<id>/statistik · #/vorgaben · #/freigaben (nur Betreiber) */
 (function () {
   'use strict';
   var app = document.getElementById('app');
@@ -21,7 +21,8 @@
     mitentwickler_unbekannt: 'Diesen Mitentwickler gibt es im Hub nicht', mitentwickler_selbst: 'Du kannst dich nicht selbst als Mitentwickler eintragen.',
     zu_viele_spiele: 'Du hast schon 10 Spiele eingereicht – das ist das Maximum.', zu_viele: 'Gerade zu viele Anfragen – bitte kurz warten.',
     nur_besitzer: 'Das darf nur, wer das Spiel eingereicht hat.', nicht_beteiligt: 'Dafür bist du nicht als Entwickler eingetragen.', unbekannt: 'Das gibt es nicht (mehr).',
-    zu_gross: 'Die Eingabe ist zu groß.'
+    zu_gross: 'Die Eingabe ist zu groß.', nicht_freigegeben: 'Dein Konto ist zum Einreichen nicht freigegeben. Bitte melde dich bei leifps@icloud.com.',
+    konto_unbekannt: 'Dieses Konto gibt es im Hub nicht.', nur_betreiber: 'Das darf nur der Betreiber.'
   };
   // Zu welchem Feld im Formular ein Fehler gehört (die Meldung erscheint dann direkt dort)
   var FELD = { titel: 'titel', text: 'text', beschreibung: 'beschr', tags: 'tags', banner: 'banner', website: 'web', website_hub: 'web', repo: 'repo', screenshots: 'shots', trailer: 'trailer', release: 'release', version: 'version', mitentwickler: 'mit', mitentwickler_unbekannt: 'mit', mitentwickler_selbst: 'mit' };
@@ -53,7 +54,7 @@
     app.innerHTML = '';
     var nav = function (h, id, text) { return '<a href="' + h + '"' + (aktiv === id ? ' class="aktiv" aria-current="page"' : '') + '>' + text + '</a>'; };
     var k = el('<header class="kopf"><div class="innen"><a class="marke" href="#/"><img src="/logo/lgh-weiss.svg" alt=""><span>LGH Entwickler</span></a>' +
-      '<nav aria-label="Bereiche">' + nav('#/', 'start', 'Meine Spiele') + nav('#/neu', 'neu', 'Spiel einreichen') + nav('#/vorgaben', 'vorgaben', 'Vorgaben') + '</nav>' +
+      '<nav aria-label="Bereiche">' + nav('#/', 'start', 'Meine Spiele') + (daten && !daten.darf ? '' : nav('#/neu', 'neu', 'Spiel einreichen')) + (daten && daten.betreiber ? nav('#/freigaben', 'freigaben', 'Freigaben') : '') + nav('#/vorgaben', 'vorgaben', 'Vorgaben') + '</nav>' +
       '<div class="rechts"><span class="wer">@' + esc(konto.name) + '</span><a href="' + HUB + '" target="_blank" rel="noopener">Zum Hub</a><button type="button" data-aus>Abmelden</button></div></div></header>');
     k.querySelector('[data-aus]').addEventListener('click', function () { api('POST', '/api/abmelden', {}).then(abmelden); });
     var m = document.createElement('main'); m.appendChild(inhalt);
@@ -140,23 +141,26 @@
         w.appendChild(k);
       });
       var hub = daten.hub || [];
+      if (!daten.darf) w.appendChild(kontaktKasten());
+      if (!daten.darf && !daten.spiele.length && !hub.length) { rahmen(w, 'start'); return; }
       if (!daten.spiele.length && !hub.length) {
         var l = el('<section class="leer"><h1>Reich dein erstes Spiel ein</h1><p>Es muss schon irgendwo im Internet laufen. Halte die Adresse, einen Banner und mindestens drei Screenshots als Bild-Links bereit.</p>' +
           '<div class="knoepfe"><a class="btn haupt" href="#/neu">Spiel einreichen</a><button class="btn" type="button" data-ki>Auftrag für Claude kopieren</button></div><p class="klein leise">Mit dem Auftrag füllt Claude das Formular für dich aus, wenn es deinen Browser bedienen darf.</p></section>');
         l.querySelector('[data-ki]').addEventListener('click', function () { auftragKopieren(this, ''); });
         w.appendChild(l); rahmen(w, 'start'); return;
       }
-      w.appendChild(el('<div class="titelzeile"><h1>Meine Spiele</h1>' + (voll ? '<p>Mehr als ' + daten.max + ' Spiele pro Konto gehen nicht.</p>' : '<a class="btn haupt" href="#/neu">Spiel einreichen</a>') + '</div>'));
+      w.appendChild(el('<div class="titelzeile"><h1>Meine Spiele</h1>' + (!daten.darf ? '' : voll ? '<p>Mehr als ' + daten.max + ' Spiele pro Konto gehen nicht.</p>' : '<a class="btn haupt" href="#/neu">Spiel einreichen</a>') + '</div>'));
       var r = el('<div class="regal"></div>');
       daten.spiele.forEach(function (s) {
         var live = s.live !== false, id = esc(s.id);
         var k = el('<article class="spiel"><div class="banner"><img src="' + esc(s.banner) + '" alt=""></div><div class="daten"><h2>' + esc(s.name) + '</h2>' +
           '<div class="stand ' + (live ? 'live">Im Hub' : 'bald">Erscheint am ' + esc(datum(s.release))) + (s.version ? ', Version ' + esc(s.version) : '') + '</div>' +
           '<p class="leise">' + esc(s.text) + '</p>' + (s.ich_besitzer ? '' : '<p class="klein leise">Du bist Mitentwickler, eingereicht hat es @' + esc(s.besitzer) + '.</p>') + '<div class="knoepfe">' +
-          (s.ich_besitzer ? '<a class="btn" href="#/spiel/' + id + '/bearbeiten">Bearbeiten</a>' : '') + '<a class="btn" href="#/spiel/' + id + '/statistik">Statistik</a>' +
+          (s.ich_besitzer ? (daten.darf ? '<a class="btn" href="#/spiel/' + id + '/bearbeiten">Bearbeiten</a>' : '<button class="btn gefahr" type="button" data-weg>Löschen</button>') : '') + '<a class="btn" href="#/spiel/' + id + '/statistik">Statistik</a>' +
           (live ? '<a class="btn" href="' + HUB + '/#spiel/' + id + '" target="_blank" rel="noopener">Im Hub ansehen</a>' : '') +
           (s.ich_besitzer ? '' : '<button class="btn gefahr" type="button" data-aus>Austreten</button>') + '</div></div></article>');
-        var au = k.querySelector('[data-aus]');
+        var au = k.querySelector('[data-aus]'), weg = k.querySelector('[data-weg]');
+        if (weg) weg.addEventListener('click', function () { frage('„' + s.name + '“ löschen?', 'Das Spiel verschwindet aus dem Hub, die Statistik auch. Das lässt sich nicht rückgängig machen.', 'Spiel löschen', function () { api('DELETE', '/api/dev/spiel/' + s.id).then(function (r) { if (r.ok) nachricht = '„' + s.name + '“ ist gelöscht.'; seiteStart(); }); }); });
         if (au) au.addEventListener('click', function () { frage('Austreten?', 'Du stehst dann nicht mehr als Entwickler bei „' + s.name + '“ und siehst die Statistik nicht mehr.', 'Austreten', function () { api('POST', '/api/dev/spiel/' + s.id + '/austreten', {}).then(seiteStart); }); });
         r.appendChild(k);
       });
@@ -171,6 +175,38 @@
         w.appendChild(g);
       }
       rahmen(w, 'start');
+    });
+  }
+
+  /* ---------- Ohne Freigabe: Bitte um Kontakt in fünf Sprachen (public/dev/kontakt.js) ---------- */
+  function kontaktKasten() { return el('<section class="leer kontakt neu"><h1>leifps@icloud.com</h1>' + window.LghKontakt.html() + '</section>'); }
+
+  /* ---------- Freigaben (nur Betreiber) ---------- */
+  function seiteFreigaben() {
+    laden(function () {
+      if (!daten.betreiber) { location.hash = '#/'; return; }
+      var w = el('<div class="text"><div><h1>Wer darf einreichen?</h1><p class="leise" style="margin-top:12px">Nur diese Konten können Spiele in den Hub stellen und ändern. Nimmst du jemandem die Freigabe, bleiben seine Spiele im Hub.</p></div>' +
+        '<form class="feld"><label for="fg-name">Benutzername aus dem Hub</label><div class="mitknopf"><input id="fg-name" type="text" placeholder="@name" autocapitalize="none" autocomplete="off" spellcheck="false" required><button class="btn haupt" type="submit">Erlauben</button></div><span class="fehlertext" role="alert"></span></form>' +
+        '<section><h2>Freigegeben</h2><div class="freiliste" data-frei></div></section><section data-ohne-teil><h2>Spiel im Hub, aber keine Freigabe</h2><div class="freiliste" data-ohne></div></section></div>');
+      var fe = w.querySelector('.fehlertext'), ein = w.querySelector('input');
+      function zeile(name, info, knopf, tun) {
+        var z = el('<div class="freizeile neu"><span><b>@' + esc(name) + '</b>' + (info ? ' <span class="leise klein">' + esc(info) + '</span>' : '') + '</span>' + (knopf ? '<button type="button" class="btn">' + knopf + '</button>' : '') + '</div>');
+        if (knopf) z.querySelector('button').addEventListener('click', tun);
+        return z;
+      }
+      function zeigen(r) {
+        if (!r.ok) { fe.textContent = FEHLER[r.j.fehler] || 'Das hat nicht geklappt.'; return false; }
+        fe.textContent = '';
+        var a = w.querySelector('[data-frei]'), b = w.querySelector('[data-ohne]'); a.innerHTML = ''; b.innerHTML = '';
+        r.j.frei.forEach(function (x) { a.appendChild(zeile(x.name, x.betreiber ? 'Das bist du' : '', x.betreiber ? '' : 'Entziehen', function () { setzen(x.name, false); })); });
+        r.j.ohne.forEach(function (x) { b.appendChild(zeile(x.name, x.spiel, 'Erlauben', function () { setzen(x.name, true); })); });
+        w.querySelector('[data-ohne-teil]').hidden = !r.j.ohne.length;
+        return true;
+      }
+      function setzen(name, an) { return api('POST', '/api/dev/freigaben', { name: name, an: an }).then(zeigen); }
+      w.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); setzen(ein.value, true).then(function (ok) { if (ok) ein.value = ''; }); });
+      rahmen(w, 'freigaben');
+      api('GET', '/api/dev/freigaben').then(zeigen);
     });
   }
 
@@ -194,7 +230,11 @@
     }).catch(function () { return []; });
   }
   function seiteFormular(id) {
-    if (id) laden(function () { var s = daten.spiele.filter(function (x) { return x.id === id && x.ich_besitzer; })[0]; if (!s) { location.hash = '#/'; return; } formular(s); }); else formular(null);
+    laden(function () {
+      if (!daten.darf) { rahmen(kontaktKasten(), 'neu'); return; }
+      if (!id) { formular(null); return; }
+      var s = daten.spiele.filter(function (x) { return x.id === id && x.ich_besitzer; })[0]; if (!s) { location.hash = '#/'; return; } formular(s);
+    });
   }
   function formular(s) {
     var neu = !s, tut = neu ? 'Einreichen' : 'Speichern';
@@ -415,6 +455,7 @@
     var h = location.hash.replace(/^#\/?/, ''), t = h.split('/');
     if (h === '' ) return seiteStart();
     if (h === 'neu') return seiteFormular(null);
+    if (h === 'freigaben') return seiteFreigaben();
     if (h === 'vorgaben') return seiteVorgaben();
     if (t[0] === 'spiel' && /^[a-z0-9_-]+$/.test(t[1] || '')) {
       if (t[2] === 'bearbeiten') return seiteFormular(t[1]);
