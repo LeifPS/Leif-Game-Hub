@@ -64,15 +64,17 @@ export const MOEBEL = {
   vitrine: { name: 'Vitrine', platz: [1, 1], preis: 1600, schoen: 5, ruhm: 1, text: 'Zeigt dein bestes Modell. Besucher bringen etwas Hype.' },
 };
 export const RACKS = [null,
-  { name: 'Grafikkarten', pf: 2, kw: 3 }, { name: 'Rechenkarten G1', pf: 4.4, kw: 3.6 }, { name: 'KI-Beschleuniger B1', pf: 9.6, kw: 4.4 }, { name: 'KI-Beschleuniger B2', pf: 21, kw: 5.4 }, { name: 'Superknoten S1', pf: 46, kw: 6.8 },
-  { name: 'Superknoten S2', pf: 100, kw: 8.2 }, { name: 'Eigener Chip F1', pf: 220, kw: 10 }, { name: 'Eigener Chip F2', pf: 480, kw: 11 }, { name: 'Eigener Chip F3', pf: 1050, kw: 12.5 }, { name: 'Eigener Chip F4', pf: 2300, kw: 14 }];
+  { name: 'Envidia GTX', chips: 8, pf: 2, kw: 3 }, { name: 'Envidia V100', chips: 16, pf: 4.4, kw: 3.6 }, { name: 'Envidia A100', chips: 32, pf: 9.6, kw: 4.4 }, { name: 'Envidia H100', chips: 32, pf: 21, kw: 5.4 }, { name: 'Envidia NVL72', chips: 72, pf: 46, kw: 6.8 },
+  { name: 'Envidia Rubin', chips: 72, pf: 100, kw: 8.2 }, { name: 'Eigener Chip F1', chips: 96, pf: 220, kw: 10 }, { name: 'Eigener Chip F2', chips: 128, pf: 480, kw: 11 }, { name: 'Eigener Chip F3', chips: 192, pf: 1050, kw: 12.5 }, { name: 'Eigener Chip F4', chips: 256, pf: 2300, kw: 14 }];
 export const RACKPREIS = s => Math.round(9000 * Math.pow(1.95, s - 1) / 100) * 100;
 
 /* ---------- Gebäude und Strom ---------- */
 export const GEBAEUDE = [
-  { name: 'Hinterhof-Büro', w: 14, h: 10, preis: 0, miete: 1800 }, { name: 'Ladenbüro', w: 18, h: 13, preis: 110000, miete: 5200 }, { name: 'Bürohaus', w: 24, h: 15, preis: 900000, miete: 19000 },
-  { name: 'Technikhalle', w: 30, h: 18, preis: 7500000, miete: 78000 }, { name: 'Firmensitz', w: 36, h: 21, preis: 55000000, miete: 380000 }, { name: 'Campus', w: 44, h: 24, preis: 400000000, miete: 2200000 },
+  { name: 'Hinterhof-Büro', w: 14, h: 10, preis: 0, miete: 1800, stock: 0 }, { name: 'Ladenbüro', w: 18, h: 13, preis: 110000, miete: 5200, stock: 1 }, { name: 'Bürohaus', w: 24, h: 15, preis: 900000, miete: 19000, stock: 2 },
+  { name: 'Technikhalle', w: 30, h: 18, preis: 7500000, miete: 78000, stock: 3 }, { name: 'Firmensitz', w: 36, h: 21, preis: 55000000, miete: 380000, stock: 5 }, { name: 'Campus', w: 44, h: 24, preis: 400000000, miete: 2200000, stock: 8 },
   { name: 'Rechenhalle', w: 34, h: 20, preis: 0, miete: 32000, halle: 1 }, { name: 'Große Rechenhalle', w: 44, h: 26, preis: 14000000, miete: 130000, halle: 1 }, { name: 'Riesenhalle', w: 54, h: 30, preis: 120000000, miete: 640000, halle: 1 }];
+/* Die Zentrale kann in die Höhe wachsen. stock: so viele Stockwerke passen auf dieses Gebäude, n sind schon da */
+export const stockPreis = (stufe, n = 0) => { const g = GEBAEUDE[stufe]; return Math.round(g.preis * .6 * (1 + .2 * n) / 1000) * 1000; };
 /* Das nächstgrößere Gebäude. Büros im Ausland wachsen bis zur Technikhalle, die Zentrale bis zum Campus. */
 export const naechstesHaus = O => { const i = O.stufe + 1, g = GEBAEUDE[i]; return !g || !!g.halle !== !!GEBAEUDE[O.stufe].halle || O.ort && i === 4 ? null : g; };
 export const STROM = [
@@ -227,17 +229,17 @@ const FT = [
   ['sinnesdaten', 'Sensordaten', 'daten', 8, ['welttext', 'robotik'], { sammeln: .8, alg: 30 }, 'Roboter sammeln Daten in der echten Welt.'],
   ['traumdaten', 'Simulierte Welten', 'daten', 9, ['sinnesdaten'], { synthetik: 3, qualitaet: 8 }, 'Übungsdaten aus selbst gebauten Spielwelten.'],
 
-  ['rack2', 'Rechenkarten G1', 'technik', 2, [], { rack: 2 }, 'Neue Chips: doppelt so schnell.'],
+  ['rack2', 'Envidia V100', 'technik', 2, [], { rack: 2 }, 'Echte Rechenkarten statt Spiele-Grafikkarten: doppelt so schnell.'],
   ['strom1', 'Eigener Trafo', 'technik', 2, [], { }, 'Schaltet den Stromanschluss mit 260 kW frei.'],
-  ['rack3', 'KI-Beschleuniger B1', 'technik', 3, ['rack2'], { rack: 3 }, 'Chips nur für KI.'],
+  ['rack3', 'Envidia A100', 'technik', 3, ['rack2'], { rack: 3 }, 'Chips nur für KI.'],
   ['strom2', 'Umspannstation', 'technik', 4, ['strom1'], { }, 'Schaltet den Stromanschluss mit 700 kW frei.'],
   ['fluessig', 'Flüssigkühlung', 'technik', 4, ['rack3'], { }, 'Neues Möbel: kühlt viel mehr auf weniger Platz.'],
   ['rechenhalle', 'Eigene Rechenhalle', 'technik', 4, ['rack3', 'strom1'], { standorte: 1, halle: 1 }, 'Ein Standort mehr, und du kannst irgendwo auf der Welt eine ganze Halle nur für Server bauen.'],
-  ['rack4', 'KI-Beschleuniger B2', 'technik', 4, ['rack3'], { rack: 4 }, 'Noch einmal doppelt so schnell.'],
+  ['rack4', 'Envidia H100', 'technik', 4, ['rack3'], { rack: 4 }, 'Noch einmal doppelt so schnell.'],
   ['leitstand', 'Videowand', 'technik', 4, ['rack3'], { }, 'Neues Möbel: große Anzeige für den ganzen Raum.'],
-  ['rack5', 'Superknoten S1', 'technik', 5, ['rack4'], { rack: 5 }, 'Viele Chips, die wie einer rechnen.'],
+  ['rack5', 'Envidia NVL72', 'technik', 5, ['rack4'], { rack: 5 }, '72 Chips in einem Schrank, die wie ein einziger rechnen.'],
   ['solar', 'Solarpark', 'technik', 5, ['strom2'], { }, 'Sauberer Strom, 1.500 kW. Gut für den Ruf.'],
-  ['eigenchip', 'Superknoten S2', 'technik', 6, ['rack5', 'fluessig'], { rack: 6 }, 'Dieselbe Idee, doppelt so schnell und besser gekühlt.'],
+  ['eigenchip', 'Envidia Rubin', 'technik', 6, ['rack5', 'fluessig'], { rack: 6 }, 'Dieselbe Idee, doppelt so schnell und besser gekühlt.'],
   ['wind', 'Windpark', 'technik', 6, ['solar'], { }, 'Sauberer Strom, 3.200 kW.'],
   ['robotik', 'Testroboter', 'technik', 6, ['leitstand'], { }, 'Neues Möbel fürs Prüflabor.'],
   ['rack7', 'Eigener Chip F1', 'technik', 7, ['eigenchip'], { rack: 7 }, 'Dein erster selbst entworfener Chip, gebaut nur für deine Modelle.'],
@@ -382,6 +384,7 @@ export const ZIELE = [
   ...[[10, 1e4], [20, 3e4], [100, 1e5], [1000, 1e6], [10000, 1.2e7], [100000, 1.5e8], [1e6, 1e9], [1e7, 8e9]].map(([n, l], i) => ({ id: 'r' + n, titel: `${n.toLocaleString('de-DE')} PF Rechenleistung`, test: (s, k) => k.rechen().eigen >= n, stand: (s, k) => k.rechen().eigen / n, lohn: l })),
   ...[[5, 5e3], [10, 2e4], [20, 6e4], [30, 2e5], [60, 4e6], [90, 1e8], [112, 5e9]].map(([n, l], i) => ({ id: 'f' + n, titel: n > 111 ? 'Alles erforscht' : `${n} Forschungen`, test: s => Object.keys(s.fertig).length >= n, stand: s => Object.keys(s.fertig).length / n, lohn: l })),
   { id: 'lob', titel: '25-mal jemanden gelobt', test: s => (s.statistik.lob || 0) >= 25, stand: s => (s.statistik.lob || 0) / 25, lohn: 2e4 }, { id: 'bonus', titel: '20 Boni gezahlt', test: s => (s.statistik.bonus || 0) >= 20, stand: s => (s.statistik.bonus || 0) / 20, lohn: 5e4 },
+  ...[[1, 'Ein Stockwerk obendrauf', 4e4], [3, 'Drei Stockwerke', 3e6], [8, 'Der höchste Turm der Stadt', 2e8]].map(([n, t, l]) => ({ id: 'sw' + n, titel: t, test: s => (s.etagen || 0) >= n, stand: s => (s.etagen || 0) / n, lohn: l })),
   ...[[1, 'Ein Büro im Ausland', 8e4], [3, 'Drei Standorte', 1e6], [6, 'Sechs Standorte', 1.5e7], [10, 'Zehn Standorte', 2e8], [13, 'Auf der ganzen Welt zu Hause', 1e9]].map(([n, t, l]) => ({ id: 'st' + n, titel: t, test: s => (s.orte || []).length >= n, stand: s => (s.orte || []).length / n, lohn: l })), ...[[1, 'Ein neuer Markt erobert', 3e5], [4, 'Vier neue Märkte erobert', 2e7], [8, 'Alle Märkte der Welt erobert', 5e8]].map(([n, t, l]) => ({ id: 'mk' + n, titel: t, test: s => Object.values(s.regionen || {}).filter(z => z >= .7).length >= n, stand: s => Object.values(s.regionen || {}).filter(z => z >= .7).length / n, lohn: l })),
   ...[[1, 'Der erste Firmenanteil', 2e5], [10, 'Zehn Pakete Firmenanteile', 4e6], [40, 'Vierzig Pakete Firmenanteile', 8e7]].map(([n, t, l]) => ({ id: 'an' + n, titel: t, test: (s, k) => k.allePakete() >= n, stand: (s, k) => k.allePakete() / n, lohn: l })), ...[[1, 'Eine Computer-Firma gehört dir', 2e7], [3, 'Drei Computer-Firmen gehören dir', 2e8], [6, 'Sechs Computer-Firmen gehören dir', 2e9]].map(([n, t, l]) => ({ id: 'ub' + n, titel: t, test: (s, k) => k.mehrheiten() >= n, stand: (s, k) => k.mehrheiten() / n, lohn: l })),
   { id: 'lizenz', titel: '4 Firmen nutzen deinen Bauplan', test: s => (s.bau || []).some(b => b.kunden.length >= 4), stand: s => Math.max(0, ...(s.bau || []).map(b => b.kunden.length)) / 4, lohn: 3e5 }, { id: 'uebung', titel: 'Ein Bauplan mit Übung 95', test: s => (s.bau || []).some(b => b.u >= 95), stand: s => Math.max(0, ...(s.bau || []).map(b => b.u)) / 95, lohn: 1e5 },

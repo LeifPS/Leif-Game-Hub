@@ -9,6 +9,7 @@ import { Spiel } from '../public/aitycoon/kern.js';
 import { TESTS, ergebnis, eintrag, wertVon, testWoche, erschienen, folieVomTeam, folienWirkung, feldListe, passend } from '../public/aitycoon/tests.js';
 import { plane, setzeUm, streifen, ZWECKE } from '../public/aitycoon/planer.js';
 import { KARTE, KB, punkt } from '../public/aitycoon/karte.js';
+import { datenblatt, chips, gelernt, verlust } from '../public/aitycoon/datenblatt.js';
 import { BAUTEN, FORSCHUNG, GEBAEUDE, KAMPAGNEN, ORTE, PARKS, REGIONEN, RACKS, RIVALEN, STROM, TECHNIK, ZIELE } from '../public/aitycoon/daten.js';
 
 const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -207,4 +208,21 @@ test('Benchmarks: Folie, Weltrekord und wer für die Tests lernt, fliegt auf', (
 });
 test('Disziplinen der eigenen Modelle kommen beim Server an', async () => {
   const env = umgebung(), ruf = macher(env), a = (await ruf(null, 'neu', {}))[1]; await ruf(a, 'karte', { karte: { name: 'A', tag: 5, best: 1300, reihen: { chat: [['Skip 1', 1300, [1310, 1290, 'x']], ['Skip 0', 1200, [1]]] } }, grundriss: null }); assert.deepEqual((await ruf(a, 'firmen'))[1][0].reihen.chat, [['Skip 1', 1300, [1310, 1290, 0]], ['Skip 0', 1200]]);
+});
+
+test('Stockwerke: bauen, einrichten, umziehen, zusammen zählen', () => {
+  const k = Spiel.neu(), s = k.s; assert.equal(k.stockMax(), 0); assert.ok(!k.baueStock()); s.geld = 1e12; k.vergroessere(); k.vergroessere();
+  assert.equal(k.stockMax(), GEBAEUDE[2].stock); let n = 0; while (k.baueStock()) n++; assert.equal(n, k.stockMax()); assert.equal(s.etagen, n);
+  const p = plane(k, { art: 'neu', zweck: 'gemischt', teil: .5 }, -1); assert.ok(p.ok, p.grund); assert.ok(setzeUm(k, p)); assert.ok(s.raeume.some((r) => r.o === -1)); assert.ok(setzeUm(k, plane(k, { art: 'neu', zweck: 'gemischt', teil: .5 }, -2))); assert.equal(s.raeume.filter((r) => r.typ === 'chef').length, 1); // nur ein Chefbüro im ganzen Haus
+  const oben = s.raeume.filter((r) => r.o === -1).length; assert.ok(k.rechen().orte.every((q) => q.o >= 0)); k.geheZu(-1); assert.equal(k.sicht.raeume.length, oben); k.geheZu(0); assert.ok(k.vergroessere()); assert.equal(s.raeume.filter((r) => r.o === -1).length, oben);
+  for (const r of s.raeume.filter((q) => !(q.o > 0))) assert.ok(r.x >= 0 && r.z >= 0 && r.x + r.w <= GEBAEUDE[s.stufe].w && r.z + r.h <= GEBAEUDE[s.stufe].h, r.typ);
+  for (let i = 0; i < 60; i++) { k.tagVor(); s.ereignis = null; } assert.ok(Number.isFinite(s.geld));
+});
+test('Stockwerke kommen über den Server bei den anderen an, höchstens acht', async () => {
+  const ruf = macher(umgebung()), [, a] = await ruf(null, 'neu', {}); await ruf(a, 'karte', { karte: { name: 'Turm', etagen: 99 }, grundriss: { stufe: 3, etagen: 3 } });
+  assert.equal((await ruf(a, 'firmen'))[1][0].etagen, 8); assert.equal((await ruf(a, 'grundriss?id=' + a.id))[1].etagen, 3);
+});
+test('Datenblatt: echte Größenordnungen, für jede Modellart', () => {
+  for (const art of ['chat', 'code', 'bild', 'ton', 'video', 'agent']) for (const groesse of [2, 40, 500, 10000]) for (const technik of [[], ['experten', 'kontext', 'diffusion', 'gehoer', 'drehbuch', 'gedaechtnis']]) { const z = datenblatt({ art, groesse, technik }, 1, 1); assert.ok(z.length >= 4); assert.doesNotMatch(JSON.stringify(z), /NaN|undefined|Infinity/); }
+  assert.ok(gelernt('chat', 40, 1)[0] > 1e12 && gelernt('chat', 40, 1)[0] < 2e13); assert.ok(verlust(1100) > verlust(2400)); assert.ok(RACKS.slice(1).every((r) => r.chips > 0)); assert.ok(chips(141, 3) > 50);
 });
