@@ -178,7 +178,7 @@ export const SCHEMA = [
     PRIMARY KEY (game, user_id)
   )`,
   `CREATE INDEX IF NOT EXISTS dev_co_user ON dev_co(user_id)`,
-  // Wer auf dev.leifps.de einreichen darf: rolle 'frei' (vom Betreiber erlaubt) oder 'betreiber' (darf selbst einreichen und andere freigeben)
+  // Wer auf dev.leifps.de einreichen darf: rolle 'frei' (vom Betreiber erlaubt) oder 'besitzer' (der Betreiber: darf selbst einreichen und andere freigeben)
   `CREATE TABLE IF NOT EXISTS dev_rechte (
     user_id INTEGER PRIMARY KEY,
     rolle TEXT NOT NULL,

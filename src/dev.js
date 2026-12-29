@@ -11,8 +11,12 @@ const FARBEN = ['#5b8fc9', '#6fa86a', '#c9795b', '#a06fc9', '#c9b45b', '#5bb5b0'
 
 // Das Konto des Betreibers. Der Name zählt nur ein einziges Mal: Danach hängt das Recht an der Konto-Nummer, ein späteres
 // Umbenennen ändert nichts, und wer den Namen danach bekommt, hat keine Rechte.
-export const BETREIBER = 'leif3';
-export const betreiberEintragen = (db) => db.prepare("INSERT OR REPLACE INTO dev_rechte (user_id, rolle, seit) SELECT id, 'betreiber', created FROM users WHERE name_lc = ? AND NOT EXISTS (SELECT 1 FROM dev_rechte WHERE rolle = 'betreiber')").bind(BETREIBER).run();
+export const BETREIBER = 'leif';
+export const betreiberEintragen = (db) => db.batch([
+  // Kurz nach dem Start stand hier versehentlich das Zweitkonto leif3 (Rolle 'betreiber'): Es darf nur noch einreichen
+  db.prepare("UPDATE dev_rechte SET rolle = 'frei' WHERE rolle = 'betreiber'"),
+  db.prepare("INSERT OR REPLACE INTO dev_rechte (user_id, rolle, seit) SELECT id, 'besitzer', created FROM users WHERE name_lc = ? AND NOT EXISTS (SELECT 1 FROM dev_rechte WHERE rolle = 'besitzer')").bind(BETREIBER),
+]);
 
 const sauber = (t, max) => (typeof t === 'string' ? t.normalize('NFC').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f<>]/g, '').trim() : '').slice(0, max);
 const ohneBreaks = (t) => t.replace(/\s+/g, ' ').trim();
@@ -52,7 +56,7 @@ export function devModul(h) {
     const r = await db.prepare("SELECT u.name, r.rolle FROM dev_rechte r JOIN users u ON u.id = r.user_id ORDER BY r.rolle, u.name_lc").all();
     // Konten, die schon ein Spiel im Hub haben, aber (noch) nicht freigegeben sind
     const w = await db.prepare('SELECT u.name, g.title FROM dev_games g JOIN users u ON u.id = g.owner_id WHERE NOT EXISTS (SELECT 1 FROM dev_rechte r WHERE r.user_id = g.owner_id) ORDER BY g.created').all();
-    return antwort({ frei: r.results.map((x) => ({ name: x.name, betreiber: x.rolle === 'betreiber' })), ohne: w.results.map((x) => ({ name: x.name, spiel: x.title })) });
+    return antwort({ frei: r.results.map((x) => ({ name: x.name, betreiber: x.rolle === 'besitzer' })), ohne: w.results.map((x) => ({ name: x.name, spiel: x.title })) });
   }
   async function freigeben(request, db, jetzt) {
     const { b } = await lies(request);
@@ -144,7 +148,7 @@ export function devModul(h) {
     }
     const n2 = await namenZu(db, einl.map((e) => e.owner_id));
     const ro = await rolle(db, s.id);
-    return antwort({ darf: !!ro, betreiber: ro === 'betreiber', spiele, hub: await hubSpiele(db, s, games, new Set(gs.map((g) => g.id))), einladungen: einl.map((e) => ({ spiel: e.id, titel: e.title, von: (n2.get(e.owner_id) || {}).name })), max: MAX_SPIELE });
+    return antwort({ darf: !!ro, betreiber: ro === 'besitzer', spiele, hub: await hubSpiele(db, s, games, new Set(gs.map((g) => g.id))), einladungen: einl.map((e) => ({ spiel: e.id, titel: e.title, von: (n2.get(e.owner_id) || {}).name })), max: MAX_SPIELE });
   }
 
   /* ---------- Prüfen der Eingaben ---------- */
@@ -371,7 +375,7 @@ export function devModul(h) {
   async function route(request, env, db, s, jetzt, m, pfad, games, f) {
     const gamesIds = games.ids;
     if (pfad === '/api/dev/freigaben' && (m === 'GET' || m === 'POST')) {
-      if ((await rolle(db, s.id)) !== 'betreiber') return fehler(403, 'nur_betreiber');
+      if ((await rolle(db, s.id)) !== 'besitzer') return fehler(403, 'nur_betreiber');
       return m === 'GET' ? await freigaben(db) : await freigeben(request, db, jetzt);
     }
     // Einreichen, Bearbeiten und Adresse prüfen nur mit Freigabe. Das eigene Spiel löschen darf man immer.

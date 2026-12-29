@@ -164,7 +164,8 @@ test('Statistik auch für Spiele aus games.json, nur für die eingetragenen Entw
 });
 
 test('Nur freigegebene Konten reichen ein, der Betreiber verwaltet die Freigaben', async () => {
-  const e = env(); const y = await konto(e, 'Yixi', false); const l = await konto(e, 'leif3', false); const f = await konto(e, 'Frei');
+  const e = env(); const y = await konto(e, 'Yixi', false); const l = await konto(e, 'leif', false); const f = await konto(e, 'Frei');
+  const l3 = await konto(e, 'leif3', false); e.DB.raw.prepare("INSERT INTO dev_rechte SELECT id, 'betreiber', 0 FROM users WHERE name = 'leif3'").run();
   // Wie nach dem Deploy: Das Betreiber-Konto gibt es schon, der Worker startet neu (neues DB-Objekt, gleiche Daten)
   e.DB = { ...e.DB };
   const x = await call(e, 'POST', '/api/dev/spiel', gut(), y);
@@ -174,6 +175,7 @@ test('Nur freigegebene Konten reichen ein, der Betreiber verwaltet die Freigaben
   assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, y)).j.kontakt, undefined, 'ohne eigenes Spiel kein Hinweis im Hub');
   for (const t of [y, f]) { assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, t)).status, 403); assert.equal((await call(e, 'POST', '/api/dev/freigaben', { name: 'yixi', an: true }, t)).status, 403); }
   assert.equal((await call(e, 'GET', '/api/dev/meine', undefined, l)).j.betreiber, true);
+  const m3 = (await call(e, 'GET', '/api/dev/meine', undefined, l3)).j; assert.equal(m3.betreiber, false); assert.equal(m3.darf, true);
   assert.equal((await call(e, 'POST', '/api/dev/freigaben', { name: '@gibtsnicht', an: true }, l)).status, 404);
   assert.equal((await call(e, 'POST', '/api/dev/freigaben', { name: '@YIXI', an: true }, l)).status, 200);
   assert.equal((await call(e, 'POST', '/api/dev/spiel', gut(), y)).status, 200);
@@ -185,9 +187,9 @@ test('Nur freigegebene Konten reichen ein, der Betreiber verwaltet die Freigaben
   assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, f)).j.kontakt, undefined);
   assert.equal((await call(e, 'DELETE', '/api/dev/spiel/idle-fisch', undefined, y)).status, 200);
   // Der Betreiber kann sich nicht selbst aussperren; nach dem Löschen rückt niemand über den Namen nach
-  await call(e, 'POST', '/api/dev/freigaben', { name: 'leif3', an: false }, l);
+  await call(e, 'POST', '/api/dev/freigaben', { name: 'leif', an: false }, l);
   assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, l)).status, 200);
-  await call(e, 'POST', '/api/loeschen', { key: await schluessel('leif3', 'geheim123') }, l);
-  const l2 = await konto(e, 'leif3', false); e.DB = { ...e.DB };
+  await call(e, 'POST', '/api/loeschen', { key: await schluessel('leif', 'geheim123') }, l);
+  const l2 = await konto(e, 'leif', false); e.DB = { ...e.DB };
   assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, l2)).status, 403);
 });
