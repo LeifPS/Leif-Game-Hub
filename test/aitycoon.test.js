@@ -6,6 +6,7 @@ import { AiTycoonWelt, aitycoonWeiche } from '../src/aitycoon.js';
 import { neueWelt, weiter, aktion, glaubhaft, JAHR, ergaenze, ohneAnteile } from '../src/aitycoon-welt.js';
 import { nachfolger, linie, erster, bessereNamen } from '../public/aitycoon/namen.js';
 import { Spiel } from '../public/aitycoon/kern.js';
+import { TESTS, ergebnis, eintrag, wertVon, testWoche, erschienen, folieVomTeam, folienWirkung, feldListe, passend } from '../public/aitycoon/tests.js';
 import { plane, setzeUm, streifen, ZWECKE } from '../public/aitycoon/planer.js';
 import { KARTE, KB, punkt } from '../public/aitycoon/karte.js';
 import { BAUTEN, FORSCHUNG, GEBAEUDE, KAMPAGNEN, ORTE, PARKS, REGIONEN, RACKS, RIVALEN, STROM, TECHNIK, ZIELE } from '../public/aitycoon/daten.js';
@@ -191,4 +192,19 @@ test('Einrichten: das ganze Gebäude auf einmal, jeder Raum ist erreichbar und n
     const P = k.plan, w = P.flut(P.eingang.x, P.eingang.z); for (const r of s.raeume) { assert.ok(P.raumBegehbar(r), r.typ); const t = r.tuer, [x, z] = [[0, -1], [1, 0], [0, 1], [-1, 0]][t.s]; assert.ok(w[P.i(t.x + x, t.z + z)] >= 0, r.typ + ' hat keinen Weg'); } assert.equal(new Set(s.moebel.map((m) => m.id)).size, s.moebel.length); for (let i = 0; i < 20; i++) { k.tagVor(); s.ereignis = null; }
   }
   const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }); k.s.geld = 1e6; setzeUm(k, plane(k, { art: 'neu', zweck: 'forschung', teil: .6 })); for (let i = 0; i < 9; i++) k.s.bewerber.push(k.mensch('forschen', 50)); const { l } = k.besetzung(); assert.ok(l.length > 1); assert.equal(k.besetze(), l.length); assert.ok(k.s.leute.every((q) => q.platz));
+});
+test('Benchmarks: echte Tests, die Kurven passen zur Wirklichkeit und werden mit der Zeit geknackt', () => {
+  const t = Object.values(TESTS), w = (id, j) => ergebnis(TESTS[id], 1115 + 215 * Math.pow(j, .6)); assert.ok(t.length >= 50); assert.equal(new Set(t.map((q) => q.name)).size, t.length); for (const q of t) for (let p = 900; p < 3600; p += 90) assert.ok(ergebnis(q, p + 90) >= ergebnis(q, p), q.name);
+  assert.ok(w('mmlu', .5) < 65 && w('mmlu', 3) > 85); assert.ok(w('swe', 4) > 20 && w('swe', 4) < 45); assert.ok(w('hle', 10) > 12 && w('hle', 10) < 30 && w('hle', 20) > 65 && w('hle', 20) < 85); assert.ok(w('metr', 20) > 30 && w('metr', 20) < 50); for (const q of t) assert.ok(ergebnis(q, 2770) > ergebnis(q, 1300)); // Stand Ende 2026 liegt etwa bei Jahr 20
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), s = k.s; s.geld = 1e8; assert.ok(!s.tests.hle); for (const r of RIVALEN) Object.assign(s.rivalen[r.id], { p: 2300, v: 9, name: r.modell + ' 5', ab: 1, naechst: 1e9 }); s.tag = 336 * 15; testWoche(k, 1); assert.ok(s.tests.hle !== undefined && s.testVoll.gsm8k !== undefined && erschienen(k, 'chat').length > 8);
+});
+test('Benchmarks: Folie, Weltrekord und wer für die Tests lernt, fliegt auf', () => {
+  const k = Spiel.neu({ name: 'Arven', farbe: '#ff5a2a', modell: 'Skip' }), s = k.s; s.geld = 1e8; for (const f of ['vortraining', 'lernrate', 'groesse1', 'groesse2']) s.fertig[f] = 1; k.eff(); Object.assign(s.rivalen.offenai, { p: 1150, v: 2, name: 'GePeTe 1.5', ab: 1, naechst: 1e9 }); testWoche(k, 1);
+  const e = k.entwurf('chat'); k.schliesseLuecke(e); const p = k.starte(e).projekt; p.phase = 'training'; p.gerechnet = p.b.rechnen; k.trainingEnde(p); p.fein = 1; p.fehlerWeg = p.fehlerDa; p.lehre = [{ l: 'aufTests' }]; p.schule = [];
+  const v = k.vorschau(p, 1), q = eintrag({ name: p.name, art: 'chat', gesamt: v.gesamt, felder: v.felder }), ids = folieVomTeam(k, q); assert.ok(ids.length); assert.ok(folienWirkung(k, q, { ids }).hype > 0); assert.equal(folienWirkung(k, q, { ids, schnitt: true }).chance > 0, true); assert.equal(folienWirkung(k, q, { ids: [] }).hype, 0);
+  const m = k.veroeffentliche(p.id, { art: 'live', folie: { ids } }); assert.ok(m.testplus > 40 && m.rekorde.length > 0 && m.folie.ids.length); assert.ok(s.statistik.rekorde > 0); const t = passend(k, 'chat', m.gesamt)[0], hoch = wertVon(t, eintrag(m)); s.nachpruef = [[m.id, s.tag, 1]]; const vt = s.vertrauen; k.nachpruefen(); assert.ok(!m.testplus && m.entlarvt !== undefined && s.vertrauen < vt); assert.ok(wertVon(t, eintrag(m)) < hoch); assert.equal(s.nachpruef.length, 0);
+  assert.equal(k.meineReihen().chat[0][2].length, 3); k.mitspieler = [{ id: 'x', name: 'Mia', farbe: '#112233', reihen: { chat: [['Mio 1', 1300, [1320, 1290, 1280]]] } }]; assert.ok(feldListe(k, 'chat').some((x) => x.n === 'Mio 1' && x.f));
+});
+test('Disziplinen der eigenen Modelle kommen beim Server an', async () => {
+  const env = umgebung(), ruf = macher(env), a = (await ruf(null, 'neu', {}))[1]; await ruf(a, 'karte', { karte: { name: 'A', tag: 5, best: 1300, reihen: { chat: [['Skip 1', 1300, [1310, 1290, 'x']], ['Skip 0', 1200, [1]]] } }, grundriss: null }); assert.deepEqual((await ruf(a, 'firmen'))[1][0].reihen.chat, [['Skip 1', 1300, [1310, 1290, 0]], ['Skip 0', 1200]]);
 });
