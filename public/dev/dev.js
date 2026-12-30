@@ -152,9 +152,9 @@
       w.appendChild(el('<div class="titelzeile"><h1>Meine Spiele</h1>' + (!daten.darf ? '' : voll ? '<p>Mehr als ' + daten.max + ' Spiele pro Konto gehen nicht.</p>' : '<a class="btn haupt" href="#/neu">Spiel einreichen</a>') + '</div>'));
       var r = el('<div class="regal"></div>');
       daten.spiele.forEach(function (s) {
-        var live = s.live !== false, id = esc(s.id);
+        var live = s.live !== false && !s.aus, id = esc(s.id);
         var k = el('<article class="spiel"><div class="banner"><img src="' + esc(s.banner) + '" alt=""></div><div class="daten"><h2>' + esc(s.name) + '</h2>' +
-          '<div class="stand ' + (live ? 'live">Im Hub' : 'bald">Erscheint am ' + esc(datum(s.release))) + (s.version ? ', Version ' + esc(s.version) : '') + '</div>' +
+          '<div class="stand ' + (live ? 'live">Im Hub' : s.aus ? 'bald">Vom Betreiber deaktiviert' : 'bald">Erscheint am ' + esc(datum(s.release))) + (s.version ? ', Version ' + esc(s.version) : '') + '</div>' +
           '<p class="leise">' + esc(s.text) + '</p>' + (s.ich_besitzer ? '' : '<p class="klein leise">Du bist Mitentwickler, eingereicht hat es @' + esc(s.besitzer) + '.</p>') + '<div class="knoepfe">' +
           (s.ich_besitzer ? (daten.darf ? '<a class="btn" href="#/spiel/' + id + '/bearbeiten">Bearbeiten</a>' : '<button class="btn gefahr" type="button" data-weg>Löschen</button>') : '') + '<a class="btn" href="#/spiel/' + id + '/statistik">Statistik</a>' +
           (live ? '<a class="btn" href="' + HUB + '/#spiel/' + id + '" target="_blank" rel="noopener">Im Hub ansehen</a>' : '') +
@@ -187,7 +187,8 @@
       if (!daten.betreiber) { location.hash = '#/'; return; }
       var w = el('<div class="text"><div><h1>Wer darf einreichen?</h1><p class="leise" style="margin-top:12px">Nur diese Konten können Spiele in den Hub stellen und ändern. Nimmst du jemandem die Freigabe, bleiben seine Spiele im Hub.</p></div>' +
         '<form class="feld"><label for="fg-name">Benutzername aus dem Hub</label><div class="mitknopf"><input id="fg-name" type="text" placeholder="@name" autocapitalize="none" autocomplete="off" spellcheck="false" required><button class="btn haupt" type="submit">Erlauben</button></div><span class="fehlertext" role="alert"></span></form>' +
-        '<section><h2>Freigegeben</h2><div class="freiliste" data-frei></div></section><section data-ohne-teil><h2>Spiel im Hub, aber keine Freigabe</h2><div class="freiliste" data-ohne></div></section></div>');
+        '<section><h2>Freigegeben</h2><div class="freiliste" data-frei></div></section><section data-ohne-teil><h2>Spiel eingereicht, aber keine Freigabe</h2><div class="freiliste" data-ohne></div></section>' +
+        '<section data-spiele-teil><h2>Eingereichte Spiele</h2><p class="leise klein" style="margin-top:6px">Deaktivierte Spiele sieht im Hub niemand. Gelöscht wird dabei nichts.</p><div class="freiliste" data-spiele></div></section></div>');
       var fe = w.querySelector('.fehlertext'), ein = w.querySelector('input');
       function zeile(name, info, knopf, tun) {
         var z = el('<div class="freizeile neu"><span><b>@' + esc(name) + '</b>' + (info ? ' <span class="leise klein">' + esc(info) + '</span>' : '') + '</span>' + (knopf ? '<button type="button" class="btn">' + knopf + '</button>' : '') + '</div>');
@@ -201,6 +202,13 @@
         r.j.frei.forEach(function (x) { a.appendChild(zeile(x.name, x.betreiber ? 'Das bist du' : '', x.betreiber ? '' : 'Entziehen', function () { setzen(x.name, false); })); });
         r.j.ohne.forEach(function (x) { b.appendChild(zeile(x.name, x.spiel, 'Erlauben', function () { setzen(x.name, true); })); });
         w.querySelector('[data-ohne-teil]').hidden = !r.j.ohne.length;
+        var c = w.querySelector('[data-spiele]'); c.innerHTML = '';
+        r.j.spiele.forEach(function (x) {
+          var z = el('<div class="freizeile neu"><span><b>' + esc(x.titel) + '</b> <span class="leise klein">von @' + esc(x.von) + (x.aus ? ', deaktiviert' : '') + '</span></span><button type="button" class="btn">' + (x.aus ? 'Aktivieren' : 'Deaktivieren') + '</button></div>');
+          z.querySelector('button').addEventListener('click', function () { api('POST', '/api/dev/schalten', { spiel: x.id, an: x.aus }).then(zeigen); });
+          c.appendChild(z);
+        });
+        w.querySelector('[data-spiele-teil]').hidden = !r.j.spiele.length;
         return true;
       }
       function setzen(name, an) { return api('POST', '/api/dev/freigaben', { name: name, an: an }).then(zeigen); }

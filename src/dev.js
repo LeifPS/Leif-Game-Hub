@@ -56,7 +56,8 @@ export function devModul(h) {
     const r = await db.prepare("SELECT u.name, r.rolle FROM dev_rechte r JOIN users u ON u.id = r.user_id ORDER BY r.rolle, u.name_lc").all();
     // Konten, die schon ein Spiel im Hub haben, aber (noch) nicht freigegeben sind
     const w = await db.prepare('SELECT u.name, g.title FROM dev_games g JOIN users u ON u.id = g.owner_id WHERE NOT EXISTS (SELECT 1 FROM dev_rechte r WHERE r.user_id = g.owner_id) ORDER BY g.created').all();
-    return antwort({ frei: r.results.map((x) => ({ name: x.name, betreiber: x.rolle === 'besitzer' })), ohne: w.results.map((x) => ({ name: x.name, spiel: x.title })) });
+    const sp = await db.prepare('SELECT g.id, g.title, u.name, a.game AS aus FROM dev_games g JOIN users u ON u.id = g.owner_id LEFT JOIN dev_aus a ON a.game = g.id ORDER BY g.created').all();
+    return antwort({ spiele: sp.results.map((x) => ({ id: x.id, titel: x.title, von: x.name, aus: !!x.aus })), frei: r.results.map((x) => ({ name: x.name, betreiber: x.rolle === 'besitzer' })), ohne: w.results.map((x) => ({ name: x.name, spiel: x.title })) });
   }
   async function freigeben(request, db, jetzt) {
     const { b } = await lies(request);
@@ -66,6 +67,15 @@ export function devModul(h) {
     if (!u) return fehler(404, 'konto_unbekannt');
     if (b.an) await db.prepare("INSERT OR IGNORE INTO dev_rechte (user_id, rolle, seit) VALUES (?, 'frei', ?)").bind(u.id, jetzt).run();
     else await db.prepare("DELETE FROM dev_rechte WHERE user_id = ? AND rolle = 'frei'").bind(u.id).run();
+    return await freigaben(db);
+  }
+
+  async function schalten(request, db, jetzt) {
+    const { b } = await lies(request);
+    if (!b || typeof b.spiel !== 'string' || typeof b.an !== 'boolean') return fehler(400, 'eingabe');
+    if (!(await db.prepare('SELECT 1 AS x FROM dev_games WHERE id = ?').bind(b.spiel).first())) return fehler(404, 'unbekannt');
+    if (b.an) await db.prepare('DELETE FROM dev_aus WHERE game = ?').bind(b.spiel).run();
+    else await db.prepare('INSERT OR IGNORE INTO dev_aus (game, seit) VALUES (?, ?)').bind(b.spiel, jetzt).run();
     return await freigaben(db);
   }
 
@@ -104,8 +114,10 @@ export function devModul(h) {
     const co = (await db.prepare('SELECT game, user_id, accepted FROM dev_co').all()).results;
     co.forEach((c) => ids.add(c.user_id));
     const n = await namenZu(db, [...ids]);
+    const aus = new Set((await db.prepare('SELECT game FROM dev_aus').all()).results.map((x) => x.game));
     const out = [];
     for (const g of gs) {
+      if (aus.has(g.id)) continue;   // vom Betreiber deaktiviert
       const mit = co.filter((c) => c.game === g.id && c.accepted).map((c) => c.user_id);
       const beteiligt = s.id === g.owner_id || mit.includes(s.id), live = !g.release || g.release <= jetzt;
       const entw = [g.owner_id, ...mit].map((id) => (n.get(id) || {}).name).filter(Boolean);
@@ -136,13 +148,14 @@ export function devModul(h) {
   async function meine(db, s, jetzt, games) {
     const gs = (await db.prepare('SELECT g.* FROM dev_games g WHERE g.owner_id = ?1 OR EXISTS (SELECT 1 FROM dev_co c WHERE c.game = g.id AND c.user_id = ?1 AND c.accepted = 1) ORDER BY g.created').bind(s.id).all()).results;
     const einl = (await db.prepare('SELECT g.id, g.title, g.owner_id, c.invited FROM dev_co c JOIN dev_games g ON g.id = c.game WHERE c.user_id = ? AND c.accepted = 0').bind(s.id).all()).results;
+    const aus = new Set((await db.prepare('SELECT game FROM dev_aus').all()).results.map((x) => x.game));
     const spiele = [];
     for (const g of gs) {
       const co = await mitglieder(db, g.id);
       const n = await namenZu(db, [g.owner_id, ...co.map((c) => c.user_id)]);
       const z = await zeile(db, g, jetzt, s, n);
       spiele.push({
-        ...z, ich_besitzer: g.owner_id === s.id, besitzer: (n.get(g.owner_id) || {}).name, shots: lesen(g.shots, []), trailer: lesen(g.trailer, []), banner: g.banner,
+        ...z, aus: aus.has(g.id), ich_besitzer: g.owner_id === s.id, besitzer: (n.get(g.owner_id) || {}).name, shots: lesen(g.shots, []), trailer: lesen(g.trailer, []), banner: g.banner,
         mitentwickler: co.map((c) => ({ name: (n.get(c.user_id) || {}).name, zugestimmt: !!c.accepted })), release_unix: g.release,
       });
     }
@@ -276,7 +289,7 @@ export function devModul(h) {
     if (!g) return fehler(404, 'unbekannt');
     if (g.owner_id !== s.id) return fehler(403, 'nur_besitzer');
     await db.batch([
-      db.prepare('DELETE FROM dev_games WHERE id = ?').bind(id), db.prepare('DELETE FROM dev_co WHERE game = ?').bind(id),
+      db.prepare('DELETE FROM dev_games WHERE id = ?').bind(id), db.prepare('DELETE FROM dev_aus WHERE game = ?').bind(id), db.prepare('DELETE FROM dev_co WHERE game = ?').bind(id),
       db.prepare('DELETE FROM spiel_tag WHERE game = ?').bind(id),
     ]);
     return antwort({ ok: true });
@@ -378,6 +391,10 @@ export function devModul(h) {
       if ((await rolle(db, s.id)) !== 'besitzer') return fehler(403, 'nur_betreiber');
       return m === 'GET' ? await freigaben(db) : await freigeben(request, db, jetzt);
     }
+    if (pfad === '/api/dev/schalten' && m === 'POST') {
+      if ((await rolle(db, s.id)) !== 'besitzer') return fehler(403, 'nur_betreiber');
+      return await schalten(request, db, jetzt);
+    }
     // Einreichen, Bearbeiten und Adresse prüfen nur mit Freigabe. Das eigene Spiel löschen darf man immer.
     if ((pfad === '/api/dev/pruefen' && m === 'POST') || (pfad.startsWith('/api/dev/spiel') && (m === 'PUT' || (pfad === '/api/dev/spiel' && m === 'POST')))) {
       if (!(await rolle(db, s.id))) return fehler(403, 'nicht_freigegeben');
@@ -406,7 +423,7 @@ export function devModul(h) {
       db.prepare("DELETE FROM dev_rechte WHERE user_id = ? AND rolle = 'frei'").bind(uid),   // der Betreiber-Eintrag bleibt, damit niemand über den frei gewordenen Namen nachrückt
     ];
     for (const g of eigene) {
-      st.push(db.prepare('DELETE FROM dev_co WHERE game = ?').bind(g.id), db.prepare('DELETE FROM spiel_tag WHERE game = ?').bind(g.id));
+      st.push(db.prepare('DELETE FROM dev_aus WHERE game = ?').bind(g.id), db.prepare('DELETE FROM dev_co WHERE game = ?').bind(g.id), db.prepare('DELETE FROM spiel_tag WHERE game = ?').bind(g.id));
     }
     st.push(db.prepare('DELETE FROM dev_games WHERE owner_id = ?').bind(uid));
     await db.batch(st);
@@ -414,7 +431,7 @@ export function devModul(h) {
 
   // Entwickler-Namen aller (veröffentlichten) Spiele für /api/entwickler und Profile
   async function entwicklerNamen(db, jetzt) {
-    const r = await db.prepare('SELECT DISTINCT u.name_lc AS n FROM dev_games g JOIN users u ON u.id = g.owner_id WHERE g.release <= ? UNION SELECT u.name_lc FROM dev_co c JOIN users u ON u.id = c.user_id JOIN dev_games g ON g.id = c.game WHERE c.accepted = 1 AND g.release <= ?').bind(jetzt, jetzt).all();
+    const r = await db.prepare('SELECT DISTINCT u.name_lc AS n FROM dev_games g JOIN users u ON u.id = g.owner_id WHERE g.release <= ? AND g.id NOT IN (SELECT game FROM dev_aus) UNION SELECT u.name_lc FROM dev_co c JOIN users u ON u.id = c.user_id JOIN dev_games g ON g.id = c.game WHERE c.accepted = 1 AND g.release <= ? AND g.id NOT IN (SELECT game FROM dev_aus)').bind(jetzt, jetzt).all();
     return r.results.map((x) => x.n);
   }
 

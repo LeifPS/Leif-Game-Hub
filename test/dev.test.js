@@ -193,3 +193,17 @@ test('Nur freigegebene Konten reichen ein, der Betreiber verwaltet die Freigaben
   const l2 = await konto(e, 'leif', false); e.DB = { ...e.DB };
   assert.equal((await call(e, 'GET', '/api/dev/freigaben', undefined, l2)).status, 403);
 });
+
+test('Der Betreiber kann ein Spiel deaktivieren und wieder aktivieren', async () => {
+  const e = env(); const l = await konto(e, 'leif', false); const a = await konto(e, 'Anna'); e.DB = { ...e.DB };
+  await call(e, 'POST', '/api/dev/spiel', gut(), a);
+  assert.equal((await call(e, 'POST', '/api/dev/schalten', { spiel: 'idle-fisch', an: false }, a)).status, 403);
+  assert.equal((await call(e, 'POST', '/api/dev/schalten', { spiel: 'nix', an: false }, l)).status, 404);
+  assert.equal((await call(e, 'POST', '/api/dev/schalten', { spiel: 'idle-fisch', an: false }, l)).j.spiele[0].aus, true);
+  for (const t of [a, l]) assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, t)).j.spiele.length, 0);
+  assert.equal((await call(e, 'GET', '/api/dev/meine', undefined, a)).j.spiele[0].aus, true);
+  await call(e, 'PUT', '/api/dev/spiel/idle-fisch', gut(), a);
+  assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, l)).j.spiele.length, 0, 'Bearbeiten schaltet nicht wieder ein');
+  assert.equal((await call(e, 'POST', '/api/dev/schalten', { spiel: 'idle-fisch', an: true }, l)).status, 200);
+  assert.equal((await call(e, 'GET', '/api/dev/spiele', undefined, l)).j.spiele.length, 1);
+});

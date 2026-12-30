@@ -178,6 +178,11 @@ export const SCHEMA = [
     PRIMARY KEY (game, user_id)
   )`,
   `CREATE INDEX IF NOT EXISTS dev_co_user ON dev_co(user_id)`,
+  // Vom Betreiber deaktivierte Spiele: Eintrag und Statistik bleiben, im Hub sind sie für niemanden sichtbar
+  `CREATE TABLE IF NOT EXISTS dev_aus (
+    game TEXT PRIMARY KEY,
+    seit INTEGER NOT NULL
+  )`,
   // Wer auf dev.leifps.de einreichen darf: rolle 'frei' (vom Betreiber erlaubt) oder 'besitzer' (der Betreiber: darf selbst einreichen und andere freigeben)
   `CREATE TABLE IF NOT EXISTS dev_rechte (
     user_id INTEGER PRIMARY KEY,
